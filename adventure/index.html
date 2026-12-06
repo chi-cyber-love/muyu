@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d0a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>勇者小米的五界冒險</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="960" height="540" aria-label="遊戲畫面"></canvas>
+
+  <!-- 上方控制列 -->
+  <div id="topbar">
+    <button id="btnPause" class="ctl" title="暫停 (P)">⏸<span>暫停</span></button>
+    <button id="btnRestart" class="ctl" title="重新開始本關 (R)">↻<span>重來</span></button>
+    <button id="btnMute" class="ctl" title="音效開關 (M)">🔊<span>音效</span></button>
+  </div>
+
+  <!-- 手機觸控按鈕 -->
+  <div id="touch">
+    <div id="dpad"><span class="arrow">◀</span><span class="arrow">▶</span></div>
+    <div id="jumpBtn">跳</div>
+  </div>
+
+  <!-- 標題畫面 -->
+  <section id="scrTitle" class="screen on">
+    <div class="panel">
+      <p class="kicker">2D 冒險闖關</p>
+      <h1>勇者小米的<br>五界冒險</h1>
+      <p class="sub">穿越草原、洞窟、沙漠、雪山與熔岩城堡，<br>打倒五大魔王，奪回世界的光芒！</p>
+      <button id="btnStart" class="big">▶ 開始遊戲</button>
+      <div id="levelSelect" class="levels"></div>
+      <details class="help">
+        <summary>操作說明</summary>
+        <ul>
+          <li><b>電腦：</b>← → 或 A D 移動，空白鍵 / ↑ / W / Z 跳躍</li>
+          <li>P 或 Esc 暫停、R 重新開始本關、M 開關聲音</li>
+          <li><b>手機：</b>左下方向鍵移動，右下「跳」鍵跳躍（建議橫向）</li>
+          <li>踩怪物的頭可以打倒牠；刺刺蝟、火球、陷阱不能踩！</li>
+          <li>按住跳躍鍵跳得更高；每收集 50 枚金幣回復 1 顆愛心</li>
+          <li>魔王要連續踩頭數次才會倒下，打倒後通往終點旗</li>
+        </ul>
+      </details>
+      <p class="best" id="bestLine"></p>
+    </div>
+  </section>
+
+  <!-- 暫停 -->
+  <section id="scrPause" class="screen">
+    <div class="panel small">
+      <h2>遊戲暫停</h2>
+      <button id="btnResume" class="big">▶ 繼續遊戲</button>
+      <button id="btnPauseRestart">↻ 重新開始本關</button>
+      <button id="btnPauseTitle">⌂ 回到標題</button>
+    </div>
+  </section>
+
+  <!-- 過關 -->
+  <section id="scrClear" class="screen">
+    <div class="panel small">
+      <p class="kicker" id="clearKicker">STAGE CLEAR</p>
+      <h2 id="clearTitle">過關！</h2>
+      <div class="stats" id="clearStats"></div>
+      <button id="btnNext" class="big">下一關 ▶</button>
+      <button id="btnClearTitle">⌂ 回到標題</button>
+    </div>
+  </section>
+
+  <!-- 遊戲結束 -->
+  <section id="scrOver" class="screen">
+    <div class="panel small over">
+      <p class="kicker">GAME OVER</p>
+      <h2>遊戲結束</h2>
+      <p class="sub" id="overText">勇者倒下了……但冒險還沒結束！</p>
+      <button id="btnRetry" class="big">↻ 再試一次</button>
+      <button id="btnOverTitle">⌂ 回到標題</button>
+    </div>
+  </section>
+
+  <!-- 勝利 -->
+  <section id="scrWin" class="screen">
+    <div class="panel win">
+      <p class="kicker">VICTORY</p>
+      <h2>恭喜通關！</h2>
+      <p class="sub">五大魔王全數被打倒，世界重新恢復了光芒。<br>勇者小米的名字將被永遠傳頌！</p>
+      <div class="stats" id="winStats"></div>
+      <button id="btnWinAgain" class="big">↻ 再玩一次</button>
+      <button id="btnWinTitle">⌂ 回到標題</button>
+    </div>
+  </section>
+
+  <div id="rotateHint">將手機轉為橫向，遊玩更順手 ↻</div>
+</div>
+
+<script src="js/audio.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

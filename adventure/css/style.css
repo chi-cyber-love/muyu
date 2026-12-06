@@ -1,0 +1,69 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0d0a1a;overflow:hidden;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+body{display:flex;align-items:center;justify-content:center;color:#fff;
+  font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC","Heiti TC",system-ui,sans-serif}
+#wrap{position:relative;width:960px;height:540px;font-size:16px;overflow:hidden;
+  box-shadow:0 0 0 1px #2a2340,0 20px 60px #000a;background:#000}
+canvas{display:block;width:100%;height:100%}
+
+/* 控制列 */
+#topbar{position:absolute;top:.5em;right:.6em;display:flex;gap:.45em;z-index:5}
+.ctl{font:inherit;font-size:.85em;display:flex;align-items:center;gap:.3em;cursor:pointer;
+  background:#0009;color:#fff;border:2px solid #fff6;border-radius:.6em;padding:.3em .65em;backdrop-filter:blur(4px)}
+.ctl span{font-size:.85em}
+.ctl:hover{background:#000c;border-color:#fff}
+.ctl:disabled{opacity:.35;cursor:default}
+
+/* 畫面 */
+.screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:10;
+  background:radial-gradient(ellipse at center,#120c2acc,#05030ef0);padding:1em;overflow:auto}
+.screen.on{display:flex}
+.panel{text-align:center;max-width:36em;width:100%;padding:1.4em 1.6em;border-radius:1.2em;
+  background:linear-gradient(160deg,#2a1f55ee,#160f33ee);border:3px solid #ffd45a;
+  box-shadow:0 0 0 4px #0008,0 0 40px #ffb3394d;animation:pop .35s ease-out}
+.panel.small{max-width:22em}
+.panel.over{border-color:#ff5a5a;box-shadow:0 0 0 4px #0008,0 0 40px #ff3b3b55}
+.panel.win{border-color:#7dffb0;box-shadow:0 0 0 4px #0008,0 0 50px #5cff9a66}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+h1{font-size:2.6em;line-height:1.1;margin:.15em 0 .3em;color:#ffe066;
+  text-shadow:0 4px 0 #b34700,0 8px 0 #0006;letter-spacing:.04em}
+h2{font-size:2em;margin:.1em 0 .4em;color:#ffe066;text-shadow:0 3px 0 #a33f00}
+.over h2{color:#ff7a7a;text-shadow:0 3px 0 #6a0000}
+.win h2{color:#8dffbd;text-shadow:0 3px 0 #0a5a2a}
+.kicker{letter-spacing:.35em;font-size:.8em;color:#ffb3e6;font-weight:700}
+.sub{color:#d8d0ff;line-height:1.6;margin-bottom:1em;font-size:.95em}
+button{font:inherit}
+.panel button{display:block;width:100%;margin:.45em auto 0;padding:.55em 1em;border-radius:.7em;cursor:pointer;
+  font-size:1em;font-weight:700;color:#fff;background:#3d2f78;border:2px solid #8c7bff;transition:transform .08s}
+.panel button:hover{background:#4c3c94}
+.panel button:active{transform:scale(.97)}
+.panel button.big{font-size:1.25em;background:linear-gradient(#ffcc33,#ff8a00);color:#3a1600;border-color:#fff3b0;
+  box-shadow:0 4px 0 #a34a00}
+.panel button.big:hover{filter:brightness(1.08)}
+.levels{display:flex;gap:.4em;justify-content:center;flex-wrap:wrap;margin-top:.8em}
+.levels button{width:auto!important;display:inline-block!important;margin:0!important;font-size:.85em!important;padding:.4em .7em!important}
+.levels button:disabled{opacity:.35;cursor:not-allowed}
+.help{margin-top:.9em;text-align:left;background:#0005;border-radius:.6em;padding:.5em .8em;font-size:.85em}
+.help summary{cursor:pointer;font-weight:700;color:#ffe066}
+.help ul{margin:.4em 0 0 1.1em;line-height:1.65;color:#e6e0ff}
+.best{margin-top:.7em;font-size:.8em;color:#bfb3ff}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:.4em;margin:.4em 0 .8em}
+.stats div{background:#0006;border-radius:.6em;padding:.45em .3em}
+.stats b{display:block;font-size:1.4em;color:#ffe066}
+.stats small{color:#cfc6ff;font-size:.8em}
+
+/* 觸控 */
+#touch{display:none;position:absolute;inset:auto 0 0 0;height:36%;z-index:4;pointer-events:none}
+body.touch #touch{display:block}
+#dpad,#jumpBtn{position:absolute;bottom:5%;pointer-events:auto;touch-action:none;
+  background:#ffffff1a;border:2px solid #ffffff66;color:#fff;backdrop-filter:blur(2px)}
+#dpad{left:2.5%;width:26%;max-width:14em;height:62%;border-radius:2em;display:flex;align-items:center;justify-content:space-around;font-size:2em}
+#dpad .arrow{opacity:.85;pointer-events:none}
+#jumpBtn{right:3%;width:6em;height:6em;max-height:70%;aspect-ratio:1;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:1.5em;font-weight:900}
+#dpad.l,#dpad.r,#jumpBtn.on{background:#ffffff4d}
+
+#rotateHint{display:none;position:fixed;left:50%;top:1em;transform:translateX(-50%);background:#000c;color:#ffe066;
+  padding:.4em .9em;border-radius:2em;font-size:14px;z-index:20;white-space:nowrap}
+@media (orientation:portrait) and (pointer:coarse){ #rotateHint{display:block} }
