@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>敲木魚・積功德</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;900&family=Zhi+Mang+Xing&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 安靜的夜間佛堂，帶點幽默；功德一點一點累積
+   IDEA: 佛桌上的一隻木魚，會變身、會回話、敲滿千下還會說情話
+   PICTURE: 大木魚 + 木槌，每款外形都不同；敲下時震動、光圈、「功德 +1」飄起
+   COLOUR and TYPE: 深色夜底 + 每款外觀自己的主色光暈；Zhi Mang Xing 毛筆字 + Noto Serif TC
+   LAYOUT: 上方計數與稱號、正中木魚、下方圖鑑與功德簿；手機上直排 */
+:root{color-scheme:dark;--bg:#160d08;--ink:#f6e9d6;--dim:#bfa98c;--glow:#e0a35a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Serif TC",serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;transition:background .8s}
+.stage{position:relative;min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;
+  background:radial-gradient(60% 50% at 50% 58%,color-mix(in srgb,var(--glow) 34%,transparent),transparent 70%),
+  radial-gradient(120% 60% at 50% 120%,color-mix(in srgb,var(--glow) 18%,transparent),transparent 60%)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px max(5vw,16px) 0;position:relative;z-index:3}
+.brand{font-family:"Zhi Mang Xing",cursive;font-size:clamp(34px,6vw,48px);line-height:1;margin:0;font-weight:400}
+.brand small{display:block;font-family:"Noto Serif TC",serif;font-size:13px;color:var(--dim);margin-top:6px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+button{font:inherit;font-size:15px;color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent);border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{background:color-mix(in srgb,var(--ink) 15%,transparent)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
+button.pri{background:var(--glow);color:#1a0f06;border-color:transparent;font-weight:900}
+.count{text-align:center;position:relative;z-index:3;padding-top:4px}
+.count b{display:block;font-size:clamp(52px,12vw,92px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 0 30px color-mix(in srgb,var(--glow) 60%,transparent)}
+.rank{display:inline-block;margin-top:6px;padding:2px 12px;border-radius:999px;border:1px solid var(--glow);color:var(--glow);font-size:14px}
+.bar{width:min(320px,70vw);height:6px;border-radius:9px;background:color-mix(in srgb,var(--ink) 12%,transparent);margin:10px auto 0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--glow);transition:width .2s}
+.skinname{margin-top:6px;font-size:14px;color:var(--dim)}
+.skinname em{font-style:normal;color:var(--ink);font-weight:900}
+.combo{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-weight:900;font-size:20px;color:var(--glow);opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:5}
+.combo.on{opacity:1}
+.play{position:relative;display:grid;place-items:center;min-height:330px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;outline:none}
+.fishwrap{position:relative;width:min(78vw,400px);aspect-ratio:1.15}
+.fish{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 92%;transition:transform .12s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 24px 30px rgba(0,0,0,.55));overflow:visible}
+.fish .fc{display:none}
+.fish[data-m=normal] .fc-normal,.fish[data-m=blink] .fc-blink,.fish[data-m=squint] .fc-squint,.fish[data-m=wow] .fc-wow,.fish[data-m=happy] .fc-happy,.fish[data-m=ouch] .fc-ouch,.fish[data-m=crit] .fc-crit,.fish[data-m=flow] .fc-flow,.fish[data-m=sleep] .fc-sleep{display:inline}
+.zzz{animation:zz 2s ease-in-out infinite}@keyframes zz{50%{transform:translateY(-4px);opacity:.6}}
+.fish.hit{transform:scale(1.04,.9);transition:transform .04s}
+.play:focus-visible .fish{filter:drop-shadow(0 0 18px var(--glow))}
+.mallet{position:absolute;width:42%;right:-8%;top:-18%;transform-origin:85% 85%;transform:rotate(-30deg);transition:transform .14s ease-out;pointer-events:none;z-index:2}
+.mallet.hit{transform:rotate(8deg);transition:transform .05s ease-in}
+.ring{position:absolute;left:50%;top:50%;width:40%;aspect-ratio:1;border:3px solid var(--glow);border-radius:50%;transform:translate(-50%,-50%) scale(.4);pointer-events:none;animation:ring .7s ease-out forwards}
+@keyframes ring{to{transform:translate(-50%,-50%) scale(2.6);opacity:0}}
+.plus{position:absolute;pointer-events:none;font-weight:900;font-size:clamp(20px,4vw,26px);text-shadow:0 0 12px var(--glow),0 2px 0 rgba(0,0,0,.4);white-space:nowrap;animation:up 1.1s ease-out forwards;z-index:4}
+.plus.big{font-size:clamp(26px,6vw,38px);color:#ffe28a}
+@keyframes up{0%{transform:translate(-50%,0) scale(.7);opacity:0}15%{transform:translate(-50%,-14px) scale(1.1);opacity:1}100%{transform:translate(-50%,-120px) scale(1);opacity:0}}
+.spark{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--glow);pointer-events:none;animation:sp .8s ease-out forwards}
+@keyframes sp{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.hint{text-align:center;color:var(--dim);font-size:14px;padding:0 16px 18px;margin:0;position:relative;z-index:3}
+.toast{position:fixed;left:50%;top:16%;transform:translate(-50%,-10px);background:#0d0805ee;border:1px solid var(--glow);border-radius:18px;padding:14px 22px;text-align:center;opacity:0;pointer-events:none;transition:.4s;z-index:10;width:max-content;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast b{display:block;font-family:"Zhi Mang Xing",cursive;font-weight:400;font-size:34px;line-height:1.1;color:var(--glow)}
+.dlg{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:20;padding:16px}
+.dlg.on{display:grid}
+.box{width:min(460px,100%);background:color-mix(in srgb,var(--bg) 85%,#000);border:1px solid var(--glow);border-radius:22px;padding:24px;box-shadow:0 0 60px color-mix(in srgb,var(--glow) 40%,transparent);text-align:center;animation:pop .35s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.box h3{font-family:"Zhi Mang Xing",cursive;font-weight:400;font-size:40px;line-height:1.1;margin:0 0 4px;color:var(--glow)}
+.box .sub{color:var(--dim);font-size:14px;margin:0 0 14px}
+.quote{font-size:19px;font-weight:900;line-height:1.6;margin:0 0 16px;text-wrap:balance}
+.love{font-size:22px;padding:18px 14px;border-radius:16px;background:linear-gradient(135deg,#ff7aa833,#ffcf6b22);border:1px dashed #ff9ec0;color:#ffe3ec}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}
+.chips button{min-height:36px;font-size:14px;padding:0 12px}
+input[type=text]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#0006;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:12px;padding:11px 14px;min-height:46px}
+.reply{min-height:1.6em;color:var(--glow);font-size:15px;margin:10px 0 0}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.sec{padding:clamp(28px,4vw,56px) max(5vw,16px);background:color-mix(in srgb,var(--bg) 80%,#000);border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.sec h2{font-size:clamp(26px,4vw,34px);line-height:1.1;margin:0 0 6px}
+.sec>p{margin:0 0 20px;color:var(--dim);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;max-width:1240px}
+.card{border-radius:16px;padding:12px 10px 14px;text-align:center;background:color-mix(in srgb,var(--ink) 5%,transparent);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);display:flex;flex-direction:column;align-items:center;gap:2px}
+.stg{display:flex;align-items:baseline;gap:12px;font-size:20px;margin:28px 0 12px}.stg:first-child{margin-top:0}.stg small{font-size:14px;color:var(--dim);font-weight:500}
+.sealed{opacity:.55}
+button.card{font:inherit;color:var(--ink);cursor:pointer;min-height:auto}button.card:disabled{cursor:default}
+.stageup{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--glow) 20%,transparent);color:var(--ink);font-weight:900;font-size:15px}
+.card svg{width:100%;max-width:120px;aspect-ratio:1.15;overflow:visible}
+.card.lock svg{filter:brightness(0) opacity(.35)}
+.card.cur{border-color:var(--glow);box-shadow:0 0 0 1px var(--glow) inset}
+.card b{font-size:15px}.card small{color:var(--dim);font-size:13px}
+.book{list-style:none;margin:0;padding:0;max-width:760px;display:grid;gap:10px}
+.book li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.book .tag{font-size:13px;color:var(--glow);white-space:nowrap;text-align:center;line-height:1.3}
+.book .tag.l{color:#ff9ec0}
+.book li button{min-height:36px;padding:0 12px;font-size:13px}
+.empty{color:var(--dim)}
+.lb{max-width:760px}
+.lbme{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.lbme input{flex:1 1 200px;width:auto}
+.lbstat{color:var(--dim);font-size:14px;margin:0 0 12px}.lbstat b{color:var(--glow)}
+.lbl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lbl li{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.lbl li.me{outline:1px solid var(--glow);background:color-mix(in srgb,var(--glow) 14%,transparent)}
+.lbl .no{font-weight:900;color:var(--dim);text-align:center}.lbl li:nth-child(-n+3) .no{color:var(--glow);font-size:19px}
+.lbl .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbl .sc{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.saverow{display:flex;gap:8px;flex-wrap:wrap;max-width:760px}.saverow input{flex:1 1 220px;width:auto}
+textarea{display:block;width:100%;max-width:760px;margin-top:10px;font:13px/1.4 monospace;color:var(--ink);background:#0006;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:12px;padding:10px;min-height:90px;overflow-wrap:anywhere}
+.foot{padding:18px max(5vw,16px) 28px;color:var(--dim);font-size:13px;background:color-mix(in srgb,var(--bg) 80%,#000);display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+@media(max-width:600px){.top{flex-direction:column}.btns{justify-content:flex-start}.box{padding:20px 16px}.quote{font-size:17px}.love{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.fish,.mallet{transition:none}.ring,.spark{display:none}.box{animation:none}}
+</style>
+</head>
+<body>
+<main class="stage">
+  <header class="top">
+    <h1 class="brand">敲木魚<small>每 100 下變身＋留感想；每 1000 下，木魚送你一句土味情話</small></h1>
+    <div class="btns">
+      <button id="mute" type="button" aria-pressed="false">🔊 音效開</button>
+      <button id="auto" type="button" aria-pressed="false">自動敲</button>
+      <button id="share" type="button">炫耀功德</button>
+    </div>
+  </header>
+  <div>
+    <div class="count" aria-live="polite"><b id="num">0</b>
+      <span class="rank" id="rank">路人甲</span>
+      <div class="bar" title="距離下次變身"><i id="prog"></i></div>
+      <div class="skinname">目前外觀：<em id="sname">古檀木魚</em>・再敲 <span id="left">100</span> 下變身・距離情話還有 <span id="loveleft">1000</span> 下</div>
+    </div>
+    <div class="play" id="play" tabindex="0" role="button" aria-label="敲木魚，可按空白鍵">
+      <div class="combo" id="combo"></div>
+      <div class="fishwrap" id="wrap">
+        <svg class="fish" id="fish" viewBox="0 0 230 200" aria-hidden="true"></svg>
+        <svg class="mallet" id="mallet" viewBox="0 0 200 200" aria-hidden="true"></svg>
+      </div>
+    </div>
+  </div>
+  <p class="hint">點木魚或按空白鍵敲擊・連續快敲進入「心流」功德 +2・偶有暴擊 +10、錦鯉 +88</p>
+</main>
+
+<section class="sec" id="lbsec">
+  <h2>全球功德排行榜</h2>
+  <p>取個名字加入排行榜，和全世界一起比功德。分數每 10 秒自動上傳。</p>
+  <div class="lb">
+    <div class="lbme"><input type="text" id="lbName" maxlength="12" placeholder="你的暱稱（最多 12 字）" autocomplete="off" aria-label="排行榜暱稱"><button type="button" class="pri" id="lbJoin">加入排行榜</button><button type="button" id="lbRef">重新整理</button></div>
+    <p class="lbstat" id="lbStat">載入中…</p>
+    <ol class="lbl" id="lbList"></ol>
+  </div>
+</section>
+<section class="sec">
+  <h2>木魚圖鑑</h2>
+  <p id="dexsub">每累積 100 功德隨機變身一次。</p>
+  <div id="grid"></div>
+</section>
+<section class="sec">
+  <h2>功德簿</h2>
+  <p>你在每個百下留下的感想，和每個千下收到的情話，都記在這裡。</p>
+  <ul class="book" id="book"></ul>
+</section>
+<section class="sec">
+  <h2>存檔與讀檔</h2>
+  <p>每敲一下都會自動存在這台裝置的瀏覽器，下次打開就從上次的地方繼續。<span id="saved"></span>要換手機、換瀏覽器，或怕清除瀏覽紀錄時，先複製「存檔碼」收好，之後貼上就能讀回。</p>
+  <div class="saverow">
+    <button type="button" class="pri" id="sCopy">複製我的存檔碼</button>
+    <input type="text" id="sIn" placeholder="在這裡貼上存檔碼" autocomplete="off" aria-label="貼上存檔碼">
+    <button type="button" id="sLoad">讀取存檔</button>
+  </div>
+  <p class="reply" id="sMsg"></p>
+  <textarea id="sBox" readonly aria-label="存檔碼" hidden></textarea>
+</section>
+<footer class="foot"><span>心平氣和，敲出好心情。</span><button id="reset" type="button">全部歸零</button></footer>
+
+<div class="toast" id="toast" role="status"><b id="tt">變身！</b><span id="ts"></span></div>
+
+<div class="dlg" id="dNote" role="dialog" aria-modal="true" aria-labelledby="nT">
+  <div class="box">
+    <h3 id="nT">百下感想</h3>
+    <p class="sub" id="nSub">你已累積 100 功德</p>
+    <p class="stageup" id="nStage" hidden></p>
+    <p class="quote" id="nQ"></p>
+    <div class="chips" id="chips"></div>
+    <input type="text" id="nIn" maxlength="60" placeholder="留一句此刻的感想…" autocomplete="off">
+    <p class="reply" id="nR"></p>
+    <div class="row"><button type="button" id="nSkip">先不寫，繼續敲</button><button type="button" class="pri" id="nOk">寫進功德簿</button></div>
+  </div>
+</div>
+
+<div class="dlg" id="dLove" role="dialog" aria-modal="true" aria-labelledby="lT">
+  <div class="box">
+    <h3 id="lT">千下情話</h3>
+    <p class="sub" id="lSub">木魚被你敲出感情了，它想對你說：</p>
+    <p class="stageup" id="lStage" hidden></p>
+    <p class="quote love" id="lQ"></p>
+    <p class="reply" id="lR"></p>
+    <div class="row"><button type="button" id="lAgain">換一句</button><button type="button" id="lCopy">複製傳給喜歡的人</button><button type="button" class="pri" id="lOk">收下，繼續敲</button></div>
+  </div>
+</div>
+
+<script>
+{
+const SKINS=[
+ {id:'wood',n:'古檀木魚',d:'寺裡傳了三代的老木魚',a:'#d99a5a',b:'#9a5426',c:'#4a220c',line:'#3a1806',glow:'#e0a35a',bg:'#160d08',pitch:520,wave:'sine'},
+ {id:'jade',n:'翡翠葫蘆',d:'葫蘆裡裝的全是功德',a:'#b8f5d0',b:'#3fae7a',c:'#13563a',line:'#0c3a26',glow:'#6fe0a8',bg:'#06140e',pitch:880,wave:'sine'},
+ {id:'gold',n:'招財元寶',d:'敲一下，財運也 +1（大概）',a:'#fff2a8',b:'#e0a81e',c:'#7a4b05',line:'#5a3400',glow:'#ffcf3f',bg:'#140e02',pitch:700,wave:'triangle'},
+ {id:'cyber',n:'賽博機器魚',d:'功德已同步上雲端',a:'#7ff9ff',b:'#1b6dff',c:'#120a4a',line:'#ff3df2',glow:'#22e6ff',bg:'#05031a',pitch:440,wave:'square'},
+ {id:'sakura',n:'櫻花魚',d:'春天限定，敲一下落一片花',a:'#fff0f5',b:'#f59ab8',c:'#a3466b',line:'#7a2a4c',glow:'#ff9ec0',bg:'#1a0a12',pitch:780,wave:'sine'},
+ {id:'ice',n:'冰晶鑽石',d:'冷冷的，但功德是熱的',a:'#f2fbff',b:'#8fd3ff',c:'#2b6ea8',line:'#ffffff',glow:'#a6e4ff',bg:'#06101c',pitch:1040,wave:'sine'},
+ {id:'lava',n:'火山熔岩',d:'敲太多次，木魚都噴發了',a:'#ffb15a',b:'#a8321a',c:'#3a0a04',line:'#ffd36b',glow:'#ff6a2a',bg:'#180402',pitch:340,wave:'sawtooth'},
+ {id:'galaxy',n:'土星星球',d:'一敲，整個宇宙都聽見了',a:'#c9b8ff',b:'#5b3fd1',c:'#160a45',line:'#f0e8ff',glow:'#9d7bff',bg:'#07041a',pitch:600,wave:'triangle'},
+ {id:'pixel',n:'8-bit 像素魚',d:'一代經典，聲音也是嗶嗶',a:'#ffe08a',b:'#e0782e',c:'#7a2e0c',line:'#2a0f02',glow:'#ffb347',bg:'#10100a',pitch:660,wave:'square'},
+ {id:'porcelain',n:'青花瓷瓶',d:'天青色等煙雨，而我在等功德',a:'#ffffff',b:'#e8eff8',c:'#8aa3c6',line:'#1f4fa0',glow:'#7fa8ff',bg:'#0a1020',pitch:960,wave:'sine'},
+ {id:'choco',n:'巧克力磚',d:'被咬了一口，請勿再咬',a:'#9c5f33',b:'#6b3a1a',c:'#2e1406',line:'#3a1a08',glow:'#c88a54',bg:'#120804',pitch:300,wave:'sine'},
+ {id:'cloud',n:'彩虹雲朵',d:'軟綿綿，敲起來像在拍枕頭',a:'#ffffff',b:'#f3ecff',c:'#b9a6e8',line:'#ffffff',glow:'#ff7ad9',bg:'#120a18',pitch:820,wave:'triangle'},
+ {id:'boba',n:'珍珠奶茶',d:'全糖去冰，功德加珍珠',a:'#f3dcb8',b:'#c8955e',c:'#6a3e18',line:'#2a1206',glow:'#e0b07a',bg:'#140c06',pitch:560,wave:'sine'},
+ {id:'xlb',n:'小籠包',d:'十八摺，每一摺都是功德',a:'#fffaf0',b:'#efe2c8',c:'#a88c66',line:'#c9ad86',glow:'#ffe2b0',bg:'#141008',pitch:480,wave:'sine'},
+ {id:'melon',n:'西瓜',d:'夏天的功德是冰的',a:'#ff9a9a',b:'#f03e3e',c:'#8a1414',line:'#1a0a0a',glow:'#ff6b6b',bg:'#160606',pitch:620,wave:'sine'},
+ {id:'zongzi',n:'粽子',d:'北部粽還是南部粽？都敲',a:'#c8e89a',b:'#5c9e2f',c:'#2b5a12',line:'#1e4a0a',glow:'#9ad65a',bg:'#08120a',pitch:420,wave:'sine'},
+ {id:'donut',n:'甜甜圈',d:'中間空空的，像放空的你',a:'#f7d08a',b:'#d99a4e',c:'#8a5520',line:'#ff8fb8',glow:'#ff9ec0',bg:'#160a10',pitch:740,wave:'triangle'},
+ {id:'pudding',n:'焦糖布丁',d:'敲下去會抖抖抖',a:'#fff3b0',b:'#f5c842',c:'#a8741a',line:'#8a4a12',glow:'#ffd84a',bg:'#141004',pitch:680,wave:'sine'},
+ {id:'onigiri',n:'飯糰',d:'包了滿滿的功德餡',a:'#ffffff',b:'#f1f1ea',c:'#a9a998',line:'#d0d0c0',glow:'#e8f0d8',bg:'#0c0e0a',pitch:500,wave:'sine'},
+ {id:'berry',n:'草莓',d:'酸酸甜甜，是初戀的功德',a:'#ff9aa8',b:'#e8283f',c:'#7a0a1a',line:'#ffe066',glow:'#ff5a7a',bg:'#16060a',pitch:860,wave:'triangle'},
+ {id:'neko',n:'招財貓',d:'左手招財，右手招功德',a:'#ffffff',b:'#f4efe6',c:'#a8987e',line:'#e0533c',glow:'#ffcf3f',bg:'#160c06',pitch:900,wave:'triangle'},
+ {id:'puffer',n:'河豚',d:'被敲到氣鼓鼓',a:'#fff3a0',b:'#f2c230',c:'#7a5a08',line:'#8a5a10',glow:'#ffe066',bg:'#04121a',pitch:380,wave:'sine'},
+ {id:'penguin',n:'企鵝',d:'走路搖搖，敲起來也搖搖',a:'#6a7a9a',b:'#2a3550',c:'#0e1424',line:'#ffffff',glow:'#9ad0ff',bg:'#050a14',pitch:640,wave:'sine'},
+ {id:'panda',n:'熊貓',d:'國寶級的功德',a:'#ffffff',b:'#f0f0f0',c:'#8a8a96',line:'#1a1a1a',glow:'#b8f0b0',bg:'#08100a',pitch:450,wave:'sine'},
+ {id:'octo',n:'章魚',d:'八隻腳一起敲，效率 ×8',a:'#ffb3c7',b:'#f0587e',c:'#7a1534',line:'#ffe0ea',glow:'#ff7aa0',bg:'#140610',pitch:540,wave:'triangle'},
+ {id:'chick',n:'破殼小雞',d:'剛出生就在積功德',a:'#fff7b0',b:'#ffd83a',c:'#9a780a',line:'#ffffff',glow:'#ffe066',bg:'#121004',pitch:1000,wave:'sine'},
+ {id:'turtle',n:'長壽龜',d:'慢慢敲，敲得久',a:'#b8e08a',b:'#4f9a3a',c:'#1f4a14',line:'#2d6a1f',glow:'#8ad65a',bg:'#06100a',pitch:330,wave:'sine'},
+ {id:'whale',n:'鯨魚',d:'在功德的大海裡噴水',a:'#8fd0ff',b:'#3a86d8',c:'#12396e',line:'#dff2ff',glow:'#5ab0ff',bg:'#030c1a',pitch:280,wave:'sine'},
+ {id:'lantern',n:'紅燈籠',d:'點亮一盞，照亮功德路',a:'#ff8a6a',b:'#e02b20',c:'#6a0a08',line:'#ffcf3f',glow:'#ff5a3a',bg:'#180404',pitch:580,wave:'triangle'},
+ {id:'pagoda',n:'七級浮屠',d:'救一命勝造七級浮屠，敲一下呢？',a:'#ffd08a',b:'#c8542a',c:'#5a1a08',line:'#ffd84a',glow:'#ff9a4a',bg:'#140804',pitch:400,wave:'triangle'},
+ {id:'bagua',n:'八卦盤',d:'乾坤在手，功德我有',a:'#f6e7c0',b:'#c79a4a',c:'#4a2e0a',line:'#2a1806',glow:'#f0c860',bg:'#100c04',pitch:720,wave:'sine'},
+ {id:'bell',n:'古銅鐘',d:'晨鐘暮鼓，鐘也想當木魚',a:'#9be0c8',b:'#3a8a74',c:'#12392e',line:'#0a2a20',glow:'#5ad0a8',bg:'#04100c',pitch:260,wave:'sine'},
+ {id:'lotus',n:'蓮花台',d:'步步生蓮，敲敲生功德',a:'#ffe6f0',b:'#f58bb8',c:'#8a2a5a',line:'#ffffff',glow:'#ff9ec8',bg:'#14060e',pitch:940,wave:'sine'},
+ {id:'potion',n:'功德藥水',d:'喝了智力 +10，敲了功德 +1',a:'#f0f8ff',b:'#bfe3ff',c:'#3a6a9a',line:'#b14bff',glow:'#c07aff',bg:'#0c0618',pitch:800,wave:'triangle'},
+ {id:'ufo',n:'飛碟',d:'外星人也來積功德',a:'#e8f0ff',b:'#9aa8c8',c:'#2a3450',line:'#7ffcff',glow:'#7ffcff',bg:'#030818',pitch:460,wave:'square'},
+ {id:'rocket',n:'功德火箭',d:'目標：功德衝上月球',a:'#ffffff',b:'#e2e6ef',c:'#5a6078',line:'#e8452c',glow:'#ff8a4a',bg:'#04061a',pitch:600,wave:'sawtooth'}
+];
+const STAGES=[
+ {n:'第一階段・初心',ids:['wood','jade','gold','cyber','sakura','ice','lava','galaxy','pixel','porcelain','choco','cloud']},
+ {n:'第二階段・人間煙火',ids:['boba','xlb','melon','zongzi','donut','pudding','onigiri','berry']},
+ {n:'第三階段・萬獸來朝',ids:['neko','puffer','penguin','panda','octo','chick','turtle','whale']},
+ {n:'第四階段・天界神器',ids:['lantern','pagoda','bagua','bell','lotus','potion','ufo','rocket']}
+];
+const RANKS=[[0,'路人甲'],[100,'初心信徒'],[300,'小沙彌'],[600,'掃地僧'],[1000,'敲魚達人'],[2000,'禪修高手'],[3500,'得道高僧'],[5000,'一代宗師'],[10000,'功德無量'],[30000,'立地成佛'],[100000,'木魚本魚']];
+const THOUGHTS=['手有點酸，但心很平靜。','我好像聽見木魚在說謝謝。','這一百下，敲走了一點煩惱。','原來專心做一件小事，也很療癒。','功德 +100，今天的我值得一杯手搖。','敲著敲著，突然想通了一些事。','老闆，這可以抵加班嗎？','我宣布今天是好日子。','如果功德能換睡眠就好了。','木魚沒說話，但我覺得它懂我。'];
+const CHIPS=['好療癒','手好酸','心靜了','想睡覺','還要敲','求暴擊'];
+const REPLIES=['木魚：收到，功德已入帳。','木魚：施主慧根不淺。','木魚：叩叩（意思是「我也是」）。','木魚：這句我會記一輩子，或至少到你清除瀏覽紀錄。','木魚：善哉善哉，繼續敲吧。','木魚：你說得對，但請先別停手。','木魚：已轉達佛祖，祂按了讚。'];
+const LOVES=['你知道我的缺點是什麼嗎？是缺點你。','我最近在敲木魚，因為我想你想得心神不寧。','你是不是偷敲了我的心？不然怎麼一直咚咚咚。','別人求功德，我只求你。','我累積了一千功德，全部換成遇見你的運氣。','你知道木魚和你有什麼不同嗎？木魚是用來敲的，你是用來疼的。','我不想當你的朋友，我想當你的木魚——每天都被你放在心上。','今天的功德是滿的，就差一個你。','你有地圖嗎？我在你的眼睛裡迷路了。','佛說，前世五百次回眸，才換今生敲你一千下木魚。','你是 Wi-Fi 嗎？我一靠近你就自動連上了。','我想買一塊地。什麼地？你的死心塌地。','敲了一千下才明白，最好的修行是想你。','你今天特別討厭，討人喜歡又百看不厭。','你猜我喜歡什麼茶？是你這個小綠茶……不對，是你這杯珍奶，甜到我心裡。','我數到三，你就要喜歡我。一、二、二又二分之一……','我的心是木魚，只有你敲得響。','功德可以迴向給所有人，但心動只迴向給你。'];
+const LOVE_R=['木魚：咳，說出來我自己都臉紅了。','木魚：傳給他／她吧，功德會保佑你。','木魚：這句土到掉渣，但真心不打折。','木魚：敲了一千下，換來一句情話，划算。'];
+
+/* ===== 排行榜設定：填入你自己的 Supabase 專案網址與 anon public key（教學見 README）===== */
+const LB={url:'https://ovqzzkcrgwlkmsqpwzap.supabase.co',key:'sb_publishable_7ZQoDa83oWo0HUjz052vHQ_YAUWkGMt'};
+const KEY='muyu-v1';
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+let myRank=null;
+let st={n:0,skin:'wood',got:['wood'],mute:false,book:[]};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s.n==='number')st={...st,...s};if(!Array.isArray(st.book))st.book=[]}catch(e){}
+let canStore=true;
+if(typeof st.pid!=='string'||!UUID.test(st.pid))st.pid=(crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
+if(typeof st.name!=='string')st.name='';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){canStore=false}};
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let mood='normal',moodT=null,idleT=null,lastAct=Date.now();
+function setMood(k,ms){mood=k;const f=document.getElementById('fish');if(f)f.dataset.m=k;clearTimeout(moodT);if(ms)moodT=setTimeout(()=>setMood('normal'),ms)}
+const skin=()=>SKINS.find(s=>s.id===st.skin)||SKINS[0];
+const today=()=>{const d=new Date();return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+
+/* ---------- 外形：每款有自己的輪廓、臉、裝飾 ---------- */
+function sakuraPath(){
+  const cx=115,cy=114,R=74,r=40,p=[];
+  for(let i=0;i<5;i++){
+    const a=(-90+i*72)*Math.PI/180,v0=a-36*Math.PI/180,v1=a+36*Math.PI/180,c0=a-28*Math.PI/180,c1=a+28*Math.PI/180;
+    const P=(ang,rr)=>`${(cx+Math.cos(ang)*rr).toFixed(1)} ${(cy+Math.sin(ang)*rr).toFixed(1)}`;
+    if(!i)p.push('M'+P(v0,r));
+    p.push(`C${P(c0,R*1.35)} ${P(c1,R*1.35)} ${P(v1,r)}`);
+  }
+  return p.join('')+'z';
+}
+function pixelPath(){
+  const hw=[30,50,65,75,82,88,90,90,90,88,82,72,56],y0=52;let d=`M${115-hw[0]} ${y0}H${115+hw[0]}`;
+  hw.forEach((w,i)=>{d+=`H${115+w}V${y0+(i+1)*10}`});
+  for(let i=hw.length-1;i>=0;i--){d+=`H${115-hw[i]}V${y0+i*10}`}
+  return d+'z';
+}
+const SHAPES={
+ wood:{d:'M115 42C58 42 22 86 22 128c0 32 26 52 93 52s93-20 93-52c0-42-36-86-93-86z',e:[74,82,156,82,11],m:[115,148,72],
+   back:s=>`<path d="M40 66q-20-14-14-36q16 10 32 24z" fill="${s.b}" stroke="${s.c}" stroke-width="3"/><path d="M190 66q20-14 14-36q-16 10-32 24z" fill="${s.b}" stroke="${s.c}" stroke-width="3"/>`,
+   pat:s=>`<g fill="none" stroke="${s.line}" stroke-opacity=".35" stroke-width="1.6"><path d="M50 116q60-30 130 0"/><path d="M45 132q65-28 140 0"/><path d="M62 100q55-24 106 0"/></g>`},
+ jade:{d:'M115 26c22 0 36 16 36 36c0 12-6 20-12 26c34 8 56 32 56 58c0 30-36 38-80 38s-80-8-80-38c0-26 22-50 56-58c-6-6-12-14-12-26c0-20 14-36 36-36z',e:[90,128,140,128,9],m:[115,158,40],
+   back:s=>`<path d="M115 28q2-16 14-20" fill="none" stroke="#6a4a1a" stroke-width="5" stroke-linecap="round"/><path d="M124 14q22-10 34 4q-20 10-34-4z" fill="#5fcf8f" stroke="${s.c}" stroke-width="2"/>`,
+   front:s=>`<path d="M82 88q33 10 66 0" fill="none" stroke="#c43b3b" stroke-width="5" stroke-linecap="round"/><path d="M115 92l-8 26M115 92l8 26" stroke="#c43b3b" stroke-width="4" stroke-linecap="round"/>`,
+   pat:s=>`<g fill="none" stroke="${s.line}" stroke-opacity=".4" stroke-width="2.2"><path d="M60 150c0-10 15-10 15 0c0-10 15-10 15 0"/><path d="M140 160c0-10 15-10 15 0c0-10 15-10 15 0"/><path d="M100 50c0-8 12-8 12 0c0-8 12-8 12 0"/></g>`},
+ gold:{d:'M14 102c26 2 38 12 54 14c6-36 26-54 47-54s41 18 47 54c16-2 28-12 54-14c-2 48-38 80-101 80s-99-32-101-80z',e:[97,98,133,98,8],m:[115,114,24],
+   front:s=>`<path d="M22 110q93 34 186 0" fill="none" stroke="${s.c}" stroke-width="3" opacity=".6"/><text x="115" y="164" text-anchor="middle" font-size="34" font-weight="900" fill="${s.line}" font-family="Noto Serif TC,serif">福</text>`,
+   pat:s=>`<g fill="#fff">${[[60,140],[170,132],[115,72]].map(([x,y])=>`<path d="M${x} ${y-7}l2 5l5 2l-5 2l-2 5l-2-5l-5-2l5-2z"/>`).join('')}</g>`},
+ cyber:{d:'M44 62h142a16 16 0 0 1 16 16v88a16 16 0 0 1-16 16h-142a16 16 0 0 1-16-16v-88a16 16 0 0 1 16-16z',eye:'visor',e:[90,100,140,100,8],m:[115,148,40],
+   back:s=>`<path d="M115 62V30" stroke="${s.c}" stroke-width="5"/><circle cx="115" cy="26" r="8" fill="${s.line}"/><rect x="14" y="98" width="16" height="34" rx="5" fill="${s.c}"/><rect x="200" y="98" width="16" height="34" rx="5" fill="${s.c}"/>`,
+   pat:s=>`<g stroke="${s.line}" stroke-width="1.2" opacity=".55"><path d="M30 160h170M30 170h170M60 62v120M170 62v120"/></g><g fill="#7ff9ff"><circle cx="60" cy="160" r="3"/><circle cx="170" cy="170" r="3"/></g>`},
+ sakura:{d:sakuraPath(),e:[97,108,133,108,8],m:[115,130,22],
+   front:s=>`<circle cx="82" cy="124" r="8" fill="#ff6f9a" opacity=".5"/><circle cx="148" cy="124" r="8" fill="#ff6f9a" opacity=".5"/>`,
+   pat:s=>`<g stroke="${s.c}" stroke-opacity=".35" stroke-width="2" stroke-linecap="round">${[0,72,144,216,288].map(a=>`<path d="M115 114l0-50" transform="rotate(${a} 115 114)"/>`).join('')}</g><circle cx="115" cy="114" r="14" fill="#f5c542" opacity=".55"/>`},
+ ice:{d:'M115 22l74 42l16 72l-90 48l-90-48l16-72z',e:[92,110,138,110,8],m:[115,140,30],
+   pat:s=>`<g fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.8"><path d="M41 64h148M25 136h180M115 22L70 64L115 184L160 64z M70 64L25 136M160 64l45 72"/></g><path d="M115 22L70 64h90z" fill="#fff" opacity=".35"/>`},
+ lava:{d:'M24 184l40-104q6-12 18-12h66q12 0 18 12l40 104z',e:[98,124,132,124,8],m:[115,154,34],
+   back:s=>`<g fill="#6b6b6b" opacity=".55"><circle cx="100" cy="46" r="12"/><circle cx="122" cy="34" r="15"/><circle cx="144" cy="18" r="11"/></g>`,
+   front:s=>`<ellipse cx="115" cy="70" rx="38" ry="7" fill="#ffd36b"/><path d="M90 70q4 26 0 40q8-4 8-40M130 70q6 34 0 50q10-6 8-50M112 72q2 14-2 22q8-2 6-22" fill="#ff7a2a" stroke="#ffd36b" stroke-width="1.5"/>`,
+   pat:s=>`<g fill="none" stroke="${s.line}" stroke-width="2.4" stroke-linejoin="round" opacity=".8"><path d="M40 150l22 6l14-10l20 12M150 160l18-10l24 12M60 120l12 8"/></g>`},
+ galaxy:{d:'M115 48a64 64 0 1 1 0 128a64 64 0 1 1 0-128z',e:[95,106,135,106,9],m:[115,132,26],
+   back:s=>`<g transform="rotate(-14 115 118)"><ellipse cx="115" cy="118" rx="108" ry="22" fill="none" stroke="${s.a}" stroke-width="9" opacity=".75"/></g>`,
+   front:s=>`<clipPath id="lo"><rect x="0" y="118" width="230" height="90"/></clipPath><g transform="rotate(-14 115 118)"><ellipse cx="115" cy="118" rx="108" ry="22" fill="none" stroke="${s.a}" stroke-width="9" clip-path="url(#lo)"/></g>`,
+   pat:s=>`<g fill="${s.line}">${[[70,90,1.6],[88,150,1.2],[150,80,2],[160,140,1.4],[120,160,1.8],[80,120,1],[140,62,1.2]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g><path d="M52 100q63 20 126 0M54 140q61 18 122 0" stroke="${s.c}" stroke-opacity=".35" stroke-width="7" fill="none"/>`},
+ pixel:{d:pixelPath(),eye:'square',e:[90,100,140,100,8],m:[115,150,40],
+   back:s=>`<path d="M190 112h20v-20h10v60h-10v-20h-20z" fill="${s.b}" stroke="${s.c}" stroke-width="3"/>`,
+   pat:s=>`<g fill="${s.c}" fill-opacity=".3">${[[60,120],[80,140],[150,120],[170,140],[120,170],[100,70],[140,70]].map(([x,y])=>`<rect x="${x}" y="${y}" width="10" height="10"/>`).join('')}</g>`},
+ porcelain:{d:'M93 22h44v14c0 10 34 24 44 56c10 36-8 70-30 92h-72c-22-22-40-56-30-92c10-32 44-46 44-56z',e:[98,112,132,112,7],m:[115,140,26],
+   pat:s=>`<g fill="none" stroke="${s.line}" stroke-width="2.4"><path d="M40 90h150M38 162h154M93 36h44"/><path d="M48 176q22-14 44 0t44 0t44 0"/><circle cx="64" cy="128" r="10"/><path d="M64 118c-5 6-5 14 0 20M54 128h20"/><circle cx="166" cy="128" r="10"/><path d="M166 118c-5 6-5 14 0 20M156 128h20"/><path d="M60 76q10-10 20-2q10 8 20-2M130 74q10-10 20-2q10 8 20-2"/></g>`},
+ choco:{d:'M40 60h104a18 18 0 0 0 28 14a18 18 0 0 0 18 12v84a12 12 0 0 1-12 12h-138a12 12 0 0 1-12-12v-98a12 12 0 0 1 12-12z',e:[88,112,138,112,9],m:[115,140,34],
+   back:s=>`<path d="M22 70h20v110h-20z" fill="#c9c9d6"/><path d="M22 70l8 6l-8 6l8 6l-8 6" fill="none" stroke="#9a9ab0" stroke-width="2"/>`,
+   pat:s=>`<g fill="none" stroke="${s.c}" stroke-width="3" opacity=".7"><path d="M28 100h174M28 140h174M78 60v122M128 60v122M174 86v96"/></g><g stroke="#c48552" stroke-width="2" opacity=".6" fill="none"><path d="M36 64h36M84 64h38"/></g>`},
+ cloud:{d:'M52 176a36 36 0 0 1 2-70a42 42 0 0 1 66-32a42 42 0 0 1 72 26a38 38 0 0 1-8 76z',e:[96,124,140,124,9],m:[118,148,26],
+   back:s=>`<g fill="none" stroke-width="7">${['#ff5a5a','#ffa94d','#ffe066','#69db7c','#4dabf7','#9775fa'].map((c,i)=>`<path d="M${3+i*8} 176a${112-i*8} ${112-i*8} 0 0 1 ${224-i*16} 0" stroke="${c}"/>`).join('')}</g>`,
+   front:s=>`<circle cx="80" cy="140" r="8" fill="#ff8fc8" opacity=".5"/><circle cx="158" cy="140" r="8" fill="#ff8fc8" opacity=".5"/>`,
+   pat:s=>``},
+ /* ===== 第二階段：人間煙火 ===== */
+ boba:{d:'M62 58H168L156 178Q155 186 147 186H83Q75 186 74 178Z',e:[98,98,132,98,8],m:[115,120,24],
+   back:s=>`<rect x="128" y="2" width="11" height="60" rx="4" fill="#ff7aa8" transform="rotate(14 133 32)"/>`,
+   front:s=>`<path d="M54 60h122v-6q0-14-14-14h-94q-14 0-14 14z" fill="#f4f6fb" stroke="${s.c}" stroke-width="3"/>`,
+   pat:s=>`<path d="M40 76h150" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><g fill="#2a1206">${[[86,168],[104,174],[124,170],[142,166],[96,154],[116,156],[136,150],[80,150],[150,178]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7"/>`).join('')}</g><g fill="#fff" opacity=".35">${[[84,166],[102,172],[122,168],[140,164]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2"/>`).join('')}</g>`},
+ xlb:{d:'M30 168Q18 120 66 92Q98 62 115 50Q132 62 164 92Q212 120 200 168Q115 192 30 168Z',e:[94,128,136,128,7],m:[115,150,22],
+   back:s=>`<g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"><path d="M90 40q-8-10 0-20t0-20"/><path d="M140 40q-8-10 0-20t0-20"/></g>`,
+   front:s=>`<circle cx="115" cy="52" r="8" fill="${s.b}" stroke="${s.c}" stroke-width="2.5"/>`,
+   pat:s=>`<g fill="none" stroke="${s.line}" stroke-width="2.4" stroke-linecap="round">${[-60,-40,-20,0,20,40,60].map(k=>`<path d="M115 56Q${115+k*.6} 80 ${115+k*1.5} 108"/>`).join('')}</g>`},
+ melon:{d:'M20 78H210A95 95 0 0 1 20 78Z',e:[90,102,140,102,8],m:[115,126,26],
+   pat:s=>`<path d="M20 78A95 95 0 0 0 210 78" fill="none" stroke="#d8f5c0" stroke-width="42"/><path d="M20 78A95 95 0 0 0 210 78" fill="none" stroke="#2f9e44" stroke-width="20"/><g fill="#1a0a0a">${[[70,92],[160,92],[100,140],[130,140],[80,120],[150,120],[115,158]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="3" ry="5"/>`).join('')}</g>`},
+ zongzi:{d:'M105 44Q115 28 125 44L196 166Q202 182 186 182H44Q28 182 34 166Z',e:[98,134,132,134,7],m:[115,156,22],
+   front:s=>`<path d="M58 118Q115 132 172 118" fill="none" stroke="#c99a5b" stroke-width="7" stroke-linecap="round"/><path d="M115 125v-90" stroke="#c99a5b" stroke-width="5"/><path d="M115 36q6-16 18-18" fill="none" stroke="#c99a5b" stroke-width="4" stroke-linecap="round"/>`,
+   pat:s=>`<g fill="none" stroke="${s.line}" stroke-opacity=".45" stroke-width="2"><path d="M115 40L60 182M115 40L170 182M115 40L90 182M115 40L140 182"/></g>`},
+ donut:{d:'M45 112a70 70 0 1 0 140 0a70 70 0 1 0-140 0zM93 112a22 22 0 1 0 44 0a22 22 0 1 0-44 0z',e:[86,72,144,72,7],m:[115,84,16],
+   pat:s=>`<path d="M115 52c30 0 56 18 60 50c4 10-8 14-10 6c-4 10-14 10-16 2c-6 8-12 4-14-2c-4-12-10-16-20-16s-16 4-20 16c-2 6-8 10-14 2c-2 8-12 8-16-2c-2 8-14 4-10-6c4-32 30-50 60-50z" fill="${s.line}"/><g stroke-width="4" stroke-linecap="round">${[[70,80,'#fff',20],[160,80,'#7be0ff',-30],[96,60,'#ffe066',60],[136,60,'#7bff9a',-10],[150,100,'#fff',40],[78,104,'#7be0ff',80]].map(([x,y,c,a])=>`<path d="M${x-4} ${y}h8" stroke="${c}" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g>`},
+ pudding:{d:'M70 62Q115 50 160 62L186 172Q188 182 178 182H52Q42 182 44 172Z',e:[98,118,132,118,8],m:[115,142,24],
+   back:s=>`<ellipse cx="115" cy="184" rx="96" ry="10" fill="#e8eef8" stroke="#9aa8c8" stroke-width="2"/>`,
+   front:s=>`<path d="M115 50q4-14 14-18" fill="none" stroke="#3a7a2a" stroke-width="3"/><circle cx="115" cy="50" r="10" fill="#e8283f" stroke="#7a0a1a" stroke-width="2"/><circle cx="112" cy="47" r="3" fill="#fff" opacity=".7"/>`,
+   pat:s=>`<path d="M40 40H190V82q-10 12-18 0q-8 18-18 0q-10 12-20 0q-8 20-18 0q-10 10-20 0q-8 16-18 0q-10 12-20 0V40z" fill="${s.line}"/>`},
+ onigiri:{d:'M115 34Q130 34 140 52L198 150Q212 182 178 182H52Q18 182 32 150L90 52Q100 34 115 34Z',e:[98,108,132,108,7],m:[115,128,20],
+   front:s=>`<path d="M84 140h62v44h-62z" fill="#1d2b1d" stroke="#0a120a" stroke-width="2"/><path d="M90 150h50M90 160h50" stroke="#2f452f" stroke-width="2"/>`,
+   pat:s=>`<g fill="#d8d8c8">${Array.from({length:16},(_,i)=>`<ellipse cx="${55+(i*37)%120}" cy="${70+(i*29)%100}" rx="4" ry="2" transform="rotate(${i*40} ${55+(i*37)%120} ${70+(i*29)%100})"/>`).join('')}</g>`},
+ berry:{d:'M115 182Q40 150 34 96Q32 60 70 56Q95 54 115 66Q135 54 160 56Q198 60 196 96Q190 150 115 182Z',e:[94,104,136,104,8],m:[115,128,22],
+   front:s=>`<g fill="#3fae4a" stroke="#1e5a22" stroke-width="2">${[-50,-25,0,25,50].map(a=>`<path d="M115 62l-8-26q8 6 8 26q0-20 8-26z" transform="rotate(${a} 115 62)"/>`).join('')}</g>`,
+   pat:s=>`<g fill="${s.line}">${Array.from({length:18},(_,i)=>{const x=55+(i*31)%120,y=82+(i*19)%80;return `<ellipse cx="${x}" cy="${y}" rx="2" ry="3.5"/>`}).join('')}</g>`},
+ /* ===== 第三階段：萬獸來朝 ===== */
+ neko:{d:'M50 70L58 26L92 52Q115 46 138 52L172 26L180 70Q196 96 192 128Q186 182 115 182Q44 182 38 128Q34 96 50 70Z',e:[88,108,142,108,9],m:[115,130,18],
+   back:s=>`<ellipse cx="196" cy="84" rx="16" ry="22" fill="${s.b}" stroke="${s.c}" stroke-width="3" transform="rotate(14 196 84)"/><path d="M188 70v-12M196 68v-12M204 70v-12" stroke="${s.c}" stroke-width="2"/>`,
+   front:s=>`<path d="M60 152Q115 176 170 152" fill="none" stroke="${s.line}" stroke-width="9" stroke-linecap="round"/><circle cx="115" cy="166" r="10" fill="#ffcf3f" stroke="#8a5a00" stroke-width="2"/><path d="M110 168h10" stroke="#8a5a00" stroke-width="2"/><g stroke="${s.c}" stroke-width="2" stroke-linecap="round"><path d="M60 122l-20-4M60 130h-22M170 122l20-4M170 130h22"/></g>`,
+   pat:s=>`<circle cx="66" cy="58" r="30" fill="#f0a24a"/><circle cx="170" cy="160" r="22" fill="#2a2a2a" opacity=".8"/><path d="M56 34l6 24M172 34l-6 24" stroke="#ff9aa8" stroke-width="8" stroke-linecap="round"/>`},
+ puffer:{d:(()=>{const p=[];for(let i=0;i<32;i++){const a=i*Math.PI/16,r=i%2?62:76;p.push((115+Math.cos(a)*r).toFixed(1)+' '+(112+Math.sin(a)*r*.92).toFixed(1))}return 'M'+p.join('L')+'Z'})(),e:[92,98,138,98,10],m:[115,130,20],
+   back:s=>`<path d="M184 112l30-22v44z" fill="${s.b}" stroke="${s.c}" stroke-width="3"/>`,
+   pat:s=>`<g fill="${s.line}" opacity=".5">${[[70,140],[95,160],[140,160],[165,138],[80,80],[150,76]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5"/>`).join('')}</g><ellipse cx="115" cy="150" rx="50" ry="26" fill="#fff" opacity=".4"/>`},
+ penguin:{d:'M115 36C165 36 182 90 180 130C178 170 150 184 115 184C80 184 52 170 50 130C48 90 65 36 115 36Z',e:[97,92,133,92,8],m:[115,112,20],
+   back:s=>`<ellipse cx="46" cy="128" rx="12" ry="32" fill="${s.b}" stroke="${s.c}" stroke-width="3" transform="rotate(20 46 128)"/><ellipse cx="184" cy="128" rx="12" ry="32" fill="${s.b}" stroke="${s.c}" stroke-width="3" transform="rotate(-20 184 128)"/>`,
+   front:s=>`<ellipse cx="94" cy="184" rx="16" ry="7" fill="#ff9a2a"/><ellipse cx="136" cy="184" rx="16" ry="7" fill="#ff9a2a"/><path d="M106 102l9 8l9-8z" fill="#ff9a2a"/>`,
+   pat:s=>`<ellipse cx="115" cy="130" rx="48" ry="56" fill="#fff"/>`},
+ panda:{d:'M115 46C172 46 196 88 196 124C196 166 160 184 115 184C70 184 34 166 34 124C34 88 58 46 115 46Z',e:[88,112,142,112,8],m:[115,148,20],
+   back:s=>`<circle cx="60" cy="58" r="22" fill="${s.line}"/><circle cx="170" cy="58" r="22" fill="${s.line}"/>`,
+   front:s=>`<ellipse cx="115" cy="134" rx="9" ry="6" fill="${s.line}"/>`,
+   pat:s=>`<ellipse cx="86" cy="114" rx="18" ry="24" fill="${s.line}" transform="rotate(30 86 114)"/><ellipse cx="144" cy="114" rx="18" ry="24" fill="${s.line}" transform="rotate(-30 144 114)"/>`},
+ octo:{d:'M115 30C170 30 190 70 190 110L190 140Q200 170 184 182Q172 168 168 150Q164 178 148 184Q138 166 140 150Q132 184 115 184Q98 184 90 150Q92 166 82 184Q66 178 62 150Q58 168 46 182Q30 170 40 140L40 110C40 70 60 30 115 30Z',e:[94,96,136,96,10],m:[115,124,18],
+   pat:s=>`<g fill="${s.line}" opacity=".7">${[[52,160],[76,166],[100,170],[130,170],[154,166],[178,160],[64,146],[166,146]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4"/>`).join('')}</g><g fill="${s.c}" opacity=".3"><circle cx="80" cy="58" r="8"/><circle cx="150" cy="52" r="6"/><circle cx="160" cy="76" r="5"/></g>`},
+ chick:{d:'M115 40C160 40 180 74 180 108L180 150Q180 184 115 184Q50 184 50 150L50 108C50 74 70 40 115 40Z',e:[97,86,133,86,8],m:[115,104,18],
+   back:s=>`<path d="M108 42q-6-18 4-22q-2 10 6 4q0 12-4 18z" fill="${s.b}" stroke="${s.c}" stroke-width="2"/>`,
+   front:s=>`<path d="M44 128L62 116L78 132L96 114L115 132L134 114L152 132L168 116L186 128L186 160Q186 186 115 186Q44 186 44 160Z" fill="#fffdf4" stroke="#c8bfa8" stroke-width="3" stroke-linejoin="round"/><path d="M70 160l8 6M150 156l-6 8" stroke="#c8bfa8" stroke-width="2"/>`,
+   pat:s=>`<ellipse cx="60" cy="110" rx="12" ry="20" fill="${s.c}" opacity=".25"/><ellipse cx="170" cy="110" rx="12" ry="20" fill="${s.c}" opacity=".25"/>`},
+ turtle:{d:'M30 150C30 90 70 56 115 56C160 56 200 90 200 150Z',e:[95,104,135,104,9],m:[115,128,22],
+   back:s=>`<g fill="#9ad07a" stroke="${s.c}" stroke-width="3"><ellipse cx="52" cy="170" rx="16" ry="14"/><ellipse cx="178" cy="170" rx="16" ry="14"/><circle cx="18" cy="126" r="16"/><path d="M200 140l20 8l-18 6z"/></g><circle cx="13" cy="121" r="3" fill="#1a0f06"/>`,
+   front:s=>`<path d="M24 148h182q6 0 4 8q-4 10-14 10h-162q-10 0-14-10q-2-8 4-8z" fill="#d8eab0" stroke="${s.c}" stroke-width="3"/>`,
+   pat:s=>`<g fill="none" stroke="${s.line}" stroke-width="3" stroke-linejoin="round"><path d="M95 66l20-10l20 10v22l-20 10l-20-10z"/><path d="M55 100l20-10l20 10v22l-20 10l-20-10zM135 100l20-10l20 10v22l-20 10l-20-10z"/><path d="M95 130l20-10l20 10v22l-20 10l-20-10z"/></g>`},
+ whale:{d:'M28 120C28 74 70 56 120 56C170 56 196 90 196 130Q196 170 150 176L70 176Q28 170 28 120Z',e:[78,106,120,106,8],m:[99,132,30],
+   back:s=>`<path d="M186 122Q212 98 222 76Q214 110 224 140Q210 128 190 142Z" fill="${s.b}" stroke="${s.c}" stroke-width="3"/><g fill="none" stroke="#9ad8ff" stroke-width="4" stroke-linecap="round"><path d="M110 52q0-18-14-26M110 52q0-18 14-26M110 52v-30"/></g>`,
+   pat:s=>`<path d="M28 140Q100 186 196 140V190H28Z" fill="${s.line}"/><g stroke="#9ab8d8" stroke-width="2"><path d="M50 158h120M60 166h100M74 174h76"/></g>`},
+ /* ===== 第四階段：天界神器 ===== */
+ lantern:{d:'M115 52C185 52 204 90 204 114C204 138 185 170 115 170C45 170 26 138 26 114C26 90 45 52 115 52Z',e:[92,104,138,104,9],m:[115,130,26],
+   back:s=>`<path d="M115 2v40" stroke="#5a3a1a" stroke-width="3"/><rect x="78" y="40" width="74" height="16" rx="5" fill="${s.line}" stroke="#8a5a00" stroke-width="2"/><rect x="78" y="166" width="74" height="14" rx="5" fill="${s.line}" stroke="#8a5a00" stroke-width="2"/><g stroke="${s.line}" stroke-width="3"><path d="M105 180v16M115 180v18M125 180v16"/></g>`,
+   pat:s=>`<g fill="none" stroke="${s.c}" stroke-opacity=".5" stroke-width="2.5"><ellipse cx="115" cy="111" rx="30" ry="60"/><ellipse cx="115" cy="111" rx="62" ry="60"/><path d="M115 50v122"/></g>`},
+ pagoda:{d:'M115 18L132 42H152L140 58L172 84H152L150 98L186 128H164L162 144L202 170Q204 182 192 182H38Q26 182 28 170L68 144L66 128H44L80 98L78 84H58L90 58L78 42H98Z',e:[96,156,134,156,7],m:[115,170,18],
+   back:s=>`<path d="M115 18V2" stroke="${s.line}" stroke-width="3"/><circle cx="115" cy="4" r="4" fill="${s.line}"/>`,
+   pat:s=>`<g fill="${s.c}" opacity=".55"><rect x="108" y="64" width="14" height="16" rx="7"/><rect x="96" y="104" width="12" height="18" rx="6"/><rect x="122" y="104" width="12" height="18" rx="6"/></g><g fill="none" stroke="${s.line}" stroke-width="3"><path d="M68 144h94M78 84h74M80 98h70M64 128h102"/></g>`},
+ bagua:{d:(()=>{const p=[];for(let i=0;i<8;i++){const a=(i*45+22.5)*Math.PI/180;p.push((115+Math.cos(a)*78).toFixed(1)+' '+(112+Math.sin(a)*78).toFixed(1))}return 'M'+p.join('L')+'Z'})(),e:[95,98,135,98,9],m:[115,122,22],
+   pat:s=>`<g stroke="${s.line}" stroke-width="5">${Array.from({length:8},(_,i)=>{const b=i.toString(2).padStart(3,'0');return `<g transform="rotate(${i*45} 115 112)">${[0,1,2].map(j=>b[j]==='1'?`<path d="M101 ${48-j*9}h28"/>`:`<path d="M101 ${48-j*9}h11M118 ${48-j*9}h11"/>`).join('')}</g>`}).join('')}</g>
+   <g transform="translate(115 154)"><circle r="14" fill="#fff" stroke="${s.line}" stroke-width="2"/><path d="M0-14a14 14 0 0 1 0 28a7 7 0 0 1 0-14a7 7 0 0 0 0-14z" fill="${s.line}"/><circle cy="-7" r="2.5" fill="${s.line}"/><circle cy="7" r="2.5" fill="#fff"/></g>`},
+ bell:{d:'M80 40Q115 28 150 40Q156 60 158 90Q162 150 196 172Q200 182 188 182H42Q30 182 34 172Q68 150 72 90Q74 60 80 40Z',e:[98,104,132,104,8],m:[115,128,22],
+   back:s=>`<path d="M100 36q0-22 15-22t15 22" fill="none" stroke="${s.c}" stroke-width="7"/>`,
+   pat:s=>`<g fill="none" stroke="${s.line}" stroke-width="3" opacity=".7"><path d="M74 70h82M60 146h110M46 166h138"/></g><g fill="${s.a}" opacity=".7">${[[86,56],[100,56],[130,56],[144,56]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4"/>`).join('')}</g><circle cx="115" cy="158" r="7" fill="${s.c}" opacity=".6"/>`},
+ lotus:{d:'M30 132Q30 100 48 84Q58 96 70 98Q70 70 84 58Q94 72 100 80Q102 48 115 30Q128 48 130 80Q136 72 146 58Q160 70 160 98Q172 96 182 84Q200 100 200 132Q196 172 115 180Q34 172 30 132Z',e:[97,118,133,118,8],m:[115,142,22],
+   back:s=>`<ellipse cx="115" cy="180" rx="98" ry="12" fill="#3fae6a" stroke="#1e5a32" stroke-width="3"/>`,
+   pat:s=>`<g fill="none" stroke="${s.line}" stroke-opacity=".6" stroke-width="2"><path d="M115 34V100M84 60L100 104M146 60L130 104M48 86L80 120M182 86L150 120"/></g><ellipse cx="115" cy="170" rx="80" ry="16" fill="${s.c}" opacity=".25"/>`},
+ potion:{d:'M100 30H130V70C170 82 192 112 192 138C192 170 160 184 115 184C70 184 38 170 38 138C38 112 60 82 100 70Z',e:[97,126,133,126,8],m:[115,150,22],
+   back:s=>`<rect x="96" y="16" width="38" height="18" rx="4" fill="#a8683a" stroke="#5a2e12" stroke-width="2"/>`,
+   pat:s=>`<path d="M20 112q20-10 40 0t40 0t40 0t40 0t40 0V200H20z" fill="${s.line}" opacity=".85"/><g fill="#fff" opacity=".6"><circle cx="80" cy="150" r="5"/><circle cx="150" cy="164" r="4"/><circle cx="160" cy="132" r="3"/><circle cx="70" cy="128" r="3"/></g>`},
+ ufo:{d:'M69 118A46 46 0 0 1 161 118Q210 124 214 134Q200 160 115 162Q30 160 16 134Q20 124 69 118Z',e:[100,98,130,98,8],m:[115,114,16],
+   back:s=>`<path d="M80 160L50 198H180L150 160Z" fill="${s.line}" opacity=".25"/>`,
+   pat:s=>`<path d="M10 124H220V170H10Z" fill="${s.c}" opacity=".45"/><g fill="${s.line}">${[40,70,100,130,160,190].map(x=>`<circle cx="${x}" cy="142" r="5"/>`).join('')}</g><path d="M72 112A46 46 0 0 1 100 76" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/>`},
+ rocket:{d:'M115 20C145 40 156 80 154 120L154 160H76L76 120C74 80 85 40 115 20Z',e:[101,92,129,92,8],m:[115,112,18],
+   back:s=>`<path d="M76 120L46 164L76 160ZM154 120L184 164L154 160Z" fill="${s.line}" stroke="${s.c}" stroke-width="3"/><path d="M92 160Q115 210 138 160Z" fill="#ffb02a"/><path d="M102 160Q115 190 128 160Z" fill="#fff36a"/>`,
+   pat:s=>`<path d="M60 136H170V148H60Z" fill="${s.line}"/><path d="M95 40Q115 20 135 40Z" fill="${s.line}"/><circle cx="115" cy="98" r="30" fill="#9ad8ff" opacity=".35" stroke="${s.c}" stroke-width="3"/>`}
+};
+/* ---------- 表情：每種心情一組眼睛＋嘴巴 ---------- */
+const MOODS=['normal','blink','squint','wow','happy','ouch','crit','flow','sleep'];
+function eye(kind,x,y,r,s,vis,right){
+  const L=vis?s.a:s.c,W=Math.max(3,r*.45),st=`fill="none" stroke="${L}" stroke-width="${W}" stroke-linecap="round" stroke-linejoin="round"`;
+  switch(kind){
+  case 'normal':
+    if(vis)return `<rect x="${x-12}" y="${y-4}" width="24" height="8" rx="4" fill="${s.a}"/>`;
+    if(s.id==='pixel')return `<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" fill="${s.line}"/><rect x="${x-r+3}" y="${y-r+3}" width="5" height="5" fill="#fff"/>`;
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${s.c}" stroke-width="2.5"/><circle cx="${x+1}" cy="${y+1}" r="${r*.5}" fill="#1a0f06"/><circle cx="${x-r*.25}" cy="${y-r*.3}" r="${r*.2}" fill="#fff"/>`;
+  case 'blink':case 'sleep':return `<path d="M${x-r} ${y}q${r} ${r*.5} ${2*r} 0" ${st}/>`;
+  case 'happy':return `<path d="M${x-r} ${y+r*.35}Q${x} ${y-r*.9} ${x+r} ${y+r*.35}" ${st}/>`;
+  case 'squint':return right?`<path d="M${x+r} ${y-r*.75}L${x-r*.6} ${y}L${x+r} ${y+r*.75}" ${st}/>`:`<path d="M${x-r} ${y-r*.75}L${x+r*.6} ${y}L${x-r} ${y+r*.75}" ${st}/>`;
+  case 'ouch':return `<path d="M${x-r*.8} ${y-r*.8}L${x+r*.8} ${y+r*.8}M${x+r*.8} ${y-r*.8}L${x-r*.8} ${y+r*.8}" ${st}/>`;
+  case 'wow':return vis?`<circle cx="${x}" cy="${y}" r="${r*1.1}" fill="none" stroke="${s.a}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="2.5" fill="${s.a}"/>`
+    :`<circle cx="${x}" cy="${y}" r="${r*1.3}" fill="#fff" stroke="${s.c}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="${r*.32}" fill="#1a0f06"/>`;
+  case 'crit':{const R=r*1.35,p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?R*.45:R;p.push((x+Math.cos(a)*rr).toFixed(1)+' '+(y+Math.sin(a)*rr).toFixed(1))}
+    return `<path d="M${p.join('L')}z" fill="#ffd84a" stroke="#b07a00" stroke-width="1.5" stroke-linejoin="round"/>`}
+  case 'flow':{const k=r*1.25;return `<path d="M${x} ${y+k*.8}C${x-k*1.6} ${y-k*.2} ${x-k*.7} ${y-k*1.2} ${x} ${y-k*.35}C${x+k*.7} ${y-k*1.2} ${x+k*1.6} ${y-k*.2} ${x} ${y+k*.8}z" fill="#ff4d7d" stroke="#a3123f" stroke-width="1.5"/>`}
+  }
+}
+function mouth(kind,mx,my,mw,s){
+  const C=s.c,line=(d)=>`<path d="${d}" fill="none" stroke="${C}" stroke-width="${Math.max(5,mw/8)}" stroke-linecap="round"/>`;
+  switch(kind){
+  case 'normal':case 'blink':return s.id==='pixel'?`<path d="M${mx-mw/2} ${my}h${mw}v6h-${mw}z" fill="${C}"/>`:line(`M${mx-mw/2} ${my}q${mw/2} ${mw*.18} ${mw} 0`);
+  case 'squint':case 'ouch':return `<ellipse cx="${mx}" cy="${my+2}" rx="${mw*.16}" ry="${mw*.2}" fill="#2a0d05" stroke="${C}" stroke-width="2"/>`;
+  case 'wow':return `<ellipse cx="${mx}" cy="${my+2}" rx="${mw*.12}" ry="${mw*.16}" fill="#2a0d05" stroke="${C}" stroke-width="2"/>`;
+  case 'happy':case 'crit':case 'flow':{const w=mw*.42;return `<path d="M${mx-w} ${my-2}Q${mx} ${my+w*1.3} ${mx+w} ${my-2}z" fill="#2a0d05" stroke="${C}" stroke-width="2.5" stroke-linejoin="round"/><path d="M${mx-w*.45} ${my+w*.55}Q${mx} ${my+w*.2} ${mx+w*.45} ${my+w*.55}Q${mx} ${my+w*.95} ${mx-w*.45} ${my+w*.55}z" fill="#ff7a8a"/>`}
+  case 'sleep':return `<ellipse cx="${mx}" cy="${my+2}" rx="${mw*.07}" ry="${mw*.09}" fill="#2a0d05"/>`;
+  }
+}
+function face(sh,s,kind){
+  const [x1,y1,x2,y2,r]=sh.e,[mx,my,mw]=sh.m,vis=sh.eye==='visor';
+  let g=vis?`<rect x="${x1-34}" y="${y1-16}" width="${x2-x1+68}" height="32" rx="12" fill="#05031a" stroke="${s.c}" stroke-width="3"/>`:'';
+  g+=eye(kind,x1,y1,r,s,vis,false)+eye(kind,x2,y2,r,s,vis,true)+mouth(kind,mx,my,mw,s);
+  if(['squint','happy','crit','flow','ouch'].includes(kind))g+=`<ellipse cx="${x1-r*.4}" cy="${y1+r*1.7}" rx="${r*.9}" ry="${r*.5}" fill="#ff5f8f" opacity=".45"/><ellipse cx="${x2+r*.4}" cy="${y2+r*1.7}" rx="${r*.9}" ry="${r*.5}" fill="#ff5f8f" opacity=".45"/>`;
+  if(kind==='squint')g+=`<path d="M${x2+r*2} ${y2-r*1.6}q5 8 0 11q-5-3 0-11z" fill="#8fd3ff" stroke="#2b6ea8" stroke-width="1.2"/>`;
+  if(kind==='ouch')g+=`<g fill="#ffd84a">${[[-1,-1],[1,-1.3],[0,-1.9]].map(([dx,dy])=>`<path transform="translate(${(x1+x2)/2+dx*r*2} ${Math.min(y1,y2)+dy*r*2.2})" d="M0-5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5-3.5l-3.5-1.5l3.5-1.5z"/>`).join('')}</g>`;
+  if(kind==='sleep')g+=`<g class="zzz" fill="${s.a}" stroke="${s.c}" stroke-width="1" font-family="Noto Serif TC,serif" font-weight="900"><text x="${x2+r*2}" y="${y2-r*1.5}" font-size="16">Z</text><text x="${x2+r*3.6}" y="${y2-r*3.2}" font-size="12">z</text><text x="${x2+r*4.8}" y="${y2-r*4.6}" font-size="9">z</text></g>`;
+  return g;
+}
+function fishSVG(s,u,all){
+  const sh=SHAPES[s.id]||SHAPES.wood;
+  return `<defs>
+  <radialGradient id="${u}g" cx="38%" cy="28%" r="80%"><stop offset="0" stop-color="${s.a}"/><stop offset=".55" stop-color="${s.b}"/><stop offset="1" stop-color="${s.c}"/></radialGradient>
+  <radialGradient id="${u}h" cx="35%" cy="22%" r="40%"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <clipPath id="${u}c"><path d="${sh.d}" clip-rule="evenodd"/></clipPath></defs>
+  <ellipse cx="115" cy="190" rx="92" ry="8" fill="#000" opacity=".4"/>
+  ${sh.back?sh.back(s):''}
+  <path d="${sh.d}" fill-rule="evenodd" fill="url(#${u}g)" stroke="${s.c}" stroke-width="3" stroke-linejoin="round"/>
+  <g clip-path="url(#${u}c)">${sh.pat(s)}</g>
+  <path d="${sh.d}" fill-rule="evenodd" fill="url(#${u}h)"/>
+  ${all?MOODS.map(k=>`<g class="fc fc-${k}">${face(sh,s,k)}</g>`).join(''):face(sh,s,'normal')}
+  ${sh.front?sh.front(s).replace(/id="lo"/,`id="${u}lo"`).replace(/#lo\)/,`#${u}lo)`):''}`;
+}
+function malletSVG(s){
+  return `<rect x="96" y="40" width="14" height="150" rx="7" fill="#8a5028" stroke="#3a1806" stroke-width="2" transform="rotate(-40 103 115)"/>
+  <ellipse cx="46" cy="58" rx="34" ry="26" fill="${s.b}" stroke="${s.c}" stroke-width="4" transform="rotate(-40 46 58)"/>
+  <ellipse cx="38" cy="48" rx="12" ry="7" fill="#fff" opacity=".35" transform="rotate(-40 38 48)"/>`;
+}
+
+/* ---------- 音效 ---------- */
+let ac=null;
+function ctx(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}return ac}
+function tone(f,type,t0,dur,vol){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.008);g.gain.exponentialRampToValueAtTime(.001,t0+dur);o.connect(g).connect(ac.destination);o.start(t0);o.stop(t0+dur+.05)}
+function tok(s,lvl){
+  if(st.mute||!ctx())return;
+  try{
+    const t=ac.currentTime,f=s.pitch*(0.97+Math.random()*0.06)*(lvl?1.2:1);
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.type=s.wave;o.frequency.setValueAtTime(f*1.4,t);o.frequency.exponentialRampToValueAtTime(f,t+.03);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(s.wave==='sine'?.8:.22,t+.004);g.gain.exponentialRampToValueAtTime(.001,t+(s.wave==='sine'?.32:.18));
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.4);
+    tone(f*2.76,'sine',t,.08,.22);
+    const len=Math.floor(ac.sampleRate*.02),buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+    const nz=ac.createBufferSource(),bp=ac.createBiquadFilter(),ng=ac.createGain();
+    nz.buffer=buf;bp.type='bandpass';bp.frequency.value=f*3;bp.Q.value=2;ng.gain.value=.5;nz.connect(bp).connect(ng).connect(ac.destination);nz.start(t);
+    if(lvl)tone(f*2,'sine',t+.06,.6,.28);
+    if(lvl===2)[1.5,2.5,3].forEach((k,i)=>tone(f*k,'triangle',t+.12+i*.08,.5,.15));
+  }catch(e){}
+}
+function chime(notes){if(st.mute||!ctx())return;const t=ac.currentTime;notes.forEach((f,i)=>tone(f,'triangle',t+i*.1,.9,.22))}
+
+/* ---------- 畫面 ---------- */
+function applySkin(){
+  const s=skin(),r=document.documentElement.style;
+  r.setProperty('--glow',s.glow);r.setProperty('--bg',s.bg);
+  $('fish').innerHTML=fishSVG(s,'m',true);setMood('normal');$('mallet').innerHTML=malletSVG(s);
+  $('sname').textContent=s.n;renderDex();
+}
+function renderDex(){
+  const si=stageIdx(),all=si>=STAGES.length;
+  $('grid').innerHTML=STAGES.map((g,i)=>{
+    const have=g.ids.filter(id=>st.got.includes(id)).length,open=i<=si;
+    return `<h3 class="stg">${g.n}<small>${open?`${have} / ${g.ids.length}`:'集滿上一階段後開放'}</small></h3><div class="grid${open?'':' sealed'}">`+g.ids.map(id=>{const s=SKINS.find(x=>x.id===id),has=st.got.includes(id);
+      return `<button type="button" class="card${has?'':' lock'}${id===st.skin?' cur':''}" data-skin="${id}" ${has?'':'disabled'} aria-label="${has?'換上 '+s.n:'尚未解鎖'}"><svg viewBox="0 0 230 200">${fishSVG(s,'d'+id)}</svg><b>${has?s.n:'？？？'}</b><small>${has?s.d:'尚未解鎖'}</small></button>`}).join('')+'</div>';
+  }).join('');
+  $('dexsub').textContent=all?`已集滿全部 ${SKINS.length} 款！點任一款就能換上。`:`共 ${STAGES.length} 個階段、${SKINS.length} 款外觀。每 100 功德從目前階段抽一款還沒有的（絕不重複），集滿才開啟下一階段。已收集 ${st.got.length} / ${SKINS.length}，點已解鎖的外觀可以直接換上。`;
+}
+$('grid').addEventListener('click',e=>{const c=e.target.closest('[data-skin]');if(!c||c.disabled)return;st.skin=c.dataset.skin;save();applySkin();toast('換裝完成',`現在是「${skin().n}」`)});
+function renderBook(){
+  $('book').innerHTML=st.book.length?st.book.map((b,i)=>`<li><span class="tag${b.t==='love'?' l':''}">${b.t==='love'?'千下情話':'百下感想'}<br>${esc(b.n)} 功德</span><span>${esc(b.txt)}<br><small style="color:var(--dim)">${esc(b.d)}</small></span><button type="button" data-del="${i}" aria-label="刪除這則">刪除</button></li>`).join('')
+    :'<li class="empty">還沒有紀錄。敲滿 100 下就能寫下第一句感想。</li>';
+}
+const rankOf=n=>RANKS.filter(r=>n>=r[0]).pop()[1];
+function renderCount(){
+  $('num').textContent=st.n.toLocaleString();$('rank').textContent=rankOf(st.n);
+  const r=st.n%100;$('prog').style.width=r+'%';$('left').textContent=100-r;$('loveleft').textContent=1000-st.n%1000;
+}
+function toast(t,s){$('tt').textContent=t;$('ts').textContent=s;const e=$('toast');e.classList.add('on');clearTimeout(e._h);e._h=setTimeout(()=>e.classList.remove('on'),2400)}
+const stageIdx=()=>{const i=STAGES.findIndex(g=>g.ids.some(id=>!st.got.includes(id)));return i<0?STAGES.length:i};
+function changeSkin(){
+  // 先把目前階段還沒收集的抽完（不重複），整個階段集滿才開下一階段；全部集滿後才在所有外觀中隨機
+  const si=stageIdx();
+  const pool=si<STAGES.length?STAGES[si].ids.filter(id=>!st.got.includes(id)):SKINS.map(x=>x.id).filter(id=>id!==st.skin);
+  const s=SKINS.find(x=>x.id===pick(pool)),isNew=!st.got.includes(s.id);
+  st.skin=s.id;if(isNew)st.got.push(s.id);
+  const after=stageIdx(),stageUp=after>si?after:null;
+  applySkin();chime(stageUp!=null?[523,659,784,1047,1319,1568]:[523,659,784,1047]);
+  return {s,isNew,stageUp};
+}
+function stageMsg(info,el){
+  const e=$(el);
+  if(info.stageUp==null){e.hidden=true;return}
+  e.hidden=false;
+  e.textContent=info.stageUp<STAGES.length?`🎉 ${STAGES[info.stageUp-1].n} 全部集滿！開啟「${STAGES[info.stageUp].n}」`:'🏆 四個階段全部集滿！你是真正的木魚收藏家，之後每次變身都在全部外觀中隨機，也可以在圖鑑點選想穿的外觀。';
+}
+
+/* ---------- 彈窗 ---------- */
+let modal=null;
+function openDlg(id){modal=id;$(id).classList.add('on');stopAuto()}
+function closeDlg(){if(modal)$(modal).classList.remove('on');modal=null;$('play').focus()}
+function openNote(info){
+  $('nSub').textContent=`累積 ${st.n.toLocaleString()} 功德・木魚變身成「${info.s.n}」${info.isNew?'（新解鎖！）':''}`;
+  stageMsg(info,'nStage');$('nQ').textContent='「'+pick(THOUGHTS)+'」';
+  $('nIn').value='';$('nR').textContent='';
+  $('chips').innerHTML=CHIPS.map(c=>`<button type="button">${c}</button>`).join('');
+  openDlg('dNote');
+}
+$('chips').onclick=e=>{if(e.target.tagName==='BUTTON')$('nIn').value=e.target.textContent};
+$('nOk').onclick=()=>{
+  const txt=$('nIn').value.trim()||$('nQ').textContent.replace(/[「」]/g,'');
+  st.book.unshift({t:'note',n:st.n.toLocaleString(),txt,d:today()});st.book=st.book.slice(0,200);save();renderBook();
+  $('nR').textContent=pick(REPLIES);setTimeout(closeDlg,1300);
+};
+$('nSkip').onclick=closeDlg;
+$('nIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('nOk').click()}});
+let curLove='';
+function newLove(){let l;do{l=pick(LOVES)}while(l===curLove&&LOVES.length>1);curLove=l;$('lQ').textContent=l;$('lR').textContent=pick(LOVE_R)}
+function openLove(info){
+  $('lSub').textContent=`你敲滿了 ${st.n.toLocaleString()} 下！木魚變身成「${info.s.n}」，還被敲出了感情，它想對你說：`;
+  stageMsg(info,'lStage');newLove();openDlg('dLove');chime([659,784,988,1319,1568]);
+}
+$('lAgain').onclick=newLove;
+$('lCopy').onclick=async()=>{try{await navigator.clipboard.writeText(curLove+'（來自一隻被敲了 '+st.n+' 下的木魚）');$('lR').textContent='已複製！快去傳給那個人。'}catch(e){$('lR').textContent='無法自動複製，請長按上面的文字複製。'}};
+$('lOk').onclick=()=>{st.book.unshift({t:'love',n:st.n.toLocaleString(),txt:curLove,d:today()});st.book=st.book.slice(0,200);save();renderBook();closeDlg()};
+document.querySelectorAll('.dlg').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)closeDlg()}));
+$('book').onclick=e=>{const i=e.target.dataset&&e.target.dataset.del;if(i!=null){st.book.splice(+i,1);save();renderBook()}};
+
+/* ---------- 敲擊 ---------- */
+const wrap=$('wrap'),fish=$('fish'),mal=$('mallet'),cb=$('combo');
+let last=0,combo=0,cbT=null;
+function hit(x,y){
+  if(modal)return;
+  const now=performance.now();combo=now-last<450?combo+1:1;last=now;
+  const s=skin(),r=Math.random();
+  let add=combo>=30?2:1,label=combo>=30?'心流 功德 +2':'功德 +1',lvl=0;
+  if(r<.005){add=88;label='🐟 錦鯉附身！功德 +88';lvl=2}
+  else if(r<.045){add=10;label='暴擊！功德 +10';lvl=1}
+  const before=st.n;st.n+=add;tok(s,lvl);lastAct=Date.now();
+  setMood(lvl===2?'crit':lvl?'crit':combo>=30?'flow':pick(['squint','squint','wow','happy','ouch']),lvl===2?1200:lvl?700:combo>=30?400:260);
+  fish.classList.remove('hit');mal.classList.remove('hit');void fish.offsetWidth;fish.classList.add('hit');mal.classList.add('hit');
+  setTimeout(()=>{fish.classList.remove('hit');mal.classList.remove('hit')},90);
+  const W=wrap.clientWidth,H=wrap.clientHeight;
+  if(x==null){x=W*(.4+Math.random()*.2);y=H*.35}
+  const p=document.createElement('div');p.className='plus'+(lvl?' big':'');p.textContent=label;
+  p.style.left=Math.min(Math.max(x,70),W-70)+'px';p.style.top=(y-20)+'px';wrap.appendChild(p);setTimeout(()=>p.remove(),1150);
+  const rg=document.createElement('div');rg.className='ring';wrap.appendChild(rg);setTimeout(()=>rg.remove(),720);
+  for(let i=0;i<(lvl?16:5);i++){const k=document.createElement('div');k.className='spark';
+    const a=Math.random()*Math.PI*2,d=40+Math.random()*(lvl?130:60);
+    k.style.left=W/2+'px';k.style.top=H*.5+'px';k.style.setProperty('--dx',Math.cos(a)*d+'px');k.style.setProperty('--dy',Math.sin(a)*d+'px');
+    wrap.appendChild(k);setTimeout(()=>k.remove(),820)}
+  if(combo>=5){cb.textContent=combo>=30?`心流狀態 連擊 ×${combo}`:`連擊 ×${combo}`;cb.classList.add('on');clearTimeout(cbT);cbT=setTimeout(()=>cb.classList.remove('on'),600)}
+  renderCount();
+  const k100=Math.floor(st.n/100)>Math.floor(before/100),k1000=Math.floor(st.n/1000)>Math.floor(before/1000);
+  if(k100){const info=changeSkin();save();setTimeout(()=>k1000?openLove(info):openNote(info),250)}
+  else if(RANKS.some(rk=>rk[0]>before&&rk[0]<=st.n))toast('晉升！',`你現在是「${rankOf(st.n)}」`);
+  save();
+}
+$('play').addEventListener('pointerdown',e=>{const r=wrap.getBoundingClientRect();hit(e.clientX-r.left,e.clientY-r.top)});
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&modal){closeDlg();return}
+  if(modal||e.target instanceof HTMLButtonElement||e.target instanceof HTMLInputElement)return;
+  if((e.code==='Space'||e.code==='Enter')&&!e.repeat){e.preventDefault();hit()}
+});
+
+/* ---------- 按鈕 ---------- */
+const mb=$('mute'),setMute=()=>{mb.textContent=st.mute?'🔇 音效關':'🔊 音效開';mb.setAttribute('aria-pressed',st.mute)};
+mb.onclick=()=>{st.mute=!st.mute;setMute();save()};
+let timer=null;const ab=$('auto');
+function stopAuto(){if(timer){clearInterval(timer);timer=null;ab.textContent='自動敲';ab.setAttribute('aria-pressed','false')}}
+ab.onclick=()=>{if(timer)stopAuto();else{ctx();timer=setInterval(()=>hit(),380);ab.textContent='停止自動';ab.setAttribute('aria-pressed','true')}};
+$('share').onclick=async()=>{const t=`我在敲木魚累積了 ${st.n.toLocaleString()} 功德，稱號「${rankOf(st.n)}」${myRank?`，全球第 ${myRank} 名`:''}，已收集 ${st.got.length}/${SKINS.length} 款木魚！${location.protocol.startsWith('http')?' '+location.href.split('#')[0]:''}`;
+  try{await navigator.clipboard.writeText(t);toast('已複製！','貼給朋友，一起積功德')}catch(e){toast('炫耀文案',t)}};
+const rb=$('reset');let armed=false;
+rb.onclick=()=>{if(!armed){armed=true;rb.textContent='再按一次確認歸零';setTimeout(()=>{armed=false;rb.textContent='全部歸零'},2500);return}
+  armed=false;rb.textContent='全部歸零';st={n:0,skin:'wood',got:['wood'],mute:st.mute,book:[],pid:st.pid,name:st.name};save();applySkin();renderCount();renderBook()};
+/* ---------- 存檔碼 ---------- */
+const enc=o=>'MUYU-'+btoa(unescape(encodeURIComponent(JSON.stringify({n:o.n,skin:o.skin,got:o.got,book:o.book,pid:o.pid,name:o.name}))));
+function dec(t){
+  t=t.trim().replace(/^MUYU-/,'');const o=JSON.parse(decodeURIComponent(escape(atob(t))));
+  if(typeof o.n!=='number'||o.n<0||!Array.isArray(o.got))throw 0;
+  const ids=SKINS.map(s=>s.id),got=o.got.filter(g=>ids.includes(g));
+  const extra={};if(typeof o.pid==='string'&&UUID.test(o.pid)){extra.pid=o.pid;extra.name=String(o.name||'').slice(0,12)}
+  return {...extra,n:Math.floor(o.n),skin:ids.includes(o.skin)?o.skin:'wood',got:got.length?got:['wood'],
+    book:Array.isArray(o.book)?o.book.slice(0,200).map(b=>({t:b.t==='love'?'love':'note',n:String(b.n),txt:String(b.txt).slice(0,120),d:String(b.d)})):[]};
+}
+$('sCopy').onclick=async()=>{const c=enc(st),box=$('sBox');box.value=c;box.hidden=false;
+  try{await navigator.clipboard.writeText(c);$('sMsg').textContent=`已複製存檔碼（${st.n.toLocaleString()} 功德）。貼到記事本或傳給自己保存吧。`}
+  catch(e){box.select();$('sMsg').textContent='無法自動複製，請手動複製下面框框裡的整串文字。'}};
+$('sLoad').onclick=()=>{
+  try{const o=dec($('sIn').value);st={...st,...o};save();applySkin();renderCount();renderBook();
+    $('sIn').value='';$('sMsg').textContent=`讀檔成功！回到 ${st.n.toLocaleString()} 功德、${st.got.length} 款外觀。`;toast('讀檔成功',`從 ${st.n.toLocaleString()} 功德繼續敲`)}
+  catch(e){$('sMsg').textContent='存檔碼看起來不完整，請確認整串都有貼上（以 MUYU- 開頭）。'}};
+save();$('saved').textContent=canStore?'（自動存檔：已開啟）':'（這個瀏覽器不允許自動存檔，請記得用存檔碼保存）';
+/* ---------- 全球排行榜（Supabase） ---------- */
+function lbInit(){
+  const on=LB.url&&LB.key&&location.protocol.startsWith('http');
+  if(!on){$('lbsec').hidden=true;return}
+  const H={apikey:LB.key,'Content-Type':'application/json'};if(LB.key.startsWith('eyJ'))H.Authorization='Bearer '+LB.key;
+  const api=LB.url.replace(/\/$/,'')+'/rest/v1/';
+  let sent=-1,busy=false;
+  $('lbName').value=st.name||'';$('lbJoin').textContent=st.name?'更新暱稱':'加入排行榜';
+  async function load(){
+    try{
+      const res=await fetch(api+'leaderboard?select=id,name,score&order=score.desc,updated_at.asc&limit=50',{headers:H});
+      if(!res.ok)throw 0;const rows=await res.json(),me=st.name?st.pid:null;
+      $('lbList').innerHTML=rows.length?rows.map((r,i)=>`<li class="${r.id===me?'me':''}"><span class="no">${i+1}</span><span class="nm">${esc(r.name)}</span><span class="sc">${esc(Number(r.score).toLocaleString())}</span></li>`).join(''):'<li class="empty">還沒有人上榜，快來當第一名！</li>';
+      if(me){const c=await fetch(api+'leaderboard?select=id&score=gt.'+Math.max(sent,0),{headers:{...H,Prefer:'count=exact',Range:'0-0'}});
+        const tot=(c.headers.get('content-range')||'').split('/')[1];myRank=tot&&tot!=='*'?+tot+1:null}
+      $('lbStat').innerHTML=st.name?`你是「${esc(st.name)}」・已上傳 <b>${esc(Math.max(sent,0).toLocaleString())}</b> 功德${myRank?`・全球第 <b>${myRank}</b> 名`:''}`:'輸入暱稱後才會上榜；不加入也能照常玩。';
+    }catch(e){$('lbStat').textContent='排行榜暫時連不上，稍後會自動再試。'}
+  }
+  async function push(keep){
+    if(!st.name||busy||st.n===sent)return;busy=true;
+    try{const res=await fetch(api+'rpc/submit_score',{method:'POST',headers:H,keepalive:!!keep,body:JSON.stringify({p_id:st.pid,p_name:st.name,p_score:st.n})});
+      if(res.ok){const v=await res.json();sent=typeof v==='number'?v:st.n}}catch(e){}
+    busy=false;
+  }
+  $('lbJoin').onclick=async()=>{const n=$('lbName').value.trim().slice(0,12);
+    if(!n){$('lbStat').textContent='請先輸入暱稱。';return}
+    st.name=n;save();sent=-1;$('lbJoin').textContent='更新暱稱';await push();load();toast('已加入排行榜',`「${n}」開始衝榜！`)};
+  $('lbName').addEventListener('keydown',e=>{if(e.key==='Enter')$('lbJoin').click()});
+  $('lbRef').onclick=async()=>{await push();load()};
+  setInterval(()=>{if(!document.hidden)push()},10000);
+  setInterval(()=>{if(!document.hidden)load()},30000);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)push(true)});
+  push().then(load);
+}
+(function idle(){
+  const quiet=Date.now()-lastAct;
+  if(quiet>15000&&mood!=='sleep'&&!modal)setMood('sleep');
+  else if(mood==='normal'&&Math.random()<.6){setMood('blink',150)}
+  setTimeout(idle,2200+Math.random()*2500);
+})();
+lbInit();
+if(st.n>0)setTimeout(()=>toast('歡迎回來',`從 ${st.n.toLocaleString()} 功德繼續`),400);
+setMute();applySkin();renderCount();renderBook();
+}
+</script>
+</body>
+</html>
