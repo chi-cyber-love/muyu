@@ -189,6 +189,7 @@ const wrapA=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;retur
 function rng(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}}
 function fmt(t){if(!isFinite(t))return'--';const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(3)}
 const PI2=Math.PI*2;
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 /* ================= 資料 ================= */
 const TRACK_DEFS=[
@@ -213,7 +214,7 @@ const DIFFS=[{name:'簡單',skill:.8},{name:'普通',skill:.92},{name:'困難',s
 const LAPS=[1,3,5];
 const STEP=10;
 const CFG={track:0,car:0,color:0,laps:1,diff:1};
-try{Object.assign(CFG,JSON.parse(localStorage.getItem('race-cfg')||'{}'))}catch(e){}
+try{Object.assign(CFG,JSON.parse(LS.get('race-cfg')||'{}'))}catch(e){}
 
 /* ================= 賽道建構 ================= */
 function buildTrack(def){
@@ -263,7 +264,7 @@ function locate(tr,px,py,hint){
 }
 
 /* ================= 音效 ================= */
-const AU={ctx:null,muted:localStorage.getItem('race-mute')==='1'};
+const AU={ctx:null,muted:LS.get('race-mute')==='1'};
 function audioInit(){
   if(AU.ctx)return;try{
   const c=new(window.AudioContext||window.webkitAudioContext)();AU.ctx=c;
@@ -278,7 +279,7 @@ function audioInit(){
   AU.sg=c.createGain();AU.sg.gain.value=0;ns.connect(AU.sq);AU.sq.connect(AU.sg);AU.sg.connect(AU.master);ns.start();
   }catch(e){AU.ctx=null}
 }
-function setMute(m){AU.muted=m;localStorage.setItem('race-mute',m?'1':'0');$('#bMute').textContent=m?'🔇':'🔊';if(AU.master)AU.master.gain.value=m?0:.5}
+function setMute(m){AU.muted=m;LS.set('race-mute',m?'1':'0');$('#bMute').textContent=m?'🔇':'🔊';if(AU.master)AU.master.gain.value=m?0:.5}
 function beep(f,dur,vol=.25,type='square'){if(!AU.ctx)return;const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+dur);o.connect(g);g.connect(AU.master);o.start();o.stop(c.currentTime+dur)}
 function thud(v){if(!AU.ctx)return;const c=AU.ctx,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.noise;f.type='lowpass';f.frequency.value=500+v*2;g.gain.setValueAtTime(clamp(v/400,.05,.6),c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.25);s.connect(f);f.connect(g);g.connect(AU.master);s.start();s.stop(c.currentTime+.3)}
 function audioUpdate(){
@@ -322,7 +323,7 @@ function newRace(){
     c.no=slot+1;placeOnGrid(c,slot);G.cars.push(c);
   }
   const p=G.player;G.cam.x=p.x;G.cam.y=p.y;G.cam.z=1;
-  G.bestKey='race-best-'+CFG.track+'-'+CFG.car;G.recordBest=+localStorage.getItem('race-best-'+CFG.track)||Infinity;
+  G.bestKey='race-best-'+CFG.track+'-'+CFG.car;G.recordBest=+LS.get('race-best-'+CFG.track)||Infinity;
   G.state='countdown';G.cd=4.2;G.lastLight=-1;
   $('#hud').classList.add('on');showOv(null);
   $('#lights').classList.add('on');[...$('#lights').children].forEach(e=>e.className='');
@@ -508,7 +509,7 @@ function frame(now){
 function message(html,dur=1.6){const m=$('#msg');m.innerHTML=html;m.classList.add('on');G.msgT=dur}
 function onPlayerLap(lt,isBest){
   const p=G.player;
-  if(lt<G.recordBest){G.recordBest=lt;localStorage.setItem('race-best-'+CFG.track,lt);p.newRecord=true}
+  if(lt<G.recordBest){G.recordBest=lt;LS.set('race-best-'+CFG.track,lt);p.newRecord=true}
   if(p.finish){beep(660,.15);setTimeout(()=>beep(990,.4),150);message('完賽！<small>第 '+p.place+' 名・'+fmt(p.finish)+'</small>',2.5);return}
   const left=G.laps-p.lap;
   message((left===1?'最後一圈！':'第 '+(p.lap+1)+' 圈')+'<small>'+(isBest&&p.lap>1?'最快圈 ':'單圈 ')+fmt(lt)+'</small>',2);
@@ -690,10 +691,10 @@ function drawTrackThumb(cvs,T){
 }
 function buildMenu(){
   const sel=(box,i)=>[...box.children].forEach((e,k)=>e.classList.toggle('sel',k===i));
-  const save=()=>localStorage.setItem('race-cfg',JSON.stringify(CFG));
+  const save=()=>LS.set('race-cfg',JSON.stringify(CFG));
   const to=$('#trackOpts');to.innerHTML='';
   tracks.forEach((T,i)=>{const b=document.createElement('button');b.className='opt';
-    const best=+localStorage.getItem('race-best-'+i);
+    const best=+LS.get('race-best-'+i);
     b.innerHTML=`<canvas></canvas><b>${T.name}</b><span>${T.def.desc}・全長 ${(T.L/10000).toFixed(2)} 公里</span><span>最快圈：${best?fmt(best):'尚無紀錄'}</span>`;
     b.onclick=()=>{CFG.track=i;sel(to,i);save()};to.appendChild(b)});
   sel(to,CFG.track);requestAnimationFrame(()=>[...to.querySelectorAll('canvas')].forEach((c,i)=>drawTrackThumb(c,tracks[i])));
