@@ -67,6 +67,11 @@ body.touch #touch{display:block}
   background:#ffcf3f33;border:2px solid #ffe08a99}
 #dpad.l,#dpad.r,#jumpBtn.on{background:#ffffff4d}
 #atkBtn.on{background:#ffcf3f80}
+#dashBtn{position:absolute;pointer-events:auto;touch-action:none;right:calc(3% + 6.9em);bottom:calc(4% + 5.6em);width:4em;height:4em;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:1.2em;font-weight:900;color:#fff;
+  background:#5ad8ff33;border:2px solid #9fe8ff99}
+#dashBtn.on{background:#5ad8ff80}
+#dashBtn.off{display:none}
 
 #rotateHint{display:none;position:fixed;left:50%;top:1em;transform:translateX(-50%);background:#000c;color:#ffe066;
   padding:.4em .9em;border-radius:2em;font-size:14px;z-index:20;white-space:nowrap}

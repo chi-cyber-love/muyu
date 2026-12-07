@@ -45,11 +45,13 @@ const LEVELS = [
       B.ground(0, 24);
       B.sign(3, '← → 移動，空白鍵跳躍', '左下方向鍵移動，「跳」鍵跳躍');
       B.coins(4, 10, 2);
-      B.bricks(9, 9); B.q(10, 9); B.bricks(11, 9); B.q(12, 9); B.bricks(13, 9);
+      B.e('skill', 7, 12, { kind: 'dash' });
+      B.bricks(9, 9); B.q(10, 9, 'bag'); B.bricks(11, 9); B.q(12, 9); B.bricks(13, 9);
       B.sign(14, '從下面頂 ? 磚塊有驚喜！');
       B.e('slime', 16, 12);
       B.block(19, 10, 3, 1); B.coins(19, 9, 3);
-      // 缺口 25-27
+      // 缺口 25-27（衝刺可以一口氣衝過去吃到金幣）
+      B.coins(25, 11, 3);
       B.ground(28, 46);
       B.sign(29, '在空中再按一次跳躍＝二段跳！', '在空中再按一次「跳」＝二段跳！');
       B.q(32, 9, 'star');
@@ -74,7 +76,7 @@ const LEVELS = [
       B.oneway(104, 4, 2); B.e('heart', 105, 3);
       B.e('slime', 106, 12);
       B.spikes(109, 111, 12);
-      B.e('slime', 115, 12); B.bricks(112, 9, 4); B.q(113, 9);
+      B.e('slime', 115, 12); B.bricks(112, 9, 4); B.q(113, 9, 'bag');
       B.ground(119, 128, 11); B.e('cannon', 124, 10); B.coins(120, 9, 3);
       B.ground(129, 134); B.e('slime', 131, 12);
       // 缺口 135-138：掉落平台
@@ -96,14 +98,16 @@ const LEVELS = [
       B.ceil(0, 209, 1);
       B.ground(0, 20);
       B.coins(4, 11, 3);
-      B.e('slime', 8, 12);
+      B.e('skill', 6, 12, { kind: 'glide' });
+      B.e('slime', 9, 12);
       B.ceil(12, 19, 7); B.spikes(12, 19, 8, 'v'); B.coins(13, 11, 6);   // 低矮刺頂：小跳通過
       // 缺口 21-23
       B.ground(24, 40);
-      B.q(28, 9); B.bricks(29, 9, 2); B.q(31, 9, 'star');
+      B.q(28, 9, 'magnet'); B.bricks(29, 9, 2); B.q(31, 9, 'star');
       B.e('bat', 30, 6); B.e('spiky', 35, 12); B.e('slime', 33, 12);
       B.block(37, 10, 3, 1); B.coins(37, 9, 3);
-      // 深淵 41-50：掉落平台
+      // 深淵 41-50：掉落平台（滑翔可以慢慢飄過去吃金幣）
+      B.coins(43, 7, 6);
       B.e('fall', 42, 11, { w: 2 }); B.e('fall', 46, 10, { w: 2 });
       B.ground(51, 72);
       B.e('flag', 53, 12);
@@ -121,7 +125,7 @@ const LEVELS = [
       // 缺口 126-129
       B.ground(130, 150);
       B.e('flag', 132, 12);
-      B.q(135, 9); B.q(137, 9); B.e('slime', 136, 12); B.e('slime', 148, 12);
+      B.q(135, 9, 'magnet'); B.q(137, 9); B.e('slime', 136, 12); B.e('slime', 148, 12);
       B.e('cannon', 140, 12); B.oneway(143, 9, 4); B.coins(143, 8, 4); B.e('bat', 146, 6);
       // 深淵 151-160：移動平台
       B.e('move', 152, 11, { w: 3, dx: 5, speed: 0.02 });
@@ -139,12 +143,12 @@ const LEVELS = [
     name: '烈日沙漠', theme: 'desert', width: 215, music: 'desert', boss: '沙岩巨像',
     build(B) {
       B.ground(0, 18);
-      B.coins(3, 10, 3); B.q(8, 9); B.bricks(9, 9, 2); B.q(11, 9, 'star');
+      B.coins(3, 10, 3); B.e('skill', 5, 12, { kind: 'boomer' }); B.q(8, 9); B.bricks(9, 9, 2); B.q(11, 9, 'star');
       B.e('frog', 14, 12); B.e('slime', 16, 12);
       B.ground(19, 30, 11); B.e('cannon', 28, 10); B.coins(21, 8, 3);
       // 缺口 31-34
       B.ground(35, 50);
-      B.spikes(40, 42, 12); B.coins(40, 9, 3); B.e('spiky', 46, 12); B.q(45, 9);
+      B.spikes(40, 42, 12); B.coins(40, 9, 3); B.e('spiky', 46, 12); B.q(45, 9, 'hourglass');
       B.ground(51, 54, 11); B.ground(55, 58, 9); B.coins(55, 7, 4); B.ground(59, 62, 11);
       B.ground(63, 70);
       B.e('slime', 67, 12);
@@ -159,7 +163,7 @@ const LEVELS = [
       B.e('cannon', 102, 12);
       B.ground(106, 108, 11);
       // 缺口 109-112
-      B.e('fall', 110, 11, { w: 2 });
+      B.e('fall', 110, 11, { w: 2 }); B.e('hourglass', 111, 7);
       B.ground(113, 130);
       B.spikes(117, 118, 12); B.e('bat', 120, 8); B.spikes(123, 124, 12);
       B.oneway(126, 10, 3); B.e('heart', 127, 9);
@@ -168,7 +172,7 @@ const LEVELS = [
       B.coins(137, 8, 2);
       B.ground(146, 171);
       B.e('flag', 148, 12);
-      B.bricks(151, 9, 4); B.q(152, 9); B.e('slime', 158, 12);
+      B.bricks(151, 9, 4); B.q(152, 9, 'hourglass'); B.e('slime', 158, 12);
       B.e('spiky', 155, 12); B.e('frog', 160, 12); B.block(164, 10, 2, 1); B.coins(164, 9, 2);
       B.e('cannon', 168, 12);
       // 加強難度：更多怪物
@@ -181,7 +185,7 @@ const LEVELS = [
     name: '冰封雪山', theme: 'snow', width: 220, music: 'snow', boss: '冰霜巫師', ice: true,
     build(B) {
       B.ground(0, 36);
-      B.coins(4, 10, 3); B.q(10, 9); B.bricks(11, 9); B.q(12, 9, 'star');
+      B.coins(4, 10, 3); B.e('skill', 6, 12, { kind: 'wall' }); B.q(10, 9, 'shield'); B.bricks(11, 9); B.q(12, 9, 'star');
       B.e('slime', 15, 12); B.e('slime', 30, 12);
       B.block(22, 7, 7, 1); B.e('icicle', 23, 8); B.e('icicle', 25, 8); B.e('icicle', 27, 8);
       B.e('bat', 33, 8);
@@ -192,6 +196,9 @@ const LEVELS = [
       B.e('fall', 57, 10, { w: 2 });
       B.ground(61, 80);
       B.e('flag', 63, 12); B.e('frog', 69, 12);
+      // 蹬牆跳挑戰：高高的冰柱，上面有獎勵
+      B.block(66, 3, 1, 8); B.coins(65, 2, 3); B.e('shield', 66, 0);
+      B.sign(64, '抓住冰柱蹬牆跳，爬到頂端有獎勵！');
       B.block(72, 10, 5, 1); B.coins(72, 9, 5); B.e('icicle', 74, 11);
       B.ground(81, 84, 10); B.ground(85, 95, 7);
       B.coins(87, 5, 5); B.e('spiky', 92, 6); B.e('bat', 90, 3);
@@ -208,7 +215,7 @@ const LEVELS = [
       B.ground(151, 170);
       B.e('flag', 153, 12);
       B.block(160, 10, 1, 1, '%'); B.e('firebar', 160, 10, { n: 4, speed: 0.035 });
-      B.e('slime', 166, 12); B.q(155, 9); B.q(156, 9); B.e('bat', 164, 7);
+      B.e('slime', 166, 12); B.q(155, 9, 'shield'); B.q(156, 9); B.e('bat', 164, 7);
       // 缺口 171-174
       B.ground(175, 184);
       // 加強難度：更多怪物
@@ -223,7 +230,7 @@ const LEVELS = [
     build(B) {
       B.ceil(0, 224, 0);
       B.ground(0, 16);
-      B.coins(3, 10, 3); B.q(7, 9); B.q(8, 9, 'star');
+      B.coins(3, 10, 3); B.e('skill', 4, 12, { kind: 'fire' }); B.q(7, 9, 'watch'); B.q(8, 9, 'star');
       B.e('spiky', 12, 12); B.e('slime', 14, 12);
       B.lava(17, 22); B.block(19, 11, 2, 1, '='); B.e('podoboo', 17, 16); B.e('podoboo', 22, 16);
       B.ground(23, 40);
@@ -241,13 +248,13 @@ const LEVELS = [
       B.ground(93, 115);
       B.e('flag', 95, 12);
       B.block(100, 9, 1, 1, '%'); B.e('firebar', 100, 9, { n: 6, speed: -0.03 });
-      B.e('spiky', 105, 12); B.e('frog', 109, 12); B.q(107, 9); B.spikes(112, 113, 12);
+      B.e('spiky', 105, 12); B.e('frog', 109, 12); B.q(107, 9, 'watch'); B.spikes(112, 113, 12);
       B.lava(116, 135);
       B.e('move', 117, 11, { w: 3, dx: 4, speed: 0.025 }); B.e('podoboo', 122, 16);
       B.oneway(125, 9, 3); B.coins(125, 8, 3);
       B.e('move', 129, 10, { w: 2, dx: 3, dy: 0, speed: 0.03 }); B.e('podoboo', 134, 16);
       B.ground(136, 160, 12);
-      B.bricks(141, 8, 3); B.q(142, 8);
+      B.bricks(141, 8, 3); B.q(142, 8, 'magnet');
       B.e('flag', 138, 11); B.e('spiky', 145, 11); B.e('cannon', 150, 11); B.e('bat', 152, 6);
       B.e('heart', 155, 10);
       B.block(158, 8, 1, 1, '%'); B.e('firebar', 158, 8, { n: 4, speed: 0.045 });

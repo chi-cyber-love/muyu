@@ -87,6 +87,15 @@ const Sound = (() => {
     victory: t => { arp(t, [72, 72, 72, 72, 68, 70, 72, 70, 72], 0.13, 0.25, 'square', 0.15); arp(t, [48, 48, 48, 48, 44, 46, 48, 46, 48], 0.13, 0.25, 'triangle', 0.25); },
     select: t => tone(880, t, 0.08, 'square', 0.1),
     roar: t => { tone(160, t, 1.1, 'sawtooth', 0.3, sfxG, 50); tone(240, t, 1.1, 'square', 0.12, sfxG, 70); noise(t, 1.2, 0.4, sfxG, 'lowpass', 700); },
+    dash: t => { noise(t, 0.22, 0.25, sfxG, 'bandpass', 2400); tone(260, t, 0.16, 'sawtooth', 0.1, sfxG, 900); },
+    walljump: t => { tone(420, t, 0.12, 'square', 0.14, sfxG, 980); noise(t, 0.06, 0.12, sfxG, 'highpass', 2500); },
+    boomer: t => { tone(700, t, 0.12, 'triangle', 0.18, sfxG, 1100); noise(t, 0.12, 0.08, sfxG, 'bandpass', 3000); },
+    whoosh: t => noise(t, 0.08, 0.05, sfxG, 'bandpass', 1800),
+    fireball: t => { noise(t, 0.18, 0.18, sfxG, 'lowpass', 1200); tone(500, t, 0.12, 'square', 0.08, sfxG, 160); },
+    skill: t => { arp(t, [60, 64, 67, 72, 67, 72, 76, 79, 84], 0.06, 0.16, 'square', 0.14); arp(t + 0.54, [84, 88, 91, 96], 0.05, 0.3, 'triangle', 0.2); },
+    shield: t => { tone(1500, t, 0.3, 'triangle', 0.2, sfxG, 400); noise(t, 0.25, 0.2, sfxG, 'highpass', 4000); },
+    freeze: t => { tone(1200, t, 0.6, 'sine', 0.2, sfxG, 200); arp(t, [96, 91, 88, 84], 0.05, 0.2, 'triangle', 0.12); },
+    unfreeze: t => tone(300, t, 0.3, 'sine', 0.2, sfxG, 1200),
     pause: t => { tone(660, t, 0.08, 'square', 0.1); tone(440, t + 0.08, 0.1, 'square', 0.1); },
   };
 

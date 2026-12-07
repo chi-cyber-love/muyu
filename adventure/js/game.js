@@ -38,15 +38,16 @@ try { Object.assign(save, JSON.parse(localStorage.getItem('adv5_save') || '{}'))
 const writeSave = () => { try { localStorage.setItem('adv5_save', JSON.stringify(save)); } catch (e) {} };
 
 // ═══════════════ 輸入 ═══════════════
-const kb = { l: false, r: false, j: false, a: false }, tc = { l: false, r: false, j: false, a: false };
-let jumpEdge = false, atkEdge = false;
-const KEYMAP = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'j', KeyW: 'j', Space: 'j', KeyZ: 'j', KeyK: 'j', KeyX: 'a', KeyJ: 'a', KeyF: 'a' };
+const kb = { l: false, r: false, j: false, a: false, d: false }, tc = { l: false, r: false, j: false, a: false, d: false };
+let jumpEdge = false, atkEdge = false, dashEdge = false;
+const KEYMAP = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'j', KeyW: 'j', Space: 'j', KeyZ: 'j', KeyK: 'j', KeyX: 'a', KeyJ: 'a', KeyF: 'a', KeyC: 'd', KeyL: 'd', ShiftLeft: 'd', ShiftRight: 'd' };
 window.addEventListener('keydown', e => {
   const k = KEYMAP[e.code];
   if (k) {
     e.preventDefault();
     if (k === 'j' && !kb.j) jumpEdge = true;
     if (k === 'a' && !kb.a) atkEdge = true;
+    if (k === 'd' && !kb.d) dashEdge = true;
     kb[k] = true;
     Sound.init();
     return;
@@ -63,22 +64,25 @@ window.addEventListener('keydown', e => {
   }
 });
 window.addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) kb[k] = false; });
-window.addEventListener('blur', () => { kb.l = kb.r = kb.j = kb.a = false; if (state === 'playing') togglePause(); });
+window.addEventListener('blur', () => { kb.l = kb.r = kb.j = kb.a = kb.d = false; if (state === 'playing') togglePause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') togglePause(); });
 
 // 觸控：方向盤（左半=左、右半=右，可滑動切換）＋ 跳躍鍵 ＋ 攻擊鍵，支援多點觸控
-const dpad = $('dpad'), jumpBtn = $('jumpBtn'), atkBtn = $('atkBtn');
+const dpad = $('dpad'), jumpBtn = $('jumpBtn'), atkBtn = $('atkBtn'), dashBtn = $('dashBtn');
 const pointers = new Map();
 function touchSync() {
-  let l = false, r = false, j = false, a = false;
+  let l = false, r = false, j = false, a = false, d = false;
   for (const p of pointers.values()) {
     if (p.zone === 'dpad') { if (p.side < 0) l = true; else r = true; }
     else if (p.zone === 'jump') j = true;
+    else if (p.zone === 'dash') d = true;
     else a = true;
   }
   if (j && !tc.j) jumpEdge = true;
   if (a && !tc.a) atkEdge = true;
-  tc.l = l; tc.r = r; tc.j = j; tc.a = a;
+  if (d && !tc.d) dashEdge = true;
+  tc.l = l; tc.r = r; tc.j = j; tc.a = a; tc.d = d;
+  dashBtn.classList.toggle('on', d);
   dpad.classList.toggle('l', l); dpad.classList.toggle('r', r);
   jumpBtn.classList.toggle('on', j); atkBtn.classList.toggle('on', a);
 }
@@ -98,7 +102,7 @@ function bindPad(el, zone) {
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
-bindPad(dpad, 'dpad'); bindPad(jumpBtn, 'jump'); bindPad(atkBtn, 'atk');
+bindPad(dpad, 'dpad'); bindPad(jumpBtn, 'jump'); bindPad(atkBtn, 'atk'); bindPad(dashBtn, 'dash');
 let isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.body.classList.add('touch');
 window.addEventListener('touchstart', () => { isTouch = true; document.body.classList.add('touch'); }, { passive: true });
@@ -117,6 +121,33 @@ const DIFFS = {
   hard:   { name: '困難', hp: 2, heal: 0, enemy: 1.6, fire: 0.55, proj: 1.3, bossHp: 1.8, bossSpd: 0.5, star: 300, inv: 80, hearts: false, shots: 1, mult: 2, time: 180 },
 };
 let D = DIFFS[save.diff] || DIFFS.normal;
+// ═══════════════ 技能與道具 ═══════════════
+// 每關都有一個「技能道具」：撿到後學會新技能，之後的關卡都能使用（從選關進入時，自動擁有前面關卡的技能）
+const SKILL_ORDER = ['dash', 'glide', 'boomer', 'wall', 'fire'];
+const SKILLS = {
+  dash:   { item: '疾風靴', name: '衝刺', col: '#5ad8ff', key: 'C',
+            desc: '按 C / L / Shift 快速衝刺，衝刺中無敵還能撞飛怪物（空中可衝一次）', touch: '按「衝」快速衝刺，衝刺中無敵還能撞飛怪物（空中可衝一次）' },
+  glide:  { item: '蝙蝠斗篷', name: '滑翔', col: '#b48aff', key: '按住跳',
+            desc: '落下時按住跳躍鍵，就能張開斗篷慢慢滑翔', touch: '落下時按住「跳」，就能張開斗篷慢慢滑翔' },
+  boomer: { item: '回力鏢', name: '回力鏢', col: '#ffb347', key: 'X',
+            desc: '按 X 丟出回力鏢：會飛回來、穿透怪物、抵銷子彈、順手收集金幣', touch: '按「攻」丟出回力鏢：會飛回來、穿透怪物、順手收集金幣' },
+  wall:   { item: '攀岩爪', name: '蹬牆跳', col: '#9fe8ff', key: '貼牆跳',
+            desc: '空中往牆壁方向按住會抓牆下滑，這時按跳躍就能蹬牆跳', touch: '空中往牆壁方向按住會抓牆下滑，這時按「跳」就能蹬牆跳' },
+  fire:   { item: '火焰之心', name: '火焰強化', col: '#ff6a3a', key: '被動',
+            desc: '星星變火球、回力鏢著火（打魔王傷害加倍），衝刺能燒穿刺刺蝟、撞傷魔王', touch: '星星變火球、回力鏢著火（打魔王傷害加倍），衝刺能燒穿刺刺蝟、撞傷魔王' },
+};
+// 各關專屬的一次性道具（藏在問號磚或放在場上）
+const ITEMS = {
+  bag:       { name: '金幣袋', col: '#ffd84a' },
+  magnet:    { name: '磁鐵', col: '#ff5a6a' },
+  hourglass: { name: '沙漏', col: '#9fe8ff' },
+  shield:    { name: '冰晶護盾', col: '#bfe8ff' },
+  watch:     { name: '時停懷錶', col: '#ffe066' },
+};
+let skills = new Set();
+const has = k => skills.has(k);
+function syncSkillUI() { dashBtn.classList.toggle('off', !has('dash')); }
+
 const STOMP_PTS = [100, 200, 400, 800, 1000, 2000, 4000, 8000];
 
 const THEMES = {
@@ -131,6 +162,7 @@ const isSolid = c => c === '#' || c === '=' || c === 'K' || c === 'G' || c === '
 
 // ═══════════════ 關卡載入 ═══════════════
 function loadLevel(i) {
+  skills = new Set(SKILL_ORDER.slice(0, i));
   const lv = buildLevel(LEVELS[i]);
   levelIdx = i;
   W = {
@@ -140,6 +172,7 @@ function loadLevel(i) {
     boss: null, bossActive: false, bossDone: !lv.arena, banner: null,
     respawn: { x: 2 * T, y: 13 * T - 30 }, levelCoins: 0, clearing: 0,
     ready: 75, go: 0, music: null, timeLimit: D.time * 60, hurried: false, timeUp: false,
+    timeStop: 0, boomer: null, magCoins: [],
   };
   for (const s of lv.ents) {
     const e = makeEnt(s);
@@ -154,6 +187,7 @@ function loadLevel(i) {
   freeze = 0;
   Sound.play('ready');
   Sound.setTempo(1);
+  syncSkillUI();
   syncMusic();
 }
 
@@ -182,6 +216,9 @@ function makeEnt(s) {
     case 'flag': return { type: 'flag', x: x + 10, y: bot - 64, w: 14, h: 64, raised: false, noHit: true, wave: 0 };
     case 'heart': if (!D.hearts && !s.fromBlock) return null; return { type: 'heart', x: x + 6, y: y + 6, w: 20, h: 20, by: y + 6, noHit: true };
     case 'star': return { type: 'star', x: x + 5, y, w: 22, h: 22, vx: 2.6, vy: 0, noHit: true };
+    case 'bag': case 'magnet': case 'hourglass': case 'shield': case 'watch':
+      return { type: 'item', kind: s.type, x: x + 6, y: y + 6, w: 20, h: 20, by: y + 6, noHit: true };
+    case 'skill': if (skills.has(s.kind)) return null; return { type: 'skill', kind: s.kind, x: x + 4, y: y - 6, w: 24, h: 24, by: y - 6, noHit: true };
     case 'sign': return { type: 'sign', x: x + 2, y: bot - 26, w: 28, h: 26, text: s.text, touchText: s.touchText, noHit: true };
     case 'goal': return { type: 'goal', x: x + 8, y: bot - 128, w: 20, h: 128, noHit: true };
     case 'boss': return makeBoss(s.kind, x, bot);
@@ -209,7 +246,8 @@ let player = null;
 function makePlayer(x, y) {
   return { x, y, w: 22, h: 30, vx: 0, vy: 0, face: 1, onGround: true, coyote: 0, jumpBuf: 0, jumping: false, canDouble: true,
     hp: D.hp, inv: 0, riding: null, anim: 0, dead: false, deadT: 0, sx: 1, sy: 1, spin: 0, combo: 0,
-    shotCd: 0, throwT: 0, star: 0, blink: 0 };
+    shotCd: 0, throwT: 0, star: 0, blink: 0,
+    dashT: 0, dashCd: 0, wallLock: 0, airDash: true, dashHit: false, grace: 0, wallDir: 0, wallSide: 0, wallT: 0, gliding: false, shield: false, magnet: 0 };
 }
 
 // ═══════════════ 地形碰撞 ═══════════════
@@ -271,7 +309,14 @@ function addScore(n, x, y, color) { n *= D.mult; score += n; if (x !== undefined
 // ═══════════════ 傷害與死亡 ═══════════════
 function hurt(src, amount = 1) {
   const p = player;
-  if (p.inv > 0 || p.star > 0 || p.dead || W.clearing) return;
+  if (p.inv > 0 || p.star > 0 || p.dead || W.clearing || p.dashT > 0 || p.grace > 0) return;
+  if (p.shield) {
+    p.shield = false; p.inv = 60;
+    Sound.play('shield'); W.shake = 5; freeze = 4;
+    burst(p.x + p.w / 2, p.y + p.h / 2, '#bfe8ff', 22, 4);
+    floatText(p.x - 20, p.y - 20, '護盾擋下了！', '#bfe8ff', true);
+    return;
+  }
   p.hp -= amount;
   p.inv = D.inv;
   const dir = src ? Math.sign((p.x + p.w / 2) - (src.x + (src.w || 0) / 2)) || -p.face : -p.face;
@@ -356,6 +401,7 @@ function update() {
     }
   }
 
+  if (W.timeStop > 0 && --W.timeStop === 0) Sound.play('unfreeze');
   for (const e of W.ents) if (e.plat) updatePlatform(e);
   if (p.riding) {
     const r = p.riding;
@@ -366,7 +412,8 @@ function update() {
   updatePlayer();
   for (const e of W.ents) if (!e.dead && !e.plat) updateEnt(e);
   updateShots();
-  updateProjectiles();
+  updateBoomer();
+  if (W.timeStop <= 0) updateProjectiles();
   W.ents = W.ents.filter(e => !e.dead || e.type === 'boss');
 
   if (W.arena && !W.bossActive && !W.bossDone && p.x > (W.arena.x0 + 1.5) * T) startBoss();
@@ -412,6 +459,9 @@ function updatePlayer() {
   if (jumpEdge) p.jumpBuf = 8;
   jumpEdge = false;
   const wantShot = atkEdge; atkEdge = false;
+  const wantDash = dashEdge; dashEdge = false;
+  if (p.dashCd > 0) p.dashCd--;
+  if (p.grace > 0) p.grace--;
   if (p.jumpBuf > 0) p.jumpBuf--;
   if (p.inv > 0) p.inv--;
   if (p.shotCd > 0) p.shotCd--;
@@ -430,6 +480,27 @@ function updatePlayer() {
     p.vx = 2.2; p.face = 1;
   } else {
     const dir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
+    // 衝刺
+    if (wantDash && has('dash') && p.dashCd <= 0 && p.dashT <= 0 && (p.onGround || p.airDash)) {
+      if (!p.onGround) p.airDash = false;
+      if (dir) p.face = dir;
+      p.dashT = 12; p.dashCd = 34; p.dashHit = false; p.vy = 0; p.jumping = false; p.riding = null;
+      p.sx = 1.35; p.sy = 0.75;
+      Sound.play('dash'); W.shake = 2;
+      dust(p.x + p.w / 2, p.y + p.h, 4, -p.face);
+    }
+  }
+  if (p.dashT > 0 && !W.clearing) {
+    p.dashT--;
+    p.vx = p.face * 10.5; p.vy = 0;
+    const fire = has('fire');
+    for (let i = 0; i < 2; i++) W.parts.push({ x: p.x + p.w / 2 - p.face * 8, y: p.y + rnd(4, p.h - 4), vx: -p.face * rnd(0.5, 2), vy: rnd(-0.3, 0.3), g: 0, life: 14, max: 14, color: fire ? ['#ff6a3a', '#ffd84a'][i] : ['#9fe8ff', '#ffffff'][i], size: rnd(4, 7) });
+    p.ghosts = p.ghosts || [];
+    if (p.dashT % 3 === 0) p.ghosts.push({ x: p.x, y: p.y, face: p.face, life: 12 });
+    if (p.dashT === 0) { p.vx = p.face * 4.4; p.grace = 10; }
+  } else if (!W.clearing) {
+    if (p.wallLock > 0) p.wallLock--;
+    const dir = p.wallLock > 0 ? 0 : (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
     const onIce = ice && p.onGround;
     const acc = p.onGround ? (onIce ? 0.14 : 0.75) : 0.5;
     const max = 4.4;
@@ -449,6 +520,12 @@ function updatePlayer() {
         p.sx = 0.7; p.sy = 1.35;
         Sound.play('jump');
         dust(p.x + p.w / 2, p.y + p.h, 4);
+      } else if (p.wallT > 0 && has('wall')) {      // 蹬牆跳
+        p.vy = -11; p.vx = -p.wallSide * 5.6; p.face = -p.wallSide; p.wallLock = 9;
+        p.jumping = true; p.jumpBuf = 0; p.wallT = 0; p.canDouble = true; p.airDash = true;
+        p.sx = 0.75; p.sy = 1.3;
+        Sound.play('walljump');
+        dust(p.x + (p.wallSide > 0 ? p.w : 0), p.y + p.h / 2, 4, -p.wallSide);
       } else if (p.canDouble) {
         p.vy = -9.6; p.jumping = true; p.canDouble = false; p.jumpBuf = 0; p.spin = 22;
         p.sx = 0.75; p.sy = 1.3;
@@ -457,16 +534,40 @@ function updatePlayer() {
       }
     }
     // 丟星星
-    if (wantShot && p.shotCd <= 0 && W.shots.length < D.shots) {
-      p.shotCd = 12; p.throwT = 10;
-      W.shots.push({ x: p.x + p.w / 2 - 7 + p.face * 10, y: p.y + 6, w: 14, h: 14, vx: p.face * 7.5 + p.vx * 0.25, vy: -1.5, life: 110, rot: 0, bounces: 0 });
-      Sound.play('throw');
+    if (wantShot && p.shotCd <= 0) {
+      if (has('boomer') && !W.boomer) {
+        p.shotCd = 12; p.throwT = 10;
+        W.boomer = { x: p.x + p.w / 2 - 9 + p.face * 10, y: p.y + 6, w: 18, h: 18, vx: p.face * 9.5, sp: 3, t: 0, back: false, rot: 0, hit: new Set(), fire: has('fire') };
+        Sound.play('boomer');
+      } else if (W.shots.length < D.shots) {
+        p.shotCd = 12; p.throwT = 10;
+        W.shots.push({ x: p.x + p.w / 2 - 7 + p.face * 10, y: p.y + 6, w: 14, h: 14, vx: p.face * 7.5 + p.vx * 0.25, vy: -1.5, life: 110, rot: 0, bounces: 0, fire: has('fire') });
+        Sound.play(has('fire') ? 'fireball' : 'throw');
+      }
     }
   }
   let g = 0.6;
   if (p.vy < 0) g = (inp.j && p.jumping) ? 0.5 : 1.1;
+  if (p.dashT > 0) g = 0;
   p.vy = Math.min(p.vy + g, 11.5);
   if (p.vy >= 0) p.jumping = false;
+  // 蹬牆：空中往牆壁方向按住 → 抓牆下滑
+  p.wallDir = 0;
+  if (has('wall') && !p.onGround && p.vy > 0 && p.dashT <= 0 && !W.clearing) {
+    const dir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
+    if (dir && touchingWall(p, dir)) {
+      p.wallDir = dir; p.wallSide = dir; p.wallT = 7; p.face = dir;
+      if (p.vy > 2.2) p.vy = 2.2;
+      if (W.frame % 5 === 0) dust(p.x + (dir > 0 ? p.w : 0), p.y + p.h - 4, 1, 0);
+    }
+  }
+  if (!p.wallDir && p.wallT > 0) p.wallT--;
+  // 滑翔：落下時按住跳躍
+  p.gliding = false;
+  if (has('glide') && inp.j && !p.onGround && p.vy > 1.6 && p.dashT <= 0 && !p.wallDir && !W.clearing) {
+    p.vy = 1.6; p.gliding = true;
+    if (W.frame % 6 === 0) W.parts.push({ x: p.x + p.w / 2 + rnd(-14, 14), y: p.y - 4, vx: 0, vy: -0.6, g: 0, life: 16, max: 16, color: '#d8c4ff', size: 3 });
+  }
 
   moveX(p);
   const prevBottom = p.y + p.h;
@@ -486,7 +587,7 @@ function updatePlayer() {
     }
   }
   if (p.onGround) {
-    p.coyote = 6; p.canDouble = true;
+    p.coyote = 6; p.canDouble = true; p.airDash = true;
     if (!wasGround) {                               // 落地：壓扁＋煙塵
       p.combo = 0;
       if (fallSpeed > 4) { p.sx = 1.3; p.sy = 0.72; dust(p.x + p.w / 2, p.y + p.h, 5); Sound.play('land'); }
@@ -494,6 +595,25 @@ function updatePlayer() {
     if (Math.abs(p.vx) > 3.5 && W.frame % 9 === 0) dust(p.x + p.w / 2 - p.face * 8, p.y + p.h, 1, -p.face * 0.5);
   } else if (p.coyote > 0) p.coyote--;
   p.anim += Math.abs(p.vx) * 0.11;
+
+  // 衝刺殘影
+  if (p.ghosts) { for (const gh of p.ghosts) gh.life--; p.ghosts = p.ghosts.filter(gh => gh.life > 0); }
+  // 磁鐵：把附近的金幣吸過來
+  if (p.magnet > 0) {
+    p.magnet--;
+    if (W.frame % 3 === 0) {
+      const cx = Math.floor((p.x + p.w / 2) / T), cy = Math.floor((p.y + p.h / 2) / T);
+      for (let ty = cy - 4; ty <= cy + 4; ty++) for (let tx = cx - 6; tx <= cx + 6; tx++)
+        if (tile(tx, ty) === 'C') { W.grid[ty][tx] = ' '; W.magCoins.push({ x: tx * T + 16, y: ty * T + 16, t: 0 }); }
+    }
+  }
+  for (const c of W.magCoins) {
+    c.t++;
+    const dx = p.x + p.w / 2 - c.x, dy = p.y + p.h / 2 - c.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(14, 2 + c.t * 0.5);
+    if (d < sp + 8) { c.done = true; addCoins(1, c.x, c.y); }
+    else { c.x += dx / d * sp; c.y += dy / d * sp; }
+  }
+  if (W.magCoins.length) W.magCoins = W.magCoins.filter(c => !c.done);
 
   // 地形陷阱與道具
   const l = Math.floor(p.x / T), r = Math.floor((p.x + p.w - 0.01) / T);
@@ -544,7 +664,7 @@ function bumpFromBelow(ty) {
     } else {
       const e = makeEnt({ type: item, tx, ty: ty - 1, fromBlock: true });
       e.emerge = 32; e.y = ty * T + 4;
-      if (item === 'heart') { e.by = (ty - 1) * T + 6; }
+      if (e.by !== undefined) e.by = (ty - 1) * T + 6;
       W.ents.push(e);
       Sound.play('sprout');
     }
@@ -573,6 +693,111 @@ function addCoins(n, x, y) {
     coinHealCounter -= D.heal;
     if (player.hp < D.hp) { player.hp++; floatText(player.x, player.y - 10, '+1 ❤', '#ff7a9a', true); Sound.play('heart'); }
   }
+}
+
+function touchingWall(b, dir) {
+  const x = dir > 0 ? b.x + b.w + 1 : b.x - 1, tx = Math.floor(x / T);
+  return isSolid(tile(tx, Math.floor((b.y + 6) / T))) && isSolid(tile(tx, Math.floor((b.y + b.h - 6) / T)));
+}
+
+function useItem(e) {
+  const p = player, it = ITEMS[e.kind], cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+  Sound.play('powerup');
+  burst(cx, cy, it.col, 16, 3.5);
+  ring(cx, cy, it.col);
+  addScore(500);
+  switch (e.kind) {
+    case 'bag':
+      for (let i = 0; i < 10; i++) addCoins(1, cx + rnd(-24, 24), cy + rnd(-24, 8));
+      floatText(cx - 30, cy - 30, '金幣袋 +10', '#ffd84a', true); break;
+    case 'magnet':
+      p.magnet = 15 * 60;
+      floatText(cx - 40, cy - 30, '磁鐵：吸金幣 15 秒', '#ff9aa6', true); break;
+    case 'hourglass':
+      W.timeLimit += 30 * 60;
+      floatText(cx - 30, cy - 30, '沙漏 +30 秒', '#9fe8ff', true); break;
+    case 'shield':
+      p.shield = true;
+      floatText(cx - 40, cy - 30, '護盾：擋下一次傷害', '#bfe8ff', true); break;
+    case 'watch':
+      W.timeStop = 5 * 60; W.flash = 4; W.shake = 4;
+      Sound.play('freeze');
+      floatText(cx - 40, cy - 30, '時間暫停 5 秒！', '#ffe066', true); break;
+  }
+}
+
+function learnSkill(e) {
+  const k = e.kind, sk = SKILLS[k];
+  skills.add(k);
+  syncSkillUI();
+  Sound.play('skill');
+  freeze = 12; W.flash = 5; W.shake = 5;
+  const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+  ring(cx, cy, sk.col); burst(cx, cy, sk.col, 26, 4.5); burst(cx, cy, '#ffffff', 12, 3);
+  floatText(cx - 40, cy - 40, `${sk.item}！`, sk.col, true);
+  banner(`學會新技能：${sk.name}！`, isTouch ? sk.touch : sk.desc, 260);
+  addScore(1000);
+}
+
+// 回力鏢：飛出去再飛回勇者手上，途中穿透怪物、收集金幣、抵銷子彈
+function updateBoomer() {
+  const b = W.boomer;
+  if (!b) return;
+  const p = player;
+  b.t++; b.rot += 0.55;
+  if (!b.back) {
+    b.x += b.vx;
+    b.vx -= Math.sign(b.vx) * 0.22;
+    b.y += (p.y + 6 - b.y) * 0.04;
+    if (Math.abs(b.vx) < 0.6 || isSolid(tile(Math.floor((b.x + 9 + Math.sign(b.vx) * 9) / T), Math.floor((b.y + 9) / T)))) {
+      b.back = true; b.hit.clear();
+    }
+  } else {
+    const dx = p.x + p.w / 2 - (b.x + 9), dy = p.y + p.h / 2 - (b.y + 9), d = Math.hypot(dx, dy) || 1;
+    b.sp = Math.min(13, b.sp + 0.4);
+    if (d < b.sp + 10 || b.t > 360 || p.dead) { W.boomer = null; return; }
+    b.x += dx / d * b.sp; b.y += dy / d * b.sp;
+  }
+  if (b.t % 8 === 0) Sound.play('whoosh');
+  if (W.frame % 2 === 0) W.parts.push({ x: b.x + 9, y: b.y + 9, vx: 0, vy: 0, g: 0, life: 10, max: 10, color: b.fire ? '#ff6a3a' : '#ffd08a', size: b.fire ? 6 : 4 });
+  const tx = Math.floor((b.x + 9) / T), ty = Math.floor((b.y + 9) / T);
+  if (tile(tx, ty) === 'C') { W.grid[ty][tx] = ' '; addCoins(1, tx * T + 16, ty * T + 16); }
+  for (const e of W.ents) {
+    if (e.dead || b.hit.has(e)) continue;
+    if (e.type === 'boss') {
+      if (e.st === 'sleep' || e.st === 'dying' || e.ghost) continue;
+      if (overlap(b, e)) {
+        b.hit.add(e);
+        burst(b.x + 9, b.y + 9, b.fire ? '#ff6a3a' : '#ffd08a', 10, 3);
+        if (e.st === 'phase' || e.inv > 0) Sound.play('bump'); else hitBoss(e, b.fire ? 2 : 1);
+      }
+    } else if (e.shootable && overlap(b, e)) {
+      b.hit.add(e);
+      killEnemy(e, 'flip', 100, b.x);
+      Sound.play('kill'); freeze = 2;
+    }
+  }
+  for (const q of W.projs) {
+    if (q.kind.endsWith('wave') || q.life <= 0) continue;
+    if (Math.abs(q.x - (b.x + 9)) < q.r + 9 && Math.abs(q.y - (b.y + 9)) < q.r + 9) {
+      q.life = 0; burst(q.x, q.y, '#ffffff', 8, 2.5); addScore(50, q.x, q.y); Sound.play('bump');
+    }
+  }
+}
+
+// 時間暫停中：怪物不會動也不會傷人，碰到就直接打倒
+const NO_FREEZE = new Set(['heart', 'star', 'item', 'skill', 'flag', 'goal', 'sign']);
+function frozenContact(e) {
+  const p = player;
+  if (e.noHit || e.dead || p.dead || W.clearing) return;
+  if (e.type === 'podoboo' && e.hidden) return;
+  if (e.type === 'boss' && (e.st === 'sleep' || e.st === 'dying' || e.st === 'phase' || e.ghost)) return;
+  if (!overlap(p, e)) return;
+  if (e.type === 'boss') {
+    if (p.vy > 0 && p.y + p.h - p.vy <= e.y + e.h * 0.45) { p.vy = -9; if (e.inv <= 0) hitBoss(e, 3); }
+    return;
+  }
+  if (e.shootable) { p.combo++; killEnemy(e, 'flip', STOMP_PTS[Math.min(p.combo - 1, 7)], p.x + p.w / 2); Sound.play('kill'); freeze = 3; }
 }
 
 function updatePlatform(e) {
@@ -609,6 +834,7 @@ function updateEnt(e) {
     if (!onScreen(e, 700)) return;
   }
   if (e.emerge > 0) { e.emerge--; e.y -= 1; return; }   // 從問號磚冒出中
+  if (W.timeStop > 0 && !NO_FREEZE.has(e.type)) { frozenContact(e); return; }
   switch (e.type) {
     case 'slime': case 'spiky': {
       e.vy = Math.min(e.vy + 0.5, 10);
@@ -710,6 +936,17 @@ function updateEnt(e) {
       }
       break;
     }
+    case 'item': {
+      e.y = e.by + Math.sin(W.frame * 0.08) * 3;
+      if (overlap(p, e)) { e.dead = true; useItem(e); }
+      break;
+    }
+    case 'skill': {
+      e.y = e.by + Math.sin(W.frame * 0.06) * 4;
+      if (W.frame % 5 === 0) W.parts.push({ x: e.x + rnd(0, e.w), y: e.y + e.h, vx: 0, vy: -rnd(0.6, 1.4), g: 0, life: 24, max: 24, color: SKILLS[e.kind].col, size: 4 });
+      if (overlap(p, e)) { e.dead = true; learnSkill(e); }
+      break;
+    }
     case 'star': {
       e.vy = Math.min(e.vy + 0.4, 9);
       const d = e.vx || 2.6;
@@ -775,6 +1012,13 @@ function updateEnt(e) {
   if (e.type === 'boss' && (e.st === 'sleep' || e.st === 'dying' || e.st === 'phase' || e.ghost)) return;
   const hb = e.type === 'boss' ? { x: e.x + 6, y: e.y + 4, w: e.w - 12, h: e.h - 4 } : e;
   if (!overlap(p, hb)) return;
+  // 衝刺：撞飛怪物（刺刺蝟要有火焰強化），有火焰強化時還能撞傷魔王
+  if (p.dashT > 0 || p.grace > 0) {
+    if (p.dashT <= 0) return;
+    if (e.type === 'boss') { if (has('fire') && !p.dashHit && e.inv <= 0 && e.st !== 'phase') { p.dashHit = true; hitBoss(e, 2); } }
+    else if (e.shootable && (e.stomp || has('fire'))) { p.combo++; killEnemy(e, 'flip', STOMP_PTS[Math.min(p.combo - 1, 7)], p.x + p.w / 2); Sound.play('kill'); freeze = 3; W.shake = 3; }
+    return;
+  }
   // 無敵星星：碰到就打倒
   if (p.star > 0) {
     if (e.type === 'boss') { if (e.inv <= 0) hitBoss(e, 3); }
@@ -804,7 +1048,7 @@ function updateShots() {
     moveY(s);
     if (s.onGround) { s.vy = -6.2; s.bounces++; }
     if (s.y > H * T || s.x < W.camX - 40 || s.x > W.camX + VW + 40) { s.life = 0; continue; }
-    if (W.frame % 2 === 0) W.parts.push({ x: s.x + 7, y: s.y + 7, vx: 0, vy: 0, g: 0, life: 10, max: 10, color: '#ffe066', size: 4 });
+    if (W.frame % 2 === 0) W.parts.push({ x: s.x + 7, y: s.y + 7, vx: 0, vy: 0, g: 0, life: 10, max: 10, color: s.fire ? '#ff6a3a' : '#ffe066', size: s.fire ? 6 : 4 });
     // 打怪物
     for (const e of W.ents) {
       if (e.dead || s.life <= 0) continue;
@@ -813,7 +1057,7 @@ function updateShots() {
         if (e.st === 'phase') { if (overlap(s, e)) { s.life = 0; burst(s.x + 7, s.y + 7, '#ffffff', 6, 2); Sound.play('bump'); } continue; }
         if (overlap(s, { x: e.x, y: e.y, w: e.w, h: e.h })) {
           s.life = 0; burst(s.x + 7, s.y + 7, '#ffe066', 8, 3);
-          if (e.inv <= 0) hitBoss(e, 1); else Sound.play('bump');
+          if (e.inv <= 0) hitBoss(e, s.fire ? 2 : 1); else Sound.play('bump');
         }
       } else if (e.shootable && overlap(s, e)) {
         s.life = 0;
@@ -1468,6 +1712,18 @@ function drawEnt(e) {
       break;
     }
     case 'heart': spr(SPR.heart(), e.x + 1, e.y + 2); break;
+    case 'item': {
+      ctx.fillStyle = ITEMS[e.kind].col + '44'; ctx.beginPath(); ctx.arc(e.x + 10, e.y + 10, 15 + Math.sin(t * 0.15) * 2, 0, 7); ctx.fill();
+      drawIcon(e.kind, e.x + 10, e.y + 10, 0.95); break;
+    }
+    case 'skill': {
+      const sk = SKILLS[e.kind], cx = e.x + 12, cy = e.y + 12;
+      ctx.fillStyle = sk.col + '33'; ctx.beginPath(); ctx.arc(cx, cy, 26 + Math.sin(t * 0.12) * 4, 0, 7); ctx.fill();
+      ctx.fillStyle = sk.col + '66'; ctx.beginPath(); ctx.arc(cx, cy, 18, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 2;
+      for (let i = 0; i < 4; i++) { const a = t * 0.05 + i * Math.PI / 2; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 24, cy + Math.sin(a) * 24, 2, 0, 7); ctx.stroke(); }
+      drawIcon(e.kind, cx, cy, 1.25); break;
+    }
     case 'star': sprAt(SPR.star((t >> 2) % 2), e.x + e.w / 2, e.y + e.h); break;
     case 'sign': spr(SPR.sign(), e.x, e.y); break;
     case 'goal': {
@@ -1488,6 +1744,80 @@ function drawEnt(e) {
     case 'wclone': drawBoss(e); break;
   }
 }
+// 技能與道具圖示：以 (cx, cy) 為中心、約 22×22 大小 × k
+function drawIcon(kind, cx, cy, k = 1) {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const O = '#2a1a3a';
+  const fillPath = (col, draw) => { ctx.beginPath(); draw(); ctx.lineWidth = 4; ctx.strokeStyle = O; ctx.stroke(); ctx.fillStyle = col; ctx.fill(); };
+  switch (kind) {
+    case 'dash':   // 疾風靴
+      fillPath('#3aa8e8', () => { ctx.moveTo(-6, -10); ctx.lineTo(2, -10); ctx.lineTo(2, 2); ctx.lineTo(10, 3); ctx.lineTo(10, 9); ctx.lineTo(-6, 9); ctx.closePath(); });
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(-6, -10, 8, 3);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-8, -4); ctx.lineTo(-13, -7); ctx.moveTo(-8, 0); ctx.lineTo(-14, 0); ctx.moveTo(-8, 4); ctx.lineTo(-13, 7); ctx.stroke();
+      break;
+    case 'glide':  // 蝙蝠斗篷
+      fillPath('#7a4ac8', () => { ctx.moveTo(0, -10); ctx.lineTo(11, 8); ctx.lineTo(6, 5); ctx.lineTo(3, 9); ctx.lineTo(0, 5); ctx.lineTo(-3, 9); ctx.lineTo(-6, 5); ctx.lineTo(-11, 8); ctx.closePath(); });
+      ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(0, -8, 3, 0, 7); ctx.fill();
+      ctx.fillStyle = '#b48aff'; ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(5, 4); ctx.lineTo(-5, 4); ctx.fill();
+      break;
+    case 'boomer': // 回力鏢
+      ctx.strokeStyle = O; ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(-10, 7); ctx.lineTo(0, -8); ctx.lineTo(10, 7); ctx.stroke();
+      ctx.strokeStyle = '#ff9a2a'; ctx.lineWidth = 5; ctx.stroke();
+      ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-8, 5); ctx.lineTo(0, -6); ctx.stroke();
+      break;
+    case 'wall':   // 攀岩爪
+      fillPath('#9ab0c8', () => { ctx.rect(-9, -2, 14, 11); });
+      ctx.strokeStyle = O; ctx.lineWidth = 6;
+      ctx.beginPath(); for (const y of [-9, -3, 3]) { ctx.moveTo(4, y + 6); ctx.lineTo(9, y + 2); ctx.lineTo(12, y + 6); } ctx.stroke();
+      ctx.strokeStyle = '#e8f6ff'; ctx.lineWidth = 2.5; ctx.stroke();
+      break;
+    case 'fire':   // 火焰之心
+      fillPath('#ff4a2a', () => { ctx.moveTo(0, 11); ctx.bezierCurveTo(-14, 2, -9, -9, -3, -12); ctx.bezierCurveTo(-3, -6, 0, -5, 2, -9); ctx.bezierCurveTo(9, -4, 13, 2, 0, 11); });
+      ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(0, 8); ctx.bezierCurveTo(-8, 2, -5, -4, -1, -6); ctx.bezierCurveTo(0, -2, 3, -2, 3, -4); ctx.bezierCurveTo(7, 0, 7, 3, 0, 8); ctx.fill();
+      ctx.fillStyle = '#fff2a0'; ctx.beginPath(); ctx.arc(0, 4, 2.5, 0, 7); ctx.fill();
+      break;
+    case 'bag':    // 金幣袋
+      fillPath('#c8843a', () => { ctx.moveTo(-4, -7); ctx.lineTo(4, -7); ctx.bezierCurveTo(14, 0, 12, 10, 0, 10); ctx.bezierCurveTo(-12, 10, -14, 0, -4, -7); });
+      fillPath('#8a5422', () => { ctx.moveTo(-5, -11); ctx.lineTo(5, -11); ctx.lineTo(3, -7); ctx.lineTo(-3, -7); ctx.closePath(); });
+      ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(0, 3, 4.5, 0, 7); ctx.fill();
+      ctx.fillStyle = '#a8701a'; ctx.fillRect(-1, 0, 2, 6);
+      break;
+    case 'magnet': // 磁鐵
+      ctx.strokeStyle = O; ctx.lineWidth = 11;
+      ctx.beginPath(); ctx.moveTo(-7, 10); ctx.lineTo(-7, -1); ctx.arc(0, -1, 7, Math.PI, 0); ctx.lineTo(7, 10); ctx.stroke();
+      ctx.strokeStyle = '#ff4d5a'; ctx.lineWidth = 6.5; ctx.stroke();
+      ctx.fillStyle = '#e8e8f0'; ctx.fillRect(-10, 5, 6, 5); ctx.fillRect(4, 5, 6, 5);
+      break;
+    case 'hourglass': // 沙漏
+      fillPath('#e8f6ff', () => { ctx.moveTo(-8, -10); ctx.lineTo(8, -10); ctx.lineTo(1, 0); ctx.lineTo(8, 10); ctx.lineTo(-8, 10); ctx.lineTo(-1, 0); ctx.closePath(); });
+      ctx.fillStyle = '#f2c46a'; ctx.beginPath(); ctx.moveTo(-4, -5); ctx.lineTo(4, -5); ctx.lineTo(0, 0); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-6, 9); ctx.lineTo(6, 9); ctx.lineTo(0, 3); ctx.fill();
+      ctx.fillStyle = '#8a5422'; ctx.fillRect(-10, -12, 20, 3); ctx.fillRect(-10, 9, 20, 3);
+      break;
+    case 'shield': // 冰晶護盾
+      fillPath('#7ac8ff', () => { ctx.moveTo(0, -11); ctx.lineTo(10, -7); ctx.lineTo(8, 4); ctx.lineTo(0, 11); ctx.lineTo(-8, 4); ctx.lineTo(-10, -7); ctx.closePath(); });
+      ctx.fillStyle = '#e8f8ff'; ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(6, -4); ctx.lineTo(5, 3); ctx.lineTo(0, 7); ctx.fill();
+      break;
+    case 'watch':  // 時停懷錶
+      fillPath('#ffd23f', () => { ctx.arc(0, 2, 10, 0, 7); });
+      ctx.fillStyle = '#fffbe8'; ctx.beginPath(); ctx.arc(0, 2, 7, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffd23f'; ctx.fillRect(-2, -12, 4, 4);
+      ctx.strokeStyle = O; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(0, -3); ctx.moveTo(0, 2); ctx.lineTo(4, 3); ctx.stroke();
+      break;
+  }
+  ctx.restore();
+}
+function drawBoomer(b) {
+  ctx.save(); ctx.translate(b.x + 9, b.y + 9); ctx.rotate(b.rot);
+  if (b.fire) { ctx.fillStyle = '#ff5a1a66'; ctx.beginPath(); ctx.arc(0, 0, 16, 0, 7); ctx.fill(); }
+  drawIcon('boomer', 0, 0, 1);
+  ctx.restore();
+}
+
 function star(x, y, r) {
   ctx.beginPath();
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
@@ -1619,6 +1949,12 @@ function drawBoss(b) {
 
 function drawPlayer() {
   const p = player;
+  // 衝刺殘影
+  if (p.ghosts) for (const gh of p.ghosts) {
+    ctx.globalAlpha = gh.life / 12 * 0.5;
+    sprAt(SPR.hero('jump'), gh.x + p.w / 2, gh.y + p.h + 1, gh.face < 0, 1, 1, true);
+  }
+  ctx.globalAlpha = 1;
   if (!p.dead && p.inv > 0 && Math.floor(p.inv / 4) % 2 === 0) return;
   let pose = 'idle';
   if (p.dead) pose = 'jump';
@@ -1635,8 +1971,28 @@ function drawPlayer() {
   }
   // 腳下影子
   if (p.onGround && !p.dead) { ctx.fillStyle = '#00000033'; ctx.fillRect(cx - 12, by - 3, 24, 4); }
-  sprAt(s, cx, by, p.face < 0, p.sx, p.sy);
+  // 滑翔斗篷
+  if (p.gliding) {
+    const fl = Math.sin(W.frame * 0.4) * 3;
+    ctx.fillStyle = '#2a1a3a'; ctx.beginPath(); ctx.moveTo(cx, by - 30); ctx.lineTo(cx + 26, by - 18 + fl); ctx.lineTo(cx - 26, by - 18 - fl); ctx.fill();
+    ctx.fillStyle = '#7a4ac8'; ctx.beginPath(); ctx.moveTo(cx, by - 28); ctx.lineTo(cx + 22, by - 19 + fl); ctx.lineTo(cx - 22, by - 19 - fl); ctx.fill();
+  }
+  if (p.dashT > 0) { ctx.globalAlpha = 0.9; }
+  sprAt(s, cx, by, p.face < 0, p.sx, p.sy, p.dashT > 0 && p.dashT % 4 < 2);
+  ctx.globalAlpha = 1;
   ctx.restore();
+  // 護盾泡泡
+  if (p.shield && !p.dead) {
+    const r = 24 + Math.sin(W.frame * 0.12) * 1.5;
+    ctx.strokeStyle = '#bfe8ffcc'; ctx.lineWidth = 3; ctx.fillStyle = '#9fe8ff22';
+    ctx.beginPath(); ctx.arc(cx, p.y + p.h / 2, r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffffaa'; ctx.fillRect(cx - 12, p.y + p.h / 2 - 14, 5, 5);
+  }
+  // 磁鐵光環
+  if (p.magnet > 0 && (p.magnet > 120 || (p.magnet >> 3) % 2)) {
+    ctx.strokeStyle = '#ff5a6a66'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, p.y + p.h / 2, 30 + (W.frame % 30), 0, 7); ctx.stroke();
+  }
 }
 
 function drawProjectiles() {
@@ -1681,10 +2037,19 @@ function drawProjectiles() {
   }
   const ss = SPR.shot();
   for (const s of W.shots) {
+    if (s.fire) {
+      ctx.fillStyle = '#ff5a1a88'; ctx.beginPath(); ctx.arc(s.x + 7, s.y + 7, 12 + Math.sin(W.frame * 0.6) * 2, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.arc(s.x + 7, s.y + 7, 8, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff2a0'; ctx.beginPath(); ctx.arc(s.x + 7, s.y + 7, 3.5, 0, 7); ctx.fill();
+      continue;
+    }
     ctx.save(); ctx.translate(s.x + 7, s.y + 7); ctx.rotate(s.rot);
     ctx.drawImage(ss.r, -7, -7, 14, 14);
     ctx.restore();
   }
+  if (W.boomer) drawBoomer(W.boomer);
+  const cs = SPR.coin();
+  for (const c of W.magCoins) ctx.drawImage(cs.r, c.x - 10, c.y - 12, cs.w * 2, cs.h * 2);
 }
 
 // ═══════════════ HUD（全解析度） ═══════════════
@@ -1722,6 +2087,29 @@ function drawHUD() {
     ctx.drawImage(ss.r, 214, 18, ss.w * 3, ss.h * 3);
     ctx.fillStyle = '#2a1a3a'; ctx.fillRect(212, 54, 38, 7); ctx.fillStyle = '#ffe066'; ctx.fillRect(214, 56, 34 * p.star / D.star, 3);
   }
+  // 技能列（已學會的技能）＋ 道具效果
+  let hx = 18;
+  for (const k of SKILL_ORDER) {
+    if (!has(k)) continue;
+    ctx.fillStyle = '#2a1a3acc'; roundRect(hx, 84, 38, 38, 8); ctx.fill();
+    ctx.strokeStyle = SKILLS[k].col; ctx.lineWidth = 2; ctx.stroke();
+    drawIcon(k, hx + 19, 101, 1.15);
+    if (k === 'dash' && p.dashCd > 0) { ctx.fillStyle = '#000a'; ctx.fillRect(hx + 2, 86, 34, 34 * p.dashCd / 34); }
+    if (k === 'boomer' && W.boomer) { ctx.fillStyle = '#0008'; roundRect(hx, 84, 38, 38, 8); ctx.fill(); }
+    hudText(isTouch ? ({ dash: '衝', boomer: '攻' }[k] || SKILLS[k].key) : SKILLS[k].key, hx + 19, 128, 11, '#fff', 'center');
+    hx += 44;
+  }
+  let ix = 18; const iy = hx > 18 ? 158 : 104;
+  const effect = (kind, frac, label) => {
+    ctx.fillStyle = '#2a1a3acc'; roundRect(ix, iy - 18, 36, 36, 18); ctx.fill();
+    drawIcon(kind, ix + 18, iy, 1.05);
+    if (frac !== null) { ctx.strokeStyle = ITEMS[kind].col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ix + 18, iy, 19, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); ctx.stroke(); }
+    if (label) hudText(label, ix + 18, iy + 26, 11, '#fff', 'center');
+    ix += 44;
+  };
+  if (p.shield) effect('shield', null, '護盾');
+  if (p.magnet > 0) effect('magnet', p.magnet / 900, Math.ceil(p.magnet / 60) + 's');
+  if (W.timeStop > 0) effect('watch', W.timeStop / 300, Math.ceil(W.timeStop / 60) + 's');
   // 飛向計數器的金幣
   for (const c of W.flyCoins) {
     const k = c.t / 24, e = k * k;
@@ -1807,7 +2195,7 @@ function drawWorld() {
   ctx.save();
   const sx = W.shake ? rnd(-W.shake, W.shake) : 0, sy = W.shake ? rnd(-W.shake, W.shake) : 0;
   ctx.translate(Math.round(-W.camX + sx), Math.round(-W.camY + sy));
-  for (const e of W.ents) if ((e.type === 'heart' || e.type === 'star') && e.emerge > 0) drawEnt(e);   // 冒出中的道具畫在磚塊後面
+  for (const e of W.ents) if ((e.type === 'heart' || e.type === 'star' || e.type === 'item') && e.emerge > 0) drawEnt(e);   // 冒出中的道具畫在磚塊後面
   drawTiles();
   for (const e of W.ents) if (e.plat) drawEnt(e);
   for (const e of W.ents) if (!e.plat && !e.dead && !(e.emerge > 0) && onScreen(e, 120)) drawEnt(e);
@@ -1824,6 +2212,7 @@ function drawWorld() {
   ctx.globalAlpha = 1;
   ctx.restore();
   drawWeather(W.def.theme, W.camX, W.frame);
+  if (W.timeStop > 0) { ctx.fillStyle = `rgba(90,110,200,${Math.min(0.28, W.timeStop / 60 * 0.28)})`; ctx.fillRect(0, 0, VW, VH); }
 }
 
 // 標題畫面：五個世界輪流出現，勇者在前面奔跑
@@ -2022,5 +2411,6 @@ if (qs.has('level')) { const n = clamp(parseInt(qs.get('level'), 10) - 1 || 0, 0
 // 除錯介面（供自動化測試使用）
 window.__game = { get W() { return W; }, get player() { return player; }, get state() { return state; }, get score() { return score; }, kb,
   step: n => { for (let i = 0; i < n && state === 'playing'; i++) { if (freeze > 0) freeze--; else update(); } },
+  get skills() { return [...skills]; },
   startGame, nextLevel, hitBoss: (d = 3) => W && W.boss && hitBoss(W.boss, d) };
 })();
