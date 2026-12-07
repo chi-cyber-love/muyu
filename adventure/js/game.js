@@ -159,7 +159,7 @@ function loadLevel(i) {
 // 依目前狀況選擇背景音樂：無敵星星 > 魔王戰 > 關卡曲
 function syncMusic() {
   if (!W || player.dead || W.clearing) return;
-  const want = player.star > 0 ? 'star' : W.bossActive ? 'boss' : W.def.music;
+  const want = player.star > 0 ? 'star' : W.bossActive ? (W.boss.phase === 2 || W.boss.st === 'phase' ? 'boss2' : 'boss') : W.def.music;
   if (W.music !== want) { W.music = want; Sound.music(want); }
 }
 
@@ -304,6 +304,7 @@ function killPlayer(fell) {
 function killEnemy(e, mode, pts, fromX) {
   if (e.dead) return;
   e.dead = true;
+  if (e.type === 'wclone') { floatText(e.x, e.y - 20, '假的！', '#cfefff', true); burst(e.x + e.w / 2, e.y + e.h / 2, '#cfefff', 16, 3); addScore(pts, e.x, e.y - 6); return; }
   const c = Object.assign({}, e, { mode, t: 0, vx: mode === 'flip' ? (Math.sign((e.x + e.w / 2) - (fromX ?? e.x)) || 1) * 2 : 0, vy: mode === 'flip' ? -7 : 0 });
   W.corpses.push(c);
   addScore(pts, e.x, e.y - 6);
@@ -729,9 +730,19 @@ function updateEnt(e) {
       }
       break;
     }
+    case 'wclone': {
+      const bo = W.boss;
+      e.t++; e.alpha = Math.min(1, e.t / 30);
+      e.face = Math.sign(p.x - e.x) || -1;
+      if (e.t === e.shotAt || e.t === e.shotAt + 50) { shootAt(e.x + e.w / 2 + e.face * 20, e.y + 20, 4.2, 'ice', 0, 8); Sound.play('shoot'); }
+      if (!bo || bo.dead || bo.st === 'dying' || bo.st === 'phase' || bo.cloneGen !== e.gen || bo.st === 'fade' && bo.t > 20) {
+        e.dead = true; burst(e.x + e.w / 2, e.y + e.h / 2, '#cfefff', 14, 3);
+      }
+      break;
+    }
     case 'boss':
       updateBoss(e);
-      if (e.st !== 'sleep' && e.st !== 'intro' && e.st !== 'dying' && !e.dead) {
+      if (e.st !== 'sleep' && e.st !== 'intro' && e.st !== 'dying' && e.st !== 'phase' && !e.dead) {
         e.spdAcc = (e.spdAcc || 0) + D.bossSpd;
         if (e.spdAcc >= 1) { e.spdAcc -= 1; updateBoss(e); }
       }
@@ -741,7 +752,7 @@ function updateEnt(e) {
   // 與玩家的碰撞
   if (e.noHit || e.dead || p.dead || W.clearing) return;
   if (e.type === 'podoboo' && e.hidden) return;
-  if (e.type === 'boss' && (e.st === 'sleep' || e.st === 'dying' || e.ghost)) return;
+  if (e.type === 'boss' && (e.st === 'sleep' || e.st === 'dying' || e.st === 'phase' || e.ghost)) return;
   const hb = e.type === 'boss' ? { x: e.x + 6, y: e.y + 4, w: e.w - 12, h: e.h - 4 } : e;
   if (!overlap(p, hb)) return;
   // 無敵星星：碰到就打倒
@@ -779,6 +790,7 @@ function updateShots() {
       if (e.dead || s.life <= 0) continue;
       if (e.type === 'boss') {
         if (e.st === 'sleep' || e.st === 'dying' || e.ghost || e.dead) continue;
+        if (e.st === 'phase') { if (overlap(s, e)) { s.life = 0; burst(s.x + 7, s.y + 7, '#ffffff', 6, 2); Sound.play('bump'); } continue; }
         if (overlap(s, { x: e.x, y: e.y, w: e.w, h: e.h })) {
           s.life = 0; burst(s.x + 7, s.y + 7, '#ffe066', 8, 3);
           if (e.inv <= 0) hitBoss(e, 1); else Sound.play('bump');
@@ -791,7 +803,7 @@ function updateShots() {
     }
     // 抵銷敵人的子彈
     for (const q of W.projs) {
-      if (s.life <= 0 || q.kind === 'wave') continue;
+      if (s.life <= 0 || q.kind.endsWith('wave')) continue;
       if (Math.abs(q.x - (s.x + 7)) < q.r + 7 && Math.abs(q.y - (s.y + 7)) < q.r + 7) {
         q.life = 0; s.life = 0; burst(q.x, q.y, '#ffffff', 8, 2.5); addScore(50, q.x, q.y); Sound.play('bump');
       }
@@ -828,6 +840,14 @@ function hitBoss(b, dmg) {
     freeze = 30;
     Sound.play('boom');
   }
+  else if (b.phase !== 2 && b.st !== 'phase' && b.hp <= b.maxHp / 2) {
+    // 進入第二階段：清空彈幕、無敵變身
+    b.st = 'phase'; b.t = 0; b.inv = 999; b.vx = 0; b.ghost = false; b.alpha = 1;
+    W.projs.length = 0;
+    for (const e of W.ents) if (e.type === 'wclone') e.dead = true;
+    banner(`${b.name} 暴怒了！`, '第二階段開始！', 120);
+    W.music = null; syncMusic();
+  }
   else if (dmg >= 3 && b.kind === 'golem' && b.st !== 'stun') { b.st = 'walk'; b.t = 0; }
   else if (dmg >= 3 && b.kind === 'bat' && b.st === 'rest') { b.t = 1000; }
 }
@@ -856,102 +876,144 @@ function updateBoss(b) {
   const px = p.x + p.w / 2, bx = b.x + b.w / 2;
   const groundY = 13 * T;
   const left = (W.arena.x0 + 1) * T, right = W.arena.x1 * T;
-  const rage = b.hp <= Math.ceil(b.maxHp / 2);
+  const rage = b.phase === 2;   // 第二階段
   if (b.inv > 0) b.inv--;
   if (b.hurtFlash > 0) b.hurtFlash--;
   b.t++;
+  const grav = () => { b.vy = Math.min(b.vy + 0.5, 12); moveY(b); };
+  const wave = (x, sp, kind = 'wave') => { for (const d of [-1, 1]) W.projs.push({ x: x + d * (b.w / 2), y: groundY - 14, vx: d * sp, vy: 0, g: 0, r: 13, kind, life: 220 }); };
+  const ringShot = (n, sp, kind, r = 8) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + b.t * 0.05; W.projs.push({ x: bx, y: b.y + b.h / 2, vx: Math.cos(a) * sp * D.proj, vy: Math.sin(a) * sp * D.proj, g: 0, r, kind, life: 400 }); } };
 
-  if (b.st === 'sleep') { if (!b.fly) { b.vy = Math.min(b.vy + 0.5, 10); moveY(b); } return; }
+  if (b.st === 'sleep') { if (!b.fly) grav(); return; }
   if (b.st === 'dying') {
     b.vx = 0;
     if (b.t % 6 === 0) { burst(b.x + rnd(0, b.w), b.y + rnd(0, b.h), ['#fff', '#ffb347', '#ff5a5a'][b.t % 3], 10, 4); W.shake = 6; Sound.play('bump'); }
     if (b.t > 90) { burst(bx, b.y + b.h / 2, '#ffe066', 40, 6); W.flash = 8; bossDefeated(b); }
     return;
   }
+  const firstState = { slime: 'idle', bat: 'hover', golem: 'walk', wizard: 'cast', dragon: 'walk' }[b.kind];
   if (b.st === 'intro') {
-    if (!b.fly) { b.vy = Math.min(b.vy + 0.5, 10); moveY(b); }
+    if (!b.fly) grav();
     b.face = Math.sign(px - bx) || -1;
-    if (b.t > 80) { b.st = ({ slime: 'idle', bat: 'hover', golem: 'walk', wizard: 'cast', dragon: 'walk' })[b.kind]; b.t = 0; }
+    if (b.t > 80) { b.st = firstState; b.t = 0; }
     return;
   }
+  // ── 變身進入第二階段
+  if (b.st === 'phase') {
+    b.vx = 0; b.alpha = 1; b.ghost = false;
+    if (b.fly) b.y += (3 * T - b.y) * 0.05; else grav();
+    if (b.t % 5 === 0) W.parts.push({ x: b.x + rnd(0, b.w), y: b.y + b.h, vx: rnd(-0.5, 0.5), vy: -rnd(2, 4), g: -0.02, life: 40, max: 40, color: ['#ff3b3b', '#ff9a2a', '#c03aff'][b.t % 3], size: 6 });
+    if (b.t === 40) {
+      Sound.play('roar'); W.shake = 22; W.flash = 6;
+      ring(bx, b.y + b.h / 2, '#ff5a5a'); ring(bx, b.y + b.h / 2, '#ffe066');
+      if (b.kind === 'slime') { const cx = bx, bot = b.y + b.h; b.w = 96; b.h = 72; b.x = cx - b.w / 2; b.y = bot - b.h; }
+    }
+    if (b.t > 110) { b.phase = 2; b.st = firstState; b.t = 0; b.inv = 20; b.cycle = 0; }
+    return;
+  }
+  if (rage && W.frame % 6 === 0) W.parts.push({ x: b.x + rnd(0, b.w), y: b.y + rnd(0, b.h), vx: 0, vy: -1.5, g: 0, life: 22, max: 22, color: '#ff5a2a', size: 5 });
 
   switch (b.kind) {
+    // ── 史萊姆王：跳躍壓制；第二階段變巨大、落地震波、召喚更多小史萊姆
     case 'slime': {
       b.vy = Math.min(b.vy + 0.5, 12);
       if (b.st === 'idle') {
         b.vx *= 0.8; b.face = Math.sign(px - bx) || b.face;
-        if (b.t > (rage ? 32 : 55) && b.onGround) {
+        if (b.t > (rage ? 30 : 55) && b.onGround) {
           b.st = 'jump'; b.t = 0;
-          b.vy = rage ? -13 : -11.5;
-          b.vx = clamp((px - bx) / 48, -4.5, 4.5);
+          b.vy = rage ? -13.5 : -11.5;
+          b.vx = clamp((px - bx) / 48, -5, 5);
         }
       } else if (b.st === 'jump' && b.onGround && b.t > 5) {
         b.st = 'idle'; b.t = 0; b.vx = 0;
-        W.shake = 10; Sound.play('thud');
+        W.shake = rage ? 14 : 10; Sound.play('thud');
         burst(bx, b.y + b.h, '#7ad35a', 14, 3);
-        if (rage && W.ents.filter(e => e.type === 'slime' && !e.dead).length < 2) {
-          const m = makeEnt({ type: 'slime', tx: 0, ty: 12 });
-          m.x = bx - 12; m.y = b.y + b.h - m.h; m.vx = px < bx ? -1.2 : 1.2; m.active = true;
-          W.ents.push(m);
+        if (rage) {
+          wave(bx, 4.2, 'slimewave');
+          if (W.ents.filter(e => e.type === 'slime' && !e.dead).length < 3) {
+            const m = makeEnt({ type: 'slime', tx: 0, ty: 12 });
+            m.x = bx - 12; m.y = b.y + b.h - m.h; m.vx = (px < bx ? -1.3 : 1.3) * D.enemy; m.active = true;
+            W.ents.push(m);
+          }
         }
       }
       if (moveX(b)) b.vx = -b.vx * 0.5;
       moveY(b);
       break;
     }
+    // ── 蝙蝠王：盤旋射擊、俯衝；第二階段放出環狀彈幕、召喚小蝙蝠
     case 'bat': {
       if (b.st === 'hover') {
         const tx = clamp(px + Math.sin(b.t * 0.03) * 160, left + 40, right - 40);
         b.x += (tx - bx) * 0.03;
         b.y += (3 * T + Math.sin(b.t * 0.08) * 14 - b.y) * 0.08;
         b.face = Math.sign(px - bx) || 1;
-        if (b.t % (rage ? 55 : 85) === 0) { shootAt(bx, b.y + b.h, 3.6, 'dark'); if (rage) { shootAt(bx, b.y + b.h, 3.6, 'dark', 0.35); shootAt(bx, b.y + b.h, 3.6, 'dark', -0.35); } Sound.play('shoot'); }
-        if (b.t > 210) {
+        if (b.t % (rage ? 60 : 85) === 0) { shootAt(bx, b.y + b.h, 3.6, 'dark'); shootAt(bx, b.y + b.h, 3.6, 'dark', 0.35); shootAt(bx, b.y + b.h, 3.6, 'dark', -0.35); Sound.play('shoot'); }
+        if (rage && b.t % 95 === 50) { ringShot(10, 2.6, 'dark'); Sound.play('shoot'); }
+        if (rage && b.t === 30 && W.ents.filter(e => e.type === 'bat' && !e.dead).length < 2) {
+          for (const d of [-1, 1]) { const m = makeEnt({ type: 'bat', tx: 0, ty: 0 }); m.x = m.bx = bx + d * 60; m.y = m.by = b.y + 40; m.active = true; W.ents.push(m); }
+          Sound.play('sprout');
+        }
+        if (b.t > (rage ? 170 : 210)) {
           b.st = 'dive'; b.t = 0;
           const a = Math.atan2(groundY - b.h / 2 - (b.y + b.h / 2), px - bx);
-          const sp = rage ? 8.5 : 7;
+          const sp = rage ? 9 : 7;
           b.vx = Math.cos(a) * sp; b.vy = Math.max(2.5, Math.sin(a) * sp);
         }
       } else if (b.st === 'dive') {
         b.x += b.vx; b.y += b.vy;
         b.x = clamp(b.x, left, right - b.w);
-        if (b.y + b.h >= groundY) { b.y = groundY - b.h; b.st = 'rest'; b.t = 0; W.shake = 8; Sound.play('thud'); burst(bx, groundY, '#9b7bff', 12, 3); }
+        if (b.y + b.h >= groundY) {
+          b.y = groundY - b.h; b.st = 'rest'; b.t = 0; W.shake = 8; Sound.play('thud'); burst(bx, groundY, '#9b7bff', 12, 3);
+          if (rage) wave(bx, 3.8, 'darkwave');
+        }
       } else if (b.st === 'rest') {
-        if (b.t > (rage ? 60 : 85)) { b.st = 'rise'; b.t = 0; }
+        if (b.t > (rage ? 55 : 85)) { b.st = 'rise'; b.t = 0; }
       } else if (b.st === 'rise') {
-        b.y -= 3;
+        b.y -= rage ? 4 : 3;
         if (b.y <= 3 * T) { b.st = 'hover'; b.t = 0; }
       }
       break;
     }
+    // ── 沙岩巨像：丟石頭、衝撞；第二階段加入跳躍重踩，撞牆時震波＋落石更多
     case 'golem': {
       b.vy = Math.min(b.vy + 0.5, 12);
       if (b.st === 'walk') {
         b.face = Math.sign(px - bx) || b.face;
-        b.vx = b.face * (rage ? 1.6 : 1.1);
-        if (b.t % 70 === 35) {
+        b.vx = b.face * (rage ? 1.7 : 1.1);
+        if (b.t % (rage ? 55 : 70) === 35) {
           W.projs.push({ x: bx, y: b.y + 10, vx: (px - bx) / 50, vy: -7.5, g: 0.3, r: 11, kind: 'rock', life: 300 });
+          if (rage) W.projs.push({ x: bx, y: b.y + 10, vx: (px - bx) / 50 * 0.6, vy: -9, g: 0.3, r: 11, kind: 'rock', life: 300 });
           Sound.play('shoot');
         }
-        if (b.t > 190) { b.st = 'prep'; b.t = 0; b.vx = 0; b.face = Math.sign(px - bx) || b.face; }
+        if (b.t > (rage ? 150 : 190)) { b.st = rage && b.cycle++ % 2 === 0 ? 'leap' : 'prep'; b.t = 0; b.vx = 0; b.face = Math.sign(px - bx) || b.face; }
       } else if (b.st === 'prep') {
         b.vx = 0;
-        if (b.t > 40) { b.st = 'charge'; b.t = 0; b.vx = b.face * (rage ? 8 : 6.5); Sound.play('thud'); }
+        if (b.t > (rage ? 30 : 40)) { b.st = 'charge'; b.t = 0; Sound.play('thud'); }
       } else if (b.st === 'charge') {
-        b.vx = b.face * (rage ? 8 : 6.5);
+        b.vx = b.face * (rage ? 9 : 6.5);
         if (b.t % 6 === 0) burst(bx, b.y + b.h, '#e6b56a', 3, 1.5);
+      } else if (b.st === 'leap') {
+        if (b.t === 1) { b.vy = -14; b.vx = clamp((px - bx) / 55, -6, 6); Sound.play('jump'); }
+        else if (b.onGround && b.t > 8) {
+          W.shake = 18; Sound.play('thud'); wave(bx, 4.5, 'sandwave');
+          for (let i = 0; i < 3; i++) W.projs.push({ x: rnd(left + 40, right - 40), y: 2.5 * T - i * 50, vx: 0, vy: 0, g: 0.25, r: 10, kind: 'rock', life: 300 });
+          b.st = 'stun'; b.t = 40; b.vx = 0;
+        }
       } else if (b.st === 'stun') {
         b.vx = 0;
         if (b.t > 95) { b.st = 'walk'; b.t = 0; }
       }
       if (moveX(b) && b.st === 'charge') {
         b.st = 'stun'; b.t = 0; W.shake = 16; Sound.play('thud');
-        const n = rage ? 4 : 2;
-        for (let i = 0; i < n; i++) W.projs.push({ x: rnd(left + 40, right - 40), y: 2.5 * T, vx: 0, vy: 0, g: 0.25, r: 10, kind: 'rock', life: 300 });
+        const n = rage ? 5 : 2;
+        for (let i = 0; i < n; i++) W.projs.push({ x: rnd(left + 40, right - 40), y: 2.5 * T - i * 40, vx: 0, vy: 0, g: 0.25, r: 10, kind: 'rock', life: 300 });
+        if (rage) wave(bx, 4, 'sandwave');
       }
       moveY(b);
       break;
     }
+    // ── 冰霜巫師：冰錐、瞬移；第二階段每次出現都帶兩個分身，並放出冰晶環
     case 'wizard': {
       b.vy = Math.min(b.vy + 0.5, 12);
       b.ghost = false;
@@ -967,32 +1029,39 @@ function updateBoss(b) {
       } else if (b.st === 'fade') {
         b.alpha = 1 - b.t / 30;
         if (b.t >= 30) {
-          let nx, tries = 0;
-          do { nx = rnd(left + 40, right - 40 - b.w); tries++; } while (Math.abs(nx + b.w / 2 - px) < 180 && tries < 20);
-          b.x = nx; b.st = 'appear'; b.t = 0;
-          if (rage) for (let i = 0; i < 3; i++) W.projs.push({ x: rnd(left + 30, right - 30), y: 1.5 * T - i * 60, vx: 0, vy: 0, g: 0.22, r: 9, kind: 'icicle', life: 300 });
+          const spots = [];
+          const pick = () => { let nx, tries = 0; do { nx = rnd(left + 40, right - 40 - b.w); tries++; } while ((Math.abs(nx + b.w / 2 - px) < 160 || spots.some(s => Math.abs(s - nx) < 90)) && tries < 30); spots.push(nx); return nx; };
+          b.x = pick(); b.st = 'appear'; b.t = 0;
+          if (rage) {
+            b.cloneGen = (b.cloneGen || 0) + 1;
+            for (let i = 0; i < 2; i++) W.ents.push({ type: 'wclone', kind: 'wizard', x: pick(), y: b.y, w: b.w, h: b.h, face: -1, alpha: 0, t: 0, inv: 0, hurtFlash: 0, st: 'cast', stomp: true, shootable: true, active: true, gen: b.cloneGen, shotAt: 50 + i * 25 });
+            for (let i = 0; i < 3; i++) W.projs.push({ x: rnd(left + 30, right - 30), y: 1.5 * T - i * 60, vx: 0, vy: 0, g: 0.22, r: 9, kind: 'icicle', life: 300 });
+          }
         }
         b.ghost = b.t > 10;
       } else if (b.st === 'appear') {
         b.alpha = b.t / 30; b.ghost = b.t < 15;
-        if (b.t >= 30) { b.st = 'cast'; b.t = 0; }
+        if (b.t >= 30) { b.st = 'cast'; b.t = 0; if (rage) { ringShot(8, 2.4, 'ice'); Sound.play('crack'); } }
       }
       b.vx = 0;
       moveY(b);
       break;
     }
+    // ── 熔岩炎龍：噴火、跳躍震波、衝撞；第二階段會飛上天降下流星火雨，再俯衝砸地
     case 'dragon': {
-      b.vy = Math.min(b.vy + 0.5, 12);
       const sp = rage ? 1.3 : 1;
+      if (b.st !== 'fly') b.vy = Math.min(b.vy + 0.5, 12);
       if (b.st === 'walk') {
         b.face = Math.sign(px - bx) || b.face;
         b.vx = b.face * 1.4 * sp;
-        if (b.t > (rage ? 45 : 70)) { b.st = ['fire', 'jump', 'charge'][b.cycle++ % 3]; b.t = 0; b.vx = 0; }
+        const list = rage ? ['fire', 'fly', 'jump', 'charge'] : ['fire', 'jump', 'charge'];
+        if (b.t > (rage ? 45 : 70)) { b.st = list[b.cycle++ % list.length]; b.t = 0; b.vx = 0; }
       } else if (b.st === 'fire') {
         b.vx = 0; b.face = Math.sign(px - bx) || b.face;
         if (b.t % 22 === 0 && b.t <= (rage ? 88 : 66)) {
           const mx = bx + b.face * 46, my = b.y + 22;
-          shootAt(mx, my, 5, 'fire', 0, 10); shootAt(mx, my, 5, 'fire', 0.22, 10); shootAt(mx, my, 5, 'fire', -0.22, 10);
+          const spreads = rage ? [0, 0.2, -0.2, 0.4, -0.4] : [0, 0.22, -0.22];
+          for (const s of spreads) shootAt(mx, my, 5, 'fire', s, 10);
           Sound.play('fire');
         }
         if (b.t > 100) { b.st = 'walk'; b.t = 0; }
@@ -1000,9 +1069,22 @@ function updateBoss(b) {
         if (b.t === 1) { b.vy = -14; b.vx = clamp((px - bx) / 56, -6, 6); b.face = Math.sign(b.vx) || b.face; }
         else if (b.onGround && b.t > 8) {
           W.shake = 16; Sound.play('thud');
-          for (const d of [-1, 1]) W.projs.push({ x: bx + d * 50, y: groundY - 14, vx: d * 4.5 * sp, vy: 0, g: 0, r: 13, kind: 'wave', life: 200 });
+          wave(bx, 4.5 * sp);
           b.st = 'walk'; b.t = 0; b.vx = 0;
         }
+      } else if (b.st === 'fly') {
+        b.vx = 0;
+        if (b.t < 50) { b.y += (2.5 * T - b.y) * 0.08; b.vy = 0; }
+        else {
+          b.x += clamp(px - bx, -2.5, 2.5); b.face = Math.sign(px - bx) || b.face;
+          b.y = 2.5 * T + Math.sin(b.t * 0.1) * 6;
+          if (b.t % 16 === 0) { W.projs.push({ x: bx + b.face * 30, y: b.y + b.h, vx: (px - bx) / 70, vy: 2, g: 0.12, r: 10, kind: 'fire', life: 300 }); Sound.play('fire'); }
+          if (b.t % 24 === 12) W.projs.push({ x: rnd(left + 30, right - 30), y: T, vx: rnd(-0.8, 0.8), vy: 1, g: 0.15, r: 11, kind: 'meteor', life: 300 });
+          if (b.t > 200) { b.st = 'slam'; b.t = 0; b.vy = 4; }
+        }
+      } else if (b.st === 'slam') {
+        b.vy = Math.min(b.vy + 1, 14);
+        if (b.onGround && b.t > 3) { W.shake = 22; W.flash = 3; Sound.play('thud'); wave(bx, 5); b.st = 'stun'; b.t = 20; }
       } else if (b.st === 'charge') {
         if (b.t < 35) { b.vx = 0; b.face = Math.sign(px - bx) || b.face; }
         else b.vx = b.face * 7.5 * sp;
@@ -1011,8 +1093,8 @@ function updateBoss(b) {
         if (b.t > 70) { b.st = 'walk'; b.t = 0; }
       }
       const hit = moveX(b);
-      if (hit && b.st === 'charge' && b.t >= 35) { b.st = 'stun'; b.t = 0; W.shake = 14; Sound.play('thud'); }
-      moveY(b);
+      if (hit && b.st === 'charge' && b.t >= 35) { b.st = 'stun'; b.t = 0; W.shake = 14; Sound.play('thud'); if (rage) for (let i = 0; i < 3; i++) W.projs.push({ x: rnd(left + 30, right - 30), y: T - i * 50, vx: 0, vy: 0, g: 0.18, r: 11, kind: 'meteor', life: 300 }); }
+      if (b.st !== 'fly') moveY(b);
       break;
     }
   }
@@ -1020,25 +1102,26 @@ function updateBoss(b) {
 }
 
 // ═══════════════ 敵方投射物 ═══════════════
+const WAVE_COL = { wave: ['#ff5a1a', '#ffd84a'], slimewave: ['#2fbf4f', '#b8ff8a'], darkwave: ['#5a2aa8', '#c9a6ff'], sandwave: ['#c8955e', '#f6d58a'] };
 function updateProjectiles() {
   const p = player;
   for (const q of W.projs) {
     q.life--;
     q.vy += q.g;
     q.x += q.vx; q.y += q.vy;
-    if (q.kind === 'wave') {
+    if (q.kind.endsWith('wave')) {
       if (isSolid(tile(Math.floor((q.x + Math.sign(q.vx) * q.r) / T), Math.floor(q.y / T)))) q.life = 0;
-      if (W.frame % 3 === 0) W.parts.push({ x: q.x, y: q.y + 10, vx: rnd(-0.5, 0.5), vy: -rnd(1, 3), g: 0.05, life: 20, max: 20, color: '#ff8a2a', size: 5 });
+      if (W.frame % 3 === 0) W.parts.push({ x: q.x, y: q.y + 10, vx: rnd(-0.5, 0.5), vy: -rnd(1, 3), g: 0.05, life: 20, max: 20, color: WAVE_COL[q.kind][0], size: 5 });
     } else if (isSolid(tile(Math.floor(q.x / T), Math.floor(q.y / T)))) {
       q.life = 0;
-      burst(q.x, q.y, q.kind === 'ice' || q.kind === 'icicle' ? '#cfefff' : q.kind === 'rock' ? '#c8955e' : q.kind === 'dark' ? '#9b7bff' : '#ffb347', 6, 2);
+      burst(q.x, q.y, q.kind === 'ice' || q.kind === 'icicle' ? '#cfefff' : q.kind === 'rock' ? '#c8955e' : q.kind === 'dark' ? '#9b7bff' : '#ffb347', q.kind === 'meteor' ? 14 : 6, q.kind === 'meteor' ? 3.5 : 2);
     }
     if (q.y > H * T + 50 || q.x < W.camX - 200 || q.x > W.camX + VW + 200) q.life = 0;
     if (q.life > 0 && !p.dead && p.inv <= 0) {
       const cx = clamp(q.x, p.x, p.x + p.w), cy = clamp(q.y, p.y, p.y + p.h);
       if ((cx - q.x) ** 2 + (cy - q.y) ** 2 < (q.r - 2) ** 2) {
         if (p.star > 0) { q.life = 0; burst(q.x, q.y, '#ffe066', 6, 2); }
-        else { hurt({ x: q.x, w: 0 }); if (q.kind !== 'wave') q.life = 0; }
+        else { hurt({ x: q.x, w: 0 }); if (!q.kind.endsWith('wave')) q.life = 0; }
       }
     }
   }
@@ -1382,6 +1465,7 @@ function drawEnt(e) {
       break;
     }
     case 'boss': drawBoss(e); break;
+    case 'wclone': drawBoss(e); break;
   }
 }
 function star(x, y, r) {
@@ -1410,10 +1494,17 @@ function drawCorpse(c) {
 function drawBoss(b) {
   if (b.dead) return;
   const t = W.frame, x = b.x, y = b.y, w = b.w, h = b.h;
-  if (b.inv > 10 && Math.floor(b.inv / 4) % 2 === 0) return;
+  if (b.st !== 'phase' && b.inv > 10 && Math.floor(b.inv / 4) % 2 === 0) return;
   ctx.save();
   ctx.globalAlpha = clamp(b.alpha, 0, 1);
-  if (b.st === 'dying') ctx.translate(rnd(-4, 4), rnd(-4, 4));
+  // 第二階段：腳下與身後的紅色氣場
+  if (b.type === 'boss' && (b.phase === 2 || b.st === 'phase')) {
+    const k = b.st === 'phase' ? Math.min(1, b.t / 40) : 1;
+    const g = ctx.createRadialGradient(x + w / 2, y + h / 2, 4, x + w / 2, y + h / 2, Math.max(w, h) * (0.9 + 0.08 * Math.sin(t * 0.2)));
+    g.addColorStop(0, `rgba(255,60,40,${0.45 * k})`); g.addColorStop(1, 'rgba(255,60,40,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - w, y - h, w * 3, h * 3);
+  }
+  if (b.st === 'dying' || (b.st === 'phase' && b.t > 30)) ctx.translate(rnd(-4, 4), rnd(-3, 3));
   if ((b.st === 'prep') || (b.kind === 'dragon' && b.st === 'charge' && b.t < 35)) ctx.translate(Math.sin(t * 2) * 2, 0);
   // 輪廓：先畫一層加粗的深色影子
   const f = b.face;
@@ -1467,7 +1558,7 @@ function drawBoss(b) {
         break;
       }
       case 'dragon': {
-        const rage = b.hp <= Math.ceil(b.maxHp / 2);
+        const rage = b.phase === 2;
         const body = rage ? '#d12a1a' : '#b83a1a', belly = '#ffb347';
         ctx.save(); ctx.translate(x + w / 2, y); ctx.scale(f, 1); ctx.translate(-w / 2, 0);
         ctx.fillStyle = body; ctx.beginPath(); ctx.moveTo(10, h - 30); ctx.quadraticCurveTo(-30, h - 20 + Math.sin(t * 0.1) * 6, -26, h - 50); ctx.lineTo(16, h - 44); ctx.fill();
@@ -1556,10 +1647,15 @@ function drawProjectiles() {
         ctx.fillStyle = '#ff5a1a88'; ctx.beginPath(); ctx.arc(q.x, q.y, q.r + 5 + Math.sin(t * 0.5) * 2, 0, 7); ctx.fill();
         ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill();
         ctx.fillStyle = '#fff2a0'; ctx.beginPath(); ctx.arc(q.x, q.y, q.r * 0.45, 0, 7); ctx.fill(); break;
-      case 'wave':
-        ctx.fillStyle = '#ff5a1a';
+      case 'meteor':
+        ctx.fillStyle = '#ff5a1a55'; ctx.beginPath(); ctx.arc(q.x - q.vx * 3, q.y - q.vy * 3, q.r + 2, 0, 7); ctx.fill();
+        outline();
+        ctx.fillStyle = '#d12a1a'; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill();
+        ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.arc(q.x - 2, q.y - 2, q.r * 0.55, 0, 7); ctx.fill(); break;
+      case 'wave': case 'slimewave': case 'darkwave': case 'sandwave':
+        ctx.fillStyle = WAVE_COL[q.kind][0];
         ctx.beginPath(); ctx.moveTo(q.x - 14, q.y + 14); ctx.quadraticCurveTo(q.x, q.y - 22 - Math.sin(t * 0.6) * 4, q.x + 14, q.y + 14); ctx.fill();
-        ctx.fillStyle = '#ffd84a';
+        ctx.fillStyle = WAVE_COL[q.kind][1];
         ctx.beginPath(); ctx.moveTo(q.x - 7, q.y + 14); ctx.quadraticCurveTo(q.x, q.y - 6, q.x + 7, q.y + 14); ctx.fill(); break;
     }
   }
@@ -1616,9 +1712,11 @@ function drawHUD() {
   if (b && W.bossActive && !b.dead) {
     const bw = 360, bx = VW / 2 - bw / 2, by = 56;
     ctx.fillStyle = '#2a1a3acc'; roundRect(bx - 8, by - 6, bw + 16, 38, 8); ctx.fill();
-    hudText(b.name, VW / 2, by + 6, 14, '#fff', 'center');
+    const p2 = b.phase === 2 || b.st === 'phase';
+    hudText(p2 ? `${b.name}・第二階段` : b.name, VW / 2, by + 6, 14, p2 ? '#ff9a9a' : '#fff', 'center');
     ctx.fillStyle = '#4a1010'; ctx.fillRect(bx, by + 16, bw, 10);
-    ctx.fillStyle = b.hp <= b.maxHp / 2 ? '#ff3b3b' : '#ff9a2a'; ctx.fillRect(bx, by + 16, bw * Math.max(0, b.hp) / b.maxHp, 10);
+    ctx.fillStyle = p2 ? (W.frame % 20 < 10 ? '#ff2a5a' : '#c03aff') : '#ff9a2a'; ctx.fillRect(bx, by + 16, bw * Math.max(0, b.hp) / b.maxHp, 10);
+    if (!p2) { ctx.fillStyle = '#ffffffaa'; ctx.fillRect(bx + bw / 2 - 1, by + 13, 2, 16); }
     ctx.fillStyle = '#ffffff55'; ctx.fillRect(bx, by + 16, bw * Math.max(0, b.hp) / b.maxHp, 3);
   }
   // 浮動文字
