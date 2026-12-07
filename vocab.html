@@ -242,17 +242,18 @@ career|n.|職業生涯|She wants to have a ~ in medicine.|她想在醫學領域�
 const GN={7:'七年級',8:'八年級',9:'九年級',all:'全部'};
 const ALL=[];
 for(const g of [7,8,9])DATA[g].trim().split('\n').forEach((l,i)=>{const [en,pos,zh,s,sz,tip]=l.split('|').map(x=>x.trim());ALL.push({id:g+'-'+i,g:String(g),en,pos,zh,s,sz,tip})});
-const DIFF={easy:{name:'簡單',wrap:true,decoys:2,start:200,min:120,ghost:'all',peek:0,desc:'可以穿牆、單字淡淡顯示'},
-  normal:{name:'普通',wrap:false,decoys:3,start:165,min:95,ghost:'peek',peek:1800,desc:'新單字只閃 1.8 秒，要記住'},
-  hard:{name:'困難',wrap:false,decoys:4,start:140,min:78,ghost:'none',peek:0,desc:'不給看、更快、更多陷阱'}};
+const DIFF={easy:{name:'簡單',wrap:true,decoys:2,ghost:'all',peek:0,desc:'可以穿牆、單字淡淡顯示'},
+  normal:{name:'普通',wrap:false,decoys:3,ghost:'peek',peek:1800,desc:'新單字只閃 1.8 秒，要記住'},
+  hard:{name:'困難',wrap:false,decoys:4,ghost:'none',peek:0,desc:'不給看、更多陷阱'}};
+const SPEED={vslow:{name:'很慢',start:420,min:330},slow:{name:'慢',start:330,min:250},mid:{name:'普通',start:250,min:180},fast:{name:'快',start:190,min:130}};
 const N=15;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const rnd=n=>Math.floor(Math.random()*n);
 const pick=a=>a[rnd(a.length)];
-let mute=store.get('vs-mute',false),grade=store.get('vs-grade','7'),diff=store.get('vs-diff','normal'),best=store.get('vs-best',{}),miss=store.get('vs-miss',{});
-if(!DIFF[diff])diff='normal';if(!GN[grade])grade='7';
+let speed=store.get('vs-speed','slow'),mute=store.get('vs-mute',false),grade=store.get('vs-grade','7'),diff=store.get('vs-diff','normal'),best=store.get('vs-best',{}),miss=store.get('vs-miss',{});
+if(!DIFF[diff])diff='normal';if(!SPEED[speed])speed='slow';if(!GN[grade])grade='7';
 
 /* ---------- sound ---------- */
 let AC=null;const AU=new Audio();AU.preload='auto';
@@ -281,8 +282,8 @@ function demo(){G.snake=[{x:8,y:7},{x:7,y:7},{x:6,y:7},{x:5,y:7},{x:5,y:8},{x:5,
   G.power={x:10,y:11,kind:'hint',ttl:99};G.parts=[];G.pops=[];G.hintOn=false;G.shake=0}
 
 function newGame(){const d=DIFF[diff];
-  Object.assign(G,{state:'play',hearts:3,score:0,streak:0,words:0,done:[],log:{},recent:[],interval:d.start,acc:0,
-    snake:[],dir:{x:1,y:0},queue:[],grow:0,tokens:[],power:null,parts:[],pops:[],shake:0,slowUntil:0,shield:false,hintOn:false,freezeUntil:performance.now()+900,newBest:false});
+  Object.assign(G,{state:'play',hearts:3,score:0,streak:0,words:0,done:[],log:{},recent:[],interval:SPEED[speed].start,acc:0,
+    snake:[],dir:{x:1,y:0},queue:[],grow:0,tokens:[],power:null,parts:[],pops:[],shake:0,slowUntil:0,shield:false,hintOn:false,freezeUntil:performance.now()+1500,newBest:false});
   resetSnake(4);nextWord();hideOv();renderPanel()}
 function resetSnake(len){const y=Math.floor(N/2),hx=Math.min(len+2,N-4);G.snake=[];for(let i=0;i<len;i++)G.snake.push({x:hx-i,y});G.dir={x:1,y:0};G.queue=[];G.grow=0}
 function poolWords(){return grade==='all'?ALL:ALL.filter(w=>w.g===grade)}
@@ -340,7 +341,7 @@ function wordDone(){const w=G.word,len=w.en.length;if(G.clean)G.streak++;const b
   G.done.push({id:w.id,clean:G.clean});if(G.clean&&miss[w.id]){miss[w.id]--;if(miss[w.id]<=0)delete miss[w.id];store.set('vs-miss',miss)}
   sfx(S.word);speak(w.en);const h=G.snake[0];burst(h.x,h.y,'#ffe14d',24);
   toast(`<span class="en">${esc(w.en)}</span> ${esc(w.zh)}　+${bonus}${G.clean?(G.streak>1?`　完美 ×${G.streak}`:'　完美！'):''}`);
-  G.interval=Math.max(DIFF[diff].min,G.interval-4);
+  G.interval=Math.max(SPEED[speed].min,G.interval-3);
   if(!G.power&&Math.random()<.45){const p=freeCell();if(p)G.power={...p,kind:pick(['slow','hint','shield']),ttl:60}}
   nextWord()}
 function usePower(){const k=G.power.kind,p=G.power;G.power=null;sfx(S.power);burst(p.x,p.y,'#ffe14d',18);
@@ -406,7 +407,7 @@ function loop(now){const dt=Math.min(100,now-last);last=now;
 
 /* ---------- panel ---------- */
 const HEART=f=>`<svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 4-3 7-10 13Z" fill="${f?'#e0322c':'none'}" stroke="#e0322c" stroke-width="2"/></svg>`;
-const bkey=()=>grade+'-'+diff;
+const bkey=()=>grade+'-'+diff+'-'+speed;
 function renderPanel(){const playing=G.state==='play'||G.state==='pause';
   $('#hearts').innerHTML=[0,1,2].map(i=>HEART(playing||G.state==='over'?i<G.hearts:true)).join('');$('#score').textContent=playing||G.state==='over'?G.score:0;$('#best').textContent=best[bkey()]||0;
   if(!playing||!G.word||!G.word.zh){$('#zh').textContent=G.state==='over'?'這局結束':'準備開始';$('#pos').textContent='';$('#slots').innerHTML='';$('#hear').hidden=true;$('#power').textContent='';return}
@@ -424,7 +425,8 @@ function menu(){G.state='menu';demo();renderPanel();
   showOv(`<h2>單字貪食蛇</h2><p>看中文，照順序吃字母拼出英文。<br>吃錯會變短，撞牆扣愛心。</p>
   <div class="lab">範圍</div><div class="seg">${['7','8','9','all'].map(g=>`<button data-grade="${g}" aria-pressed="${g===grade}">${GN[g]}</button>`).join('')}</div>
   <div class="lab">難度</div><div class="seg">${Object.entries(DIFF).map(([k,d])=>`<button data-diff="${k}" aria-pressed="${k===diff}">${d.name}</button>`).join('')}</div>
-  <p class="note">${DIFF[diff].desc}・這個組合最佳紀錄 ${best[bkey()]||0} 分</p>
+  <div class="lab">蛇的速度</div><div class="seg">${Object.entries(SPEED).map(([k,d])=>`<button data-speed="${k}" aria-pressed="${k===speed}">${d.name}</button>`).join('')}</div>
+  <p class="note">${DIFF[diff].desc}・速度「${SPEED[speed].name}」每拼完一個字會稍微變快・這個組合最佳紀錄 ${best[bkey()]||0} 分</p>
   <button class="pri big" data-start>開始（Enter）</button>`,false,true)}
 function sentence(w){return w.s.split('~').map(esc).join(`<mark>${esc(w.en)}</mark>`)}
 function gameOver(){G.state='over';sfx(S.over);const k=bkey();if(G.score>(best[k]||0)){best[k]=G.score;store.set('vs-best',best);G.newBest=true}
@@ -444,6 +446,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.sent!==undefined){const w=ALL.find(x=>x.en===d.sent);if(w)speakSent(w);return}
   if(d.grade){grade=d.grade;store.set('vs-grade',grade);menu();return}
   if(d.diff){diff=d.diff;store.set('vs-diff',diff);menu();return}
+  if(d.speed){speed=d.speed;store.set('vs-speed',speed);menu();return}
   if(d.start!==undefined){newGame();return}
   if(d.menu!==undefined){menu();return}
   if(d.resume!==undefined){togglePause();return}
