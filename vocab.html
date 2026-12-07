@@ -291,9 +291,11 @@ let voice=null;const AU=new Audio();AU.preload='auto';
 function tts(t){try{const s=window.speechSynthesis;if(!s)return;if(s.speaking||s.pending)s.cancel();s.resume();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;
   if(!voice){const v=s.getVoices();voice=v.find(x=>/^en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}if(voice)u.voice=voice;s.speak(u)}catch(e){}}
 /* 每個單字都有錄好的 audio/單字.mp3；檔案播不了才改用瀏覽器內建語音 */
-function speak(t,manual){if(mute&&!manual)return;
-  try{AU.pause();AU.src='audio/'+encodeURIComponent(String(t).toLowerCase())+'.mp3';const p=AU.play();
-    if(p&&p.catch)p.catch(err=>{if(manual||!err||err.name!=='NotAllowedError')tts(t)})}catch(e){tts(t)}}
+function play(file,text,manual){if(mute&&!manual)return;
+  try{AU.pause();AU.src=file;const p=AU.play();
+    if(p&&p.catch)p.catch(err=>{if(manual||!err||err.name!=='NotAllowedError')tts(text)})}catch(e){tts(text)}}
+const speak=(t,manual)=>play('audio/'+encodeURIComponent(String(t).toLowerCase())+'.mp3',t,manual);
+const speakSent=w=>play('audio/s/'+encodeURIComponent(w.en.toLowerCase())+'.mp3',w.s.replace('~',w.en),true);
 /* doodles */
 const eye=(x,y,r=7)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="currentColor" stroke-width="2.5"/><circle cx="${x+1.5}" cy="${y+1}" r="${r*.42}" fill="currentColor"/>`;
 const SH='<ellipse cx="60" cy="112" rx="40" ry="6" fill="currentColor" opacity=".14"/>';
@@ -331,7 +333,7 @@ function showMap(){closeSheet();B=null;
 /* ===== learn sheet ===== */
 function learnSheet(k){const [g,i]=k.split('-').map(Number);const ws=stageWords(g,i);
   openSheet(`<h3 style="color:var(--pen)">${GN[g]}・${SNAMES[g][i]}的單字</h3><p class="taunt">點英文可以聽發音（關掉音效時也能點來聽）。看完就去打怪吧！</p>
-  <div class="learn">${ws.map(w=>`<div><button class="w" data-say="${esc(w.en)}">${esc(w.en)}</button> <span class="pos">${esc(w.pos)}</span> <b>${esc(w.zh)}</b><p class="en" style="margin:4px 0 0">${sentence(w,true)}</p><p class="note" style="margin:0">${esc(w.sz)}</p></div>`).join('')}</div>
+  <div class="learn">${ws.map(w=>`<div><button class="w" data-say="${esc(w.en)}">${esc(w.en)}</button> <span class="pos">${esc(w.pos)}</span> <b>${esc(w.zh)}</b><p class="en" style="margin:4px 0 0">${sentence(w,true)} <button class="listen flat" data-sent="${esc(w.en)}">聽例句</button></p><p class="note" style="margin:0">${esc(w.sz)}</p></div>`).join('')}</div>
   <div class="go"><button class="flat" data-close>關閉</button>${unlocked(g,i)?`<button class="pri" data-go="${k}">準備好了，出發！</button>`:''}</div>`,'var(--pen)')}
 
 /* ===== battle ===== */
@@ -412,7 +414,7 @@ function explain(){const w=B.cur;let pickedHTML='';
   openSheet(`<h3>${B.hearts>0?'被打中了！':'愛心用完了…'}</h3><p class="taunt">${FOES[foe().t]}：「${pick(TAUNT)}」</p>
   <div class="ans"><span class="w">${esc(w.en)}</span><span class="pos">${esc(w.pos)}</span><span class="z">${esc(w.zh)}</span><button class="listen flat" data-say="${esc(w.en)}">聽發音</button></div>
   ${pickedHTML}
-  <div class="ex"><h4>例句</h4><p class="s">${sentence(w,true)}</p><p>${esc(w.sz)}</p>
+  <div class="ex"><h4>例句 <button class="listen flat" data-sent="${esc(w.en)}">聽例句</button></h4><p class="s">${sentence(w,true)}</p><p>${esc(w.sz)}</p>
   <h4>記憶小撇步</h4><p class="tip">${esc(w.tip)}</p></div>
   <p class="note">這個字等一下會再出現，也已經記進錯題本。</p>
   <div class="go"><button class="pri" data-cont>${B.hearts>0?'懂了，繼續戰鬥（Enter）':'看結果（Enter）'}</button></div>`,'var(--red)');speak(w.en)}
@@ -438,6 +440,7 @@ function closeSheet(){$('#layer').innerHTML=''}
 /* events */
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
   if(d.say!==undefined){speak(d.say,true);return}
+  if(d.sent!==undefined){const w=ALL.find(x=>x.en===d.sent);if(w)speakSent(w);return}
   if(d.grade){grade=+d.grade;store.set('vg-grade',grade);showMap();scrollTo(0,0);return}
   if(d.go){startBattle(d.go);scrollTo(0,0);return}
   if(d.learn){learnSheet(d.learn);return}
