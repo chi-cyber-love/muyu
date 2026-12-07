@@ -287,10 +287,13 @@ let AC=null;
 function sfx(seq){if(mute)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;
   for(const [f,d,st,ty] of seq){const o=AC.createOscillator(),g=AC.createGain();o.type=ty||'triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+st);g.gain.exponentialRampToValueAtTime(.16,t+st+.01);g.gain.exponentialRampToValueAtTime(.0001,t+st+d);o.connect(g).connect(AC.destination);o.start(t+st);o.stop(t+st+d+.03)}}catch(e){}}
 const S={ok:[[660,.1,0],[990,.18,.08]],crit:[[523,.08,0],[784,.08,.06],[1046,.08,.12],[1568,.25,.18]],bad:[[200,.25,0,'sawtooth'],[140,.35,.12,'sawtooth']],win:[[523,.14,0],[659,.14,.12],[784,.14,.24],[1046,.5,.36]],die:[[400,.08,0,'square'],[200,.2,.06,'square']],lose:[[392,.25,0],[330,.25,.22],[262,.5,.44]]};
-let voice=null;
-function speak(t){try{const s=window.speechSynthesis;if(!s||mute)return;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;
+let voice=null;const AU=new Audio();AU.preload='auto';
+function tts(t){try{const s=window.speechSynthesis;if(!s)return;if(s.speaking||s.pending)s.cancel();s.resume();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;
   if(!voice){const v=s.getVoices();voice=v.find(x=>/^en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}if(voice)u.voice=voice;s.speak(u)}catch(e){}}
-
+/* 每個單字都有錄好的 audio/單字.mp3；檔案播不了才改用瀏覽器內建語音 */
+function speak(t,manual){if(mute&&!manual)return;
+  try{AU.pause();AU.src='audio/'+encodeURIComponent(String(t).toLowerCase())+'.mp3';const p=AU.play();
+    if(p&&p.catch)p.catch(err=>{if(manual||!err||err.name!=='NotAllowedError')tts(t)})}catch(e){tts(t)}}
 /* doodles */
 const eye=(x,y,r=7)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="currentColor" stroke-width="2.5"/><circle cx="${x+1.5}" cy="${y+1}" r="${r*.42}" fill="currentColor"/>`;
 const SH='<ellipse cx="60" cy="112" rx="40" ry="6" fill="currentColor" opacity=".14"/>';
@@ -327,7 +330,7 @@ function showMap(){closeSheet();B=null;
 
 /* ===== learn sheet ===== */
 function learnSheet(k){const [g,i]=k.split('-').map(Number);const ws=stageWords(g,i);
-  openSheet(`<h3 style="color:var(--pen)">${GN[g]}・${SNAMES[g][i]}的單字</h3><p class="taunt">點英文可以聽發音。看完就去打怪吧！</p>
+  openSheet(`<h3 style="color:var(--pen)">${GN[g]}・${SNAMES[g][i]}的單字</h3><p class="taunt">點英文可以聽發音（關掉音效時也能點來聽）。看完就去打怪吧！</p>
   <div class="learn">${ws.map(w=>`<div><button class="w" data-say="${esc(w.en)}">${esc(w.en)}</button> <span class="pos">${esc(w.pos)}</span> <b>${esc(w.zh)}</b><p class="en" style="margin:4px 0 0">${sentence(w,true)}</p><p class="note" style="margin:0">${esc(w.sz)}</p></div>`).join('')}</div>
   <div class="go"><button class="flat" data-close>關閉</button>${unlocked(g,i)?`<button class="pri" data-go="${k}">準備好了，出發！</button>`:''}</div>`,'var(--pen)')}
 
@@ -434,7 +437,7 @@ function closeSheet(){$('#layer').innerHTML=''}
 
 /* events */
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
-  if(d.say!==undefined){speak(d.say);return}
+  if(d.say!==undefined){speak(d.say,true);return}
   if(d.grade){grade=+d.grade;store.set('vg-grade',grade);showMap();scrollTo(0,0);return}
   if(d.go){startBattle(d.go);scrollTo(0,0);return}
   if(d.learn){learnSheet(d.learn);return}
@@ -455,7 +458,7 @@ document.addEventListener('keydown',e=>{
     if(/^[a-z]$/i.test(e.key)){const i=B.sp.tiles.findIndex(t=>!t.used&&t.ch===e.key.toLowerCase());if(i>=0)tapTile(i)}return}
   if(/^[1-4]$/.test(e.key)){const b=$(`.opts [data-opt="${+e.key-1}"]`);if(b)b.click()}
 });
-$('#mute').addEventListener('click',()=>{mute=!mute;store.set('vg-mute',mute);paintMute();if(mute)try{speechSynthesis.cancel()}catch(e){}});
+$('#mute').addEventListener('click',()=>{mute=!mute;store.set('vg-mute',mute);paintMute();if(mute)try{AU.pause();speechSynthesis.cancel()}catch(e){}});
 function paintMute(){$('#mute').textContent=mute?'音效：關':'音效：開';$('#mute').setAttribute('aria-pressed',String(mute))}
 try{speechSynthesis.addEventListener('voiceschanged',()=>{voice=null})}catch(e){}
 paintMute();showMap();
