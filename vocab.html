@@ -83,7 +83,23 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 mark{background:linear-gradient(transparent 45%,var(--hi) 45% 92%,transparent 92%);color:inherit}
 .note{font-size:13px;color:var(--dim)}
 .newbest{background:var(--hi);color:#1b2233;border-radius:8px;padding:2px 10px;font-weight:900}
-@media(max-width:820px){.game{grid-template-columns:minmax(0,1fr)}.panel{order:-1}.help{display:none}.pad{display:grid}.board{width:min(100%,calc(100svh - 330px),560px);min-width:min(100%,280px)}.card{padding:8px 12px}.target .zh{font-size:26px}}
+.lb{list-style:none;padding:0;margin:4px 0;width:100%;max-width:480px;text-align:left}
+.lb li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;grid-template-areas:"rk nk sc" "rk tg sc";column-gap:10px;align-items:center;padding:6px 8px;border-bottom:1px dashed var(--line)}
+.lb li:has(button){grid-template-columns:2em minmax(0,1fr) auto auto;grid-template-areas:"rk nk sc del" "rk tg sc del"}
+.lb li.me{background:color-mix(in srgb,var(--hi) 40%,transparent);border-radius:8px}
+.lb li.empty{display:block;color:var(--dim);text-align:center}
+.lb .rk{grid-area:rk;font:700 18px Andika,sans-serif;color:var(--dim);text-align:center}
+.lb .rk.r1{color:#d4a000;font-size:22px}.lb .rk.r2{color:#8a96a8;font-size:20px}.lb .rk.r3{color:#b8733a;font-size:20px}
+.lb .nk{grid-area:nk;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .tg{grid-area:tg;font-size:12px;color:var(--dim)}
+.lb b{grid-area:sc;font:700 20px Andika,sans-serif;color:var(--pen);font-variant-numeric:tabular-nums}
+.lb button{grid-area:del}
+.mini .lb li{padding:4px 2px}.mini .lb b{font-size:17px}
+.mini h3{margin:0 0 2px;font:700 18px "LXGW WenKai TC",serif;color:var(--pen)}
+.nickrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.nickrow input{font:inherit;font-size:16px;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);color:var(--ink);width:min(220px,60vw)}
+.lbline{display:flex;flex-direction:column;align-items:center;gap:8px}
+@media(max-width:820px){.mini{display:none}.game{grid-template-columns:minmax(0,1fr)}.panel{order:-1}.help{display:none}.pad{display:grid}.board{width:min(100%,calc(100svh - 330px),560px);min-width:min(100%,280px)}.card{padding:8px 12px}.target .zh{font-size:26px}}
 @media(hover:none){.pad{display:grid}}
 @media(max-width:820px){.ov.scroll,.ov.menu{position:fixed;inset:0;z-index:30;background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:26px 26px;border-radius:0}.ov.scroll>*{flex:none}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -123,6 +139,7 @@ mark{background:linear-gradient(transparent 45%,var(--hi) 45% 92%,transparent 92
       <p><b>連擊</b>：一個字都沒吃錯就算完美，連續完美分數加倍。</p>
       <p><b>操作</b>：方向鍵或 WASD，空白鍵暫停。手機在棋盤上滑動或用方向鍵。</p>
     </div>
+    <div class="card mini"><h3>排行榜</h3><div class="note" id="minititle"></div><ol class="lb" id="minilist"></ol><button class="flat" data-board>完整排行榜</button></div>
   </aside>
 </div>
 </div>
@@ -430,9 +447,9 @@ function menu(){G.state='menu';demo();renderPanel();
   <div class="lab">難度</div><div class="seg">${Object.entries(DIFF).map(([k,d])=>`<button data-diff="${k}" aria-pressed="${k===diff}">${d.name}</button>`).join('')}</div>
   <div class="lab">蛇的速度</div><div class="seg">${Object.entries(SPEED).map(([k,d])=>`<button data-speed="${k}" aria-pressed="${k===speed}">${d.name}</button>`).join('')}</div>
   <p class="note">${DIFF[diff].desc}${stepMode()?'・按一次方向走一格，不按蛇就不動，可以慢慢想':`・速度「${SPEED[speed].name}」每拼完一個字會稍微變快`}・這個組合最佳紀錄 ${best[bkey()]||0} 分</p>
-  <button class="pri big" data-start>開始（Enter）</button>`,false,true)}
+  <button class="pri big" data-start>開始（Enter）</button><button class="flat" data-board>排行榜</button>`,false,true);LB.open=false;refreshLB()}
 function sentence(w){return w.s.split('~').map(esc).join(`<mark>${esc(w.en)}</mark>`)}
-function gameOver(){G.state='over';sfx(S.over);const k=bkey();if(G.score>(best[k]||0)){best[k]=G.score;store.set('vs-best',best);G.newBest=true}
+function gameOver(){G.state='over';LB.open=false;sfx(S.over);const k=bkey();if(G.score>(best[k]||0)){best[k]=G.score;store.set('vs-best',best);G.newBest=true}
   const cur=G.word;const badIds=Object.keys(G.log);if(cur&&G.idx<cur.en.length&&!badIds.includes(cur.id))badIds.push(cur.id);
   const exp=badIds.map(id=>{const w=ALL.find(x=>x.id===id),lg=G.log[id];const en=w.en.toLowerCase();
     let why='';if(lg){const seen=new Set();why=lg.bad.filter(b=>{const key=b.at+b.got;if(seen.has(key))return false;seen.add(key);return true}).map(b=>`第 ${b.at+1} 個字母吃了「${esc(b.got)}」，應該是「${esc(b.need)}」（${esc(en.slice(0,b.at))}<b>${esc(b.need)}</b>…）`).join('<br>')}
@@ -442,7 +459,8 @@ function gameOver(){G.state='over';sfx(S.over);const k=bkey();if(G.score>(best[k
   const clean=G.done.filter(d=>d.clean).map(d=>ALL.find(x=>x.id===d.id));
   showOv(`<h2>${G.newBest?'新紀錄！':'遊戲結束'}</h2><p style="font-size:20px">分數 <b>${G.score}</b>${G.newBest?' <span class="newbest">最佳</span>':`・最佳 ${best[k]}`}<br>拼出 ${G.words} 個字，其中 ${clean.length} 個完美</p>
   <div class="seg"><button class="pri big" data-start>再玩一次（Enter）</button><button class="flat" data-menu>換範圍／難度</button></div>
-  <div class="res">${exp?`<h3>錯題解析</h3>${exp}`:''}${clean.length?`<div class="ok"><h3>完美拼出</h3><div class="chips">${clean.map(w=>`<span class="chip"><b class="en">${esc(w.en)}</b> ${esc(w.zh)}</span>`).join('')}</div></div>`:''}</div>`,true);renderPanel()}
+  ${lbAfterGame()}
+  <div class="res">${exp?`<h3>錯題解析</h3>${exp}`:''}${clean.length?`<div class="ok"><h3>完美拼出</h3><div class="chips">${clean.map(w=>`<span class="chip"><b class="en">${esc(w.en)}</b> ${esc(w.zh)}</span>`).join('')}</div></div>`:''}</div>`,true);renderPanel();renderLbLine()}
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.say!==undefined){speak(d.say,true);return}
@@ -450,14 +468,75 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.grade){grade=d.grade;store.set('vs-grade',grade);menu();return}
   if(d.diff){diff=d.diff;store.set('vs-diff',diff);menu();return}
   if(d.speed){speed=d.speed;store.set('vs-speed',speed);menu();return}
-  if(d.start!==undefined){newGame();return}
+  if(d.start!==undefined){LB.open=false;newGame();return}
+  if(d.board!==undefined){if(G.state==='play')togglePause();G.state=G.state==='pause'?'pause':'menu';showBoard();return}
+  if(d.lbg){LB.g=d.lbg;showBoard();return}
+  if(d.lbm){LB.m=d.lbm;showBoard();return}
+  if(d.savenick!==undefined){saveNick($('#nick1').value).then(()=>{b.textContent='已儲存';refreshLB()});return}
+  if(d.submit!==undefined){const v=$('#nick2').value.trim();if(!v){$('#nick2').focus();return}saveNick(v).then(()=>{if(LB.pending)submitBest(LB.pending.k,LB.pending.entry)});return}
+  if(d.del){delRow(b);return}
   if(d.menu!==undefined){menu();return}
   if(d.resume!==undefined){togglePause();return}
   if(d.quit!==undefined){gameOver();return}});
 $('#hear').addEventListener('click',()=>{if(G.word&&G.word.en)speak(G.word.en,true)});
 $('#mute').addEventListener('click',()=>{mute=!mute;store.set('vs-mute',mute);$('#mute').textContent=mute?'音效：關':'音效：開';$('#mute').setAttribute('aria-pressed',String(mute));if(mute)try{AU.pause()}catch(e){}});
 $('#mute').textContent=mute?'音效：關':'音效：開';
-if(location.hash==='#test')window.__G=G;
+/* ---------- 排行榜（存在這個頁面的共用資料庫）---------- */
+const LB={db:null,uid:null,owner:false,docs:[],ready:false,state:'loading',canWrite:true,writing:false,open:false,g:null,m:null,msg:''};
+let nick=store.get('vs-nick','');
+const modeKey=()=>stepMode()?'step':'live';
+const MODEN={live:'即時',step:'按一下走一格'};
+const num=v=>{const n=Math.round(Number(v));return isFinite(n)?n:0};
+function boardRows(g,m){const k=g+'-'+m;return LB.docs.map(d=>{const v=d.b&&d.b[k];return v&&typeof v==='object'?{id:d.id,nick:String(d.nick||'無名氏').slice(0,12),s:num(v.s),w:num(v.w),d:v.d,sp:v.sp,t:num(v.t)}:null}).filter(r=>r&&r.s>0).sort((a,b)=>b.s-a.s||a.t-b.t)}
+const myDoc=()=>LB.docs.find(d=>d.id===LB.uid);
+function myBest(k){const me=myDoc();return me&&me.b&&me.b[k]?num(me.b[k].s):0}
+function rankOf(k,score){const [g,m]=k.split('-');return boardRows(g,m).filter(r=>r.id!==LB.uid&&r.s>score).length+1}
+function lbProblem(){if(!LB.db)return LB.state==='off'?'排行榜要在 Claude 網站上開啟、並登入後才能使用。':'排行榜連線中…';
+  if(LB.state==='slow')return '排行榜暫時連不上，顯示的可能不是最新的。';if(LB.state==='fail')return '排行榜連線中斷了，重新整理頁面再試試。';return ''}
+async function initLB(){try{if(!window.claude||typeof window.claude.use!=='function'){LB.state='off';refreshLB();return}
+  const db=await window.claude.use('db');if(!db){LB.state='off';refreshLB();return}
+  const user=await window.claude.use('user');
+  if(user){try{LB.uid=await user.id()}catch(e){}try{LB.owner=(await user.isOwner())??false}catch(e){}try{if((await user.can('data.write'))===false)LB.canWrite=false}catch(e){}}
+  if(!LB.uid)LB.canWrite=false;
+  LB.db=db;const timer=setTimeout(()=>{if(!LB.ready||LB.state==='loading'){LB.state='slow';refreshLB()}},10000);
+  db.collection('scores').onSnapshot(snap=>{if(!snap.metadata.fromCache){clearTimeout(timer);LB.state='ok'}LB.docs=snap.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()}));LB.ready=true;refreshLB()},
+    ()=>{clearTimeout(timer);LB.state='fail';refreshLB()})}catch(e){LB.state='fail';refreshLB()}}
+async function writeMine(body){if(!LB.db||!LB.uid)return false;if(LB.writing)return false;LB.writing=true;
+  try{await LB.db.collection('scores').doc(LB.uid).set(body);return true}
+  catch(e){if(e&&e.code==='invalid_argument'){LB.canWrite=false;LB.msg='你目前只有「檢視」權限，成績沒辦法上榜。請老師把分享設定改成可以參與（Contributor）。'}
+    else if(e&&e.code==='quota_exceeded')LB.msg='排行榜已經滿了，請老師清掉一些舊紀錄。';else LB.msg='上傳失敗，等一下再試一次。';return false}
+  finally{LB.writing=false}}
+function bodyWith(k,entry){const me=myDoc();const b={};if(me&&me.b&&typeof me.b==='object')for(const [kk,v] of Object.entries(me.b))b[kk]={...v};if(k)b[k]=entry;return {nick,b}}
+async function submitBest(k,entry){LB.msg='';const ok=await writeMine(bodyWith(k,entry));if(ok){LB.pending=null;LB.msg=`已上榜！你在「${GN[k.split('-')[0]]}・${MODEN[k.split('-')[1]]}」排第 ${rankOf(k,entry.s)} 名。`}renderLbLine()}
+/* 遊戲結束時呼叫 */
+function lbAfterGame(){LB.pending=null;LB.msg='';const k=grade+'-'+modeKey();
+  if(G.score>0&&LB.db&&LB.canWrite&&G.score>myBest(k)){const entry={s:G.score,w:G.words,d:diff,sp:speed,t:Date.now()};
+    if(nick)submitBest(k,entry);else LB.pending={k,entry}}
+  else if(LB.db&&myBest(k))LB.msg=`你在「${GN[grade]}・${MODEN[modeKey()]}」的最佳是 ${myBest(k)} 分，排第 ${rankOf(k,myBest(k))} 名。`;
+  return '<div class="lbline" id="lbline"></div>'}
+function renderLbLine(){const el=$('#lbline');if(!el)return;const p=lbProblem();
+  if(!LB.db){el.innerHTML=`<p class="note">${esc(p)}</p>`;return}
+  if(LB.pending){el.innerHTML=`<p>破了自己的紀錄！取個暱稱就能上榜：</p><div class="nickrow"><input id="nick2" maxlength="12" placeholder="例如：七年三班小明" value="${esc(nick)}" aria-label="上榜用的暱稱"><button class="pri" data-submit>上榜</button></div><p class="note">排行榜會顯示暱稱和分數，打開這個連結的人都看得到。</p>`;return}
+  el.innerHTML=`<p>${esc(LB.msg||(LB.canWrite?'':'你目前只有檢視權限，成績不會上榜。'))}</p><button class="flat" data-board>看排行榜</button>`}
+function lbRowsHTML(g,m,max){const rows=boardRows(g,m).slice(0,max);if(!rows.length)return `<li class="empty">${LB.ready?'還沒有人上榜，快來搶第一！':esc(lbProblem()||'讀取中…')}</li>`;
+  return rows.map((r,i)=>`<li class="${r.id===LB.uid?'me':''}"><span class="rk r${i+1}">${i+1}</span><span class="nk">${esc(r.nick)}${r.id===LB.uid?'（你）':''}</span><span class="tg">${esc((DIFF[r.d]||{}).name||'')}・${esc((SPEED[r.sp]||{}).name||'')}・${r.w} 字</span><b>${r.s}</b>${LB.owner&&max>5?`<button class="listen" data-del="${esc(r.id)}">刪除</button>`:''}</li>`).join('')}
+function showBoard(){LB.open=true;if(!LB.g)LB.g=grade;if(!LB.m)LB.m=modeKey();
+  showOv(`<h2>排行榜</h2>
+  <div class="seg">${['7','8','9','all'].map(g=>`<button data-lbg="${g}" aria-pressed="${g===LB.g}">${GN[g]}</button>`).join('')}</div>
+  <div class="seg">${['live','step'].map(m=>`<button data-lbm="${m}" aria-pressed="${m===LB.m}">${MODEN[m]}</button>`).join('')}</div>
+  <ol class="lb" id="lblist"></ol><p class="note" id="lbnote"></p>
+  <div class="nickrow"><input id="nick1" maxlength="12" placeholder="上榜用的暱稱" value="${esc(nick)}" aria-label="我的暱稱"><button class="flat" data-savenick>儲存暱稱</button></div>
+  <p class="note">每人每個榜只留最高分。排行榜會顯示暱稱和分數，打開這個連結的人都看得到。${LB.owner?'你是擁有者，可以刪除不當的紀錄。':''}</p>
+  <button class="pri" data-menu>回到開始畫面</button>`,true,true);refreshLB()}
+function refreshLB(){if(LB.open&&$('#lblist')){$('#lblist').innerHTML=lbRowsHTML(LB.g,LB.m,30);$('#lbnote').textContent=lbProblem()}
+  const mk=modeKey();$('#minititle').textContent=`${GN[grade]}・${MODEN[mk]}`;$('#minilist').innerHTML=lbRowsHTML(grade,mk,5);renderLbLine()}
+async function delRow(btn){if(!LB.owner||!LB.db)return;if(!btn.dataset.sure){btn.dataset.sure='1';btn.textContent='確定？';return}
+  const id=btn.dataset.del,k=LB.g+'-'+LB.m,d=LB.docs.find(x=>x.id===id);if(!d)return;const b={};for(const [kk,v] of Object.entries(d.b||{}))if(kk!==k)b[kk]={...v};
+  try{await LB.db.collection('scores').doc(id).set({nick:String(d.nick||''),b})}catch(e){btn.textContent='刪除失敗'}}
+async function saveNick(v){nick=String(v||'').trim().slice(0,12);store.set('vs-nick',nick);if(nick&&myDoc()&&myDoc().nick!==nick)await writeMine(bodyWith(null))}
+
+if(location.hash==='#test'){window.__G=G;window.__LB=LB}
+initLB();
 resize();menu();requestAnimationFrame(loop);
 }
 </script>
