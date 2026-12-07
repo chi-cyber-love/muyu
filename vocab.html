@@ -245,7 +245,8 @@ for(const g of [7,8,9])DATA[g].trim().split('\n').forEach((l,i)=>{const [en,pos,
 const DIFF={easy:{name:'簡單',wrap:true,decoys:2,ghost:'all',peek:0,desc:'可以穿牆、單字淡淡顯示'},
   normal:{name:'普通',wrap:false,decoys:3,ghost:'peek',peek:1800,desc:'新單字只閃 1.8 秒，要記住'},
   hard:{name:'困難',wrap:false,decoys:4,ghost:'none',peek:0,desc:'不給看、更多陷阱'}};
-const SPEED={vslow:{name:'很慢',start:420,min:330},slow:{name:'慢',start:330,min:250},mid:{name:'普通',start:250,min:180},fast:{name:'快',start:190,min:130}};
+const SPEED={vslow:{name:'很慢',start:420,min:330},slow:{name:'慢',start:330,min:250},mid:{name:'普通',start:250,min:180},fast:{name:'快',start:190,min:130},step:{name:'按一下走一格',start:0,min:0,step:true}};
+const stepMode=()=>!!SPEED[speed].step;
 const N=15;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -283,7 +284,7 @@ function demo(){G.snake=[{x:8,y:7},{x:7,y:7},{x:6,y:7},{x:5,y:7},{x:5,y:8},{x:5,
 
 function newGame(){const d=DIFF[diff];
   Object.assign(G,{state:'play',hearts:3,score:0,streak:0,words:0,done:[],log:{},recent:[],interval:SPEED[speed].start,acc:0,
-    snake:[],dir:{x:1,y:0},queue:[],grow:0,tokens:[],power:null,parts:[],pops:[],shake:0,slowUntil:0,shield:false,hintOn:false,freezeUntil:performance.now()+1500,newBest:false});
+    snake:[],dir:{x:1,y:0},queue:[],grow:0,tokens:[],power:null,parts:[],pops:[],shake:0,slowUntil:0,shield:false,hintOn:false,freezeUntil:performance.now()+(stepMode()?200:1500),newBest:false});
   resetSnake(4);nextWord();hideOv();renderPanel()}
 function resetSnake(len){const y=Math.floor(N/2),hx=Math.min(len+2,N-4);G.snake=[];for(let i=0;i<len;i++)G.snake.push({x:hx-i,y});G.dir={x:1,y:0};G.queue=[];G.grow=0}
 function poolWords(){return grade==='all'?ALL:ALL.filter(w=>w.g===grade)}
@@ -305,7 +306,9 @@ function spawnLetters(){const need=G.word.en.toLowerCase()[G.idx];G.tokens=[];co
   for(let i=0;i<DIFF[diff].decoys;i++){const ch=decoyLetter(need,used);used.push(ch);const p=freeCell();if(p)G.tokens.push({...p,ch,ok:false})}}
 
 /* ---------- input ---------- */
-function turn(x,y){if(G.state!=='play')return;const last=G.queue.length?G.queue[G.queue.length-1]:G.dir;if(last.x===-x&&last.y===-y||last.x===x&&last.y===y)return;if(G.queue.length<3)G.queue.push({x,y})}
+function turn(x,y){if(G.state!=='play')return;
+  if(stepMode()){if(performance.now()<G.freezeUntil)return;if(G.snake.length>1&&G.dir.x===-x&&G.dir.y===-y)return;G.queue=[];G.dir={x,y};step(performance.now());return}
+  const last=G.queue.length?G.queue[G.queue.length-1]:G.dir;if(last.x===-x&&last.y===-y||last.x===x&&last.y===y)return;if(G.queue.length<3)G.queue.push({x,y})}
 const KEYS={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0]};
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;
   if(KEYS[e.key]&&G.state==='play'){e.preventDefault();turn(...KEYS[e.key]);return}
@@ -342,7 +345,7 @@ function wordDone(){const w=G.word,len=w.en.length;if(G.clean)G.streak++;const b
   sfx(S.word);speak(w.en);const h=G.snake[0];burst(h.x,h.y,'#ffe14d',24);
   toast(`<span class="en">${esc(w.en)}</span> ${esc(w.zh)}　+${bonus}${G.clean?(G.streak>1?`　完美 ×${G.streak}`:'　完美！'):''}`);
   G.interval=Math.max(SPEED[speed].min,G.interval-3);
-  if(!G.power&&Math.random()<.45){const p=freeCell();if(p)G.power={...p,kind:pick(['slow','hint','shield']),ttl:60}}
+  if(!G.power&&Math.random()<.45){const p=freeCell();if(p)G.power={...p,kind:pick(stepMode()?['hint','shield']:['slow','hint','shield']),ttl:60}}
   nextWord()}
 function usePower(){const k=G.power.kind,p=G.power;G.power=null;sfx(S.power);burst(p.x,p.y,'#ffe14d',18);
   if(k==='slow'){G.slowUntil=performance.now()+8000;pop(p.x,p.y,'時間變慢！',C.pen)}
@@ -350,7 +353,7 @@ function usePower(){const k=G.power.kind,p=G.power;G.power=null;sfx(S.power);bur
   if(k==='shield'){G.shield=true;pop(p.x,p.y,'獲得護盾！',C.pen)}renderPanel()}
 function crash(msg){sfx(S.crash);G.shake=16;const h=G.snake[0];burst(h.x,h.y,C.red,20);loseHeart(msg)}
 function loseHeart(msg){G.hearts--;G.streak=0;renderPanel();if(G.hearts<=0)return gameOver();
-  const len=G.snake.length;resetSnake(Math.min(Math.max(len,4),8));G.freezeUntil=performance.now()+1100;toast(`${msg||'蛇太短了！'}　剩 ${G.hearts} 顆愛心`);
+  const len=G.snake.length;resetSnake(Math.min(Math.max(len,4),8));G.freezeUntil=performance.now()+(stepMode()?400:1100);toast(`${msg||'蛇太短了！'}　剩 ${G.hearts} 顆愛心`);
   G.tokens=G.tokens.filter(t=>!G.snake.some(s=>s.x===t.x&&s.y===t.y));if(!G.tokens.some(t=>t.ok))spawnLetters()}
 
 /* ---------- effects ---------- */
@@ -400,7 +403,7 @@ function tickFx(dt){const k=dt/16;for(const p of G.parts){p.x+=p.vx*.06*k;p.y+=p
 let last=performance.now(),colT=0;
 function loop(now){const dt=Math.min(100,now-last);last=now;
   if((colT+=dt)>1000){colT=0;readColors()}
-  if(G.state==='play'&&now>=G.freezeUntil){const iv=G.interval*(now<G.slowUntil?1.7:1);G.acc+=dt;while(G.acc>=iv&&G.state==='play'&&now>=G.freezeUntil){G.acc-=iv;step(now)}}
+  if(G.state==='play'&&now>=G.freezeUntil&&!stepMode()){const iv=G.interval*(now<G.slowUntil?1.7:1);G.acc+=dt;while(G.acc>=iv&&G.state==='play'&&now>=G.freezeUntil){G.acc-=iv;step(now)}}
   else G.acc=0;
   if(G.state==='play'&&G.slowUntil&&Math.floor(now/250)!==G._pw){G._pw=Math.floor(now/250);renderPower(now)}
   tickFx(dt);draw(now);requestAnimationFrame(loop)}
@@ -426,7 +429,7 @@ function menu(){G.state='menu';demo();renderPanel();
   <div class="lab">範圍</div><div class="seg">${['7','8','9','all'].map(g=>`<button data-grade="${g}" aria-pressed="${g===grade}">${GN[g]}</button>`).join('')}</div>
   <div class="lab">難度</div><div class="seg">${Object.entries(DIFF).map(([k,d])=>`<button data-diff="${k}" aria-pressed="${k===diff}">${d.name}</button>`).join('')}</div>
   <div class="lab">蛇的速度</div><div class="seg">${Object.entries(SPEED).map(([k,d])=>`<button data-speed="${k}" aria-pressed="${k===speed}">${d.name}</button>`).join('')}</div>
-  <p class="note">${DIFF[diff].desc}・速度「${SPEED[speed].name}」每拼完一個字會稍微變快・這個組合最佳紀錄 ${best[bkey()]||0} 分</p>
+  <p class="note">${DIFF[diff].desc}${stepMode()?'・按一次方向走一格，不按蛇就不動，可以慢慢想':`・速度「${SPEED[speed].name}」每拼完一個字會稍微變快`}・這個組合最佳紀錄 ${best[bkey()]||0} 分</p>
   <button class="pri big" data-start>開始（Enter）</button>`,false,true)}
 function sentence(w){return w.s.split('~').map(esc).join(`<mark>${esc(w.en)}</mark>`)}
 function gameOver(){G.state='over';sfx(S.over);const k=bkey();if(G.score>(best[k]||0)){best[k]=G.score;store.set('vs-best',best);G.newBest=true}
