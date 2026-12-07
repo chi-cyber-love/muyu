@@ -113,8 +113,8 @@ let score = 0, levelStartScore = 0;
 let freeze = 0;                  // 打擊停頓（hit-stop）
 // 難度設定：普通（預設）與困難
 const DIFFS = {
-  normal: { name: '普通', hp: 3, heal: 100, enemy: 1.35, fire: 0.75, proj: 1.15, bossHp: 1.4, bossSpd: 0.25, star: 360, inv: 90, hearts: true, shots: 2, mult: 1 },
-  hard:   { name: '困難', hp: 2, heal: 0, enemy: 1.6, fire: 0.55, proj: 1.3, bossHp: 1.8, bossSpd: 0.5, star: 300, inv: 80, hearts: false, shots: 1, mult: 2 },
+  normal: { name: '普通', hp: 3, heal: 100, enemy: 1.35, fire: 0.75, proj: 1.15, bossHp: 1.4, bossSpd: 0.25, star: 360, inv: 90, hearts: true, shots: 2, mult: 1, time: 240 },
+  hard:   { name: '困難', hp: 2, heal: 0, enemy: 1.6, fire: 0.55, proj: 1.3, bossHp: 1.8, bossSpd: 0.5, star: 300, inv: 80, hearts: false, shots: 1, mult: 2, time: 180 },
 };
 let D = DIFFS[save.diff] || DIFFS.normal;
 const STOMP_PTS = [100, 200, 400, 800, 1000, 2000, 4000, 8000];
@@ -139,7 +139,7 @@ function loadLevel(i) {
     time: 0, frame: 0, camX: 0, camY: 0, shake: 0, flash: 0, coinPulse: 0,
     boss: null, bossActive: false, bossDone: !lv.arena, banner: null,
     respawn: { x: 2 * T, y: 13 * T - 30 }, levelCoins: 0, clearing: 0,
-    ready: 75, go: 0, music: null,
+    ready: 75, go: 0, music: null, timeLimit: D.time * 60, hurried: false, timeUp: false,
   };
   for (const s of lv.ents) {
     const e = makeEnt(s);
@@ -153,6 +153,7 @@ function loadLevel(i) {
   levelStartCoins = totalCoins; levelStartScore = score;
   freeze = 0;
   Sound.play('ready');
+  Sound.setTempo(1);
   syncMusic();
 }
 
@@ -322,6 +323,7 @@ function update() {
   if (p.dead) {
     p.deadT++;
     if (p.deadT > 25) { p.vy += 0.5; p.y += p.vy; }
+    if (W.banner) W.banner.t++;
     if (p.deadT > 120) gameOver();
     return;
   }
@@ -336,7 +338,23 @@ function update() {
     updateCamera(true);
     return;
   }
-  if (!W.clearing) W.time++;
+  if (!W.clearing && !p.dead) {
+    W.time++;
+    // 限時通關
+    const left = W.timeLimit - W.time;
+    if (left <= 1800 && !W.hurried) {
+      W.hurried = true; Sound.setTempo(1.25); Sound.play('hurry');
+      banner('快沒時間了！', '剩下 30 秒', 120);
+    } else if (left > 1800 && W.hurried) { W.hurried = false; Sound.setTempo(1); }
+    if (left > 0 && left <= 600 && left % 60 === 0) Sound.play('tick2');
+    if (left <= 0) {
+      W.timeUp = true; Sound.setTempo(1);
+      banner('時間到！', '勇者來不及了……', 200);
+      floatText(p.x - 20, p.y - 20, '時間到！', '#ff5a5a', true);
+      player.hp = 0; killPlayer(false);
+      return;
+    }
+  }
 
   for (const e of W.ents) if (e.plat) updatePlatform(e);
   if (p.riding) {
@@ -714,6 +732,8 @@ function updateEnt(e) {
       if (!e.raised && overlap(p, e)) {
         e.raised = true;
         W.respawn = { x: e.x - 4, y: e.y + e.h - p.h };
+        W.timeLimit += 20 * 60;
+        floatText(e.x - 20, e.y - 32, '+20 秒', '#9fe8ff', true);
         Sound.play('checkpoint');
         floatText(e.x - 20, e.y - 10, '存檔點！', '#7dffb0', true);
         burst(e.x + 7, e.y, '#7dffb0', 14, 3);
@@ -1691,8 +1711,9 @@ function drawHUD() {
   hudText('× ' + totalCoins, 56, 66, 22);
   // 關卡與時間
   ctx.fillStyle = '#2a1a3aaa'; roundRect(VW / 2 - 125, 10, 250, 34, 10); ctx.fill();
-  const sec = Math.floor(W.time / 60);
-  hudText(`${levelIdx + 1}-${W.def.name}・${D.name}　⏱ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`, VW / 2, 28, 17, '#fff', 'center');
+  const left = Math.max(0, W.timeLimit - W.time), sec = Math.ceil(left / 60);
+  const hurry = left <= 1800, blink = hurry && (W.frame >> 3) % 2 === 0;
+  hudText(`${levelIdx + 1}-${W.def.name}・${D.name}　⏱ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`, VW / 2, 28, hurry ? 18 : 17, hurry ? (blink ? '#ff4a4a' : '#ffd0d0') : '#fff', 'center');
   // 分數
   hudText('SCORE', VW - 22, 64, 13, '#ffb3e6', 'right');
   hudText(String(score).padStart(7, '0'), VW - 22, 84, 22, '#ffe066', 'right');
@@ -1890,14 +1911,18 @@ function toTitle() {
 }
 function gameOver() {
   state = 'gameover';
-  $('overText').textContent = `在第 ${levelIdx + 1} 關「${W.def.name}」倒下了……再試一次吧！`;
+  $('overText').textContent = W.timeUp
+    ? `第 ${levelIdx + 1} 關「${W.def.name}」時間到了！要再快一點才行……`
+    : `在第 ${levelIdx + 1} 關「${W.def.name}」倒下了……再試一次吧！`;
   show('scrOver');
 }
 const fmt = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 function levelClear() {
   totalTime += W.time;
   const sec = Math.floor(W.time / 60);
-  const timeBonus = Math.max(0, 240 - sec) * 20, hpBonus = player.hp * 500;
+  const leftSec = Math.max(0, Math.ceil((W.timeLimit - W.time) / 60));
+  Sound.setTempo(1);
+  const timeBonus = leftSec * 50 * D.mult, hpBonus = player.hp * 500;
   score += timeBonus + hpBonus;
   save.hi = Math.max(save.hi || 0, score);
   if (levelIdx + 1 >= LEVELS.length) {
@@ -1923,7 +1948,7 @@ function levelClear() {
   $('clearTitle').textContent = `「${W.def.name}」過關！`;
   $('clearStats').innerHTML =
     `<div><b>${fmt(sec)}</b><small>通關時間</small></div>` +
-    `<div><b>+${timeBonus}</b><small>時間獎勵</small></div>` +
+    `<div><b>+${timeBonus}</b><small>剩餘 ${leftSec} 秒・時間獎勵</small></div>` +
     `<div><b>${'❤'.repeat(player.hp)}</b><small>剩餘生命 +${hpBonus}</small></div>` +
     `<div><b>${W.levelCoins}</b><small>本關金幣</small></div>` +
     `<div class="wide"><b id="tally">0</b><small>目前總分</small></div>`;

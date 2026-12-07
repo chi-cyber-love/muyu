@@ -2,7 +2,7 @@
 'use strict';
 const Sound = (() => {
   let ctx = null, master, musicG, sfxG, noiseBuf;
-  let muted = false;
+  let muted = false, tempo = 1;
   try { muted = localStorage.getItem('adv5_muted') === '1'; } catch (e) {}
   let track = null, trackName = null, step = 0, nextT = 0, timer = null, pending = null, ducked = false;
 
@@ -67,6 +67,8 @@ const Sound = (() => {
     ready: t => tone(660, t, 0.12, 'square', 0.12),
     go: t => { tone(990, t, 0.35, 'square', 0.14); tone(1320, t, 0.35, 'square', 0.08); },
     tick: t => tone(1800, t, 0.03, 'square', 0.06),
+    tick2: t => { tone(1320, t, 0.06, 'square', 0.16); tone(1320, t + 0.09, 0.05, 'square', 0.1); },
+    hurry: t => { [0, 0.12, 0.24, 0.48, 0.6, 0.72].forEach((d, i) => tone(i < 3 ? 988 : 1175, t + d, 0.1, 'square', 0.18)); },
     coin: t => { tone(988, t, 0.07, 'square', 0.14); tone(1319, t + 0.06, 0.22, 'square', 0.14); },
     stomp: (t, n = 0) => { const f = 500 * Math.pow(1.12, Math.min(n, 10)); tone(f, t, 0.14, 'square', 0.22, sfxG, f * 0.25); noise(t, 0.08, 0.2, sfxG, 'lowpass', 1500); },
     hurt: t => { tone(420, t, 0.32, 'sawtooth', 0.22, sfxG, 70); noise(t, 0.15, 0.15, sfxG, 'lowpass', 900); },
@@ -151,7 +153,7 @@ const Sound = (() => {
 
   function sched() {
     if (!track || !ctx) return;
-    const spb = 60 / track.bpm / 2;
+    const spb = 60 / (track.bpm * tempo) / 2;
     if (nextT < ctx.currentTime - 0.3) nextT = ctx.currentTime + 0.05;
     while (nextT < ctx.currentTime + 0.15) {
       playStep(step, nextT, spb);
@@ -177,5 +179,5 @@ const Sound = (() => {
     if (ctx) master.gain.setTargetAtTime(m ? 0 : 0.8, ctx.currentTime, 0.03);
   }
 
-  return { init, play, music, stopMusic, duck, setMuted, isMuted: () => muted, current: () => trackName };
+  return { init, play, music, stopMusic, duck, setMuted, isMuted: () => muted, setTempo: v => { tempo = v; }, current: () => trackName };
 })();
