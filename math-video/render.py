@@ -1,0 +1,1724 @@
+# -*- coding: utf-8 -*-
+"""國中數學考點大冒險 — 影片產生器（PIL 繪製畫面 + numpy 合成音樂 + ffmpeg 輸出）
+用法：python render.py stills   # 輸出每幕預覽圖
+      python render.py full     # 輸出完整影片
+      python render.py mux      # 只重做音訊並合併（畫面已算好時）
+"""
+import math, os, sys, random, subprocess, wave
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+from fontTools.ttLib import TTCollection
+
+OUT = os.path.dirname(os.path.abspath(__file__))
+WORK = os.environ.get('WORK', '/tmp/mathvid')
+os.makedirs(WORK, exist_ok=True)
+FPS = 24
+W, H = 1280, 720
+
+# ---------------------------------------------------------------- fonts
+CJK = '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc'
+DJV = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+CJK_CMAP = TTCollection(CJK)[0].getBestCmap()
+FORCE_DJV = set('⁰¹²³⁴⁵⁶⁷⁸⁹ⁿᵐ⁻⁺ₙ₀₁₂₃−±√≤≥≠⊥∠△°π✓✗★→←↗↘↓↑∪∩×÷')
+_fc = {}
+
+
+def F(kind, size):
+    k = (kind, size)
+    if k not in _fc:
+        _fc[k] = ImageFont.truetype(CJK if kind == 'c' else DJV, size)
+    return _fc[k]
+
+
+def runs(s):
+    out = []
+    for ch in s:
+        k = 'd' if (ch in FORCE_DJV or ord(ch) not in CJK_CMAP) else 'c'
+        if out and out[-1][0] == k:
+            out[-1][1] += ch
+        else:
+            out.append([k, ch])
+    return out
+
+
+def text_w(s, size):
+    return sum(F(k, size).getlength(r) for k, r in runs(s))
+
+
+def txt(d, x, y, s, size, fill, anchor='l', stroke=0, sfill=None):
+    if anchor == 'm':
+        x -= text_w(s, size) / 2
+    elif anchor == 'r':
+        x -= text_w(s, size)
+    base = y + size * 0.88
+    for k, r in runs(s):
+        f = F(k, size)
+        d.text((x, base), r, font=f, fill=fill, anchor='ls', stroke_width=stroke, stroke_fill=sfill)
+        x += f.getlength(r)
+
+
+def wrap(s, size, maxw):
+    lines, cur = [], ''
+    for ch in s:
+        if cur and text_w(cur + ch, size) > maxw and ch not in '，。！？、：；）」…':
+            lines.append(cur)
+            cur = ch
+        else:
+            cur += ch
+    lines.append(cur)
+    return lines
+
+# ---------------------------------------------------------------- helpers
+
+
+def clamp(v, a=0.0, b=1.0):
+    return max(a, min(b, v))
+
+
+def prog(T, t0, dur):
+    return clamp((T - t0) / dur) if dur > 0 else float(T >= t0)
+
+
+def ease(p):
+    p = clamp(p)
+    return 1 - (1 - p) ** 3
+
+
+def back(p):
+    p = clamp(p)
+    c = 1.9
+    return 1 + (c + 1) * (p - 1) ** 3 + c * (p - 1) ** 2
+
+
+def mix(c1, c2, p):
+    return tuple(int(a + (b - a) * p) for a, b in zip(c1, c2))
+
+
+CW = (245, 245, 235)
+CY = (255, 224, 102)
+CP = (255, 143, 171)
+CC = (127, 219, 255)
+CG = (155, 225, 93)
+CO = (255, 179, 71)
+CR = (255, 95, 95)
+GRAY = (150, 165, 150)
+BOARD = (40, 74, 56)
+CPS = 18
+
+
+def Wt(d, T, t0, x, y, s, size=32, c=CW, anchor='l', bg=False):
+    """chalk text, typed out"""
+    if T < t0:
+        return
+    n = int((T - t0) * CPS) + 1
+    full = text_w(s, size)
+    x0 = x - full / 2 if anchor == 'm' else (x - full if anchor == 'r' else x)
+    if bg:
+        d.rounded_rectangle([x0 - 8, y - 4, x0 + full + 8, y + size * 1.15], 8, fill=BOARD)
+    txt(d, x0, y, s[:n], size, c)
+
+
+def LN(d, T, t0, a, b, c, w=4, dur=0.5):
+    p = prog(T, t0, dur)
+    if p <= 0:
+        return
+    e = (a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p)
+    d.line([a, e], fill=c, width=w)
+
+
+def dashed(d, a, b, c, w=3, dash=10, p=1.0):
+    L = math.dist(a, b) * p
+    if L <= 0:
+        return
+    ux, uy = (b[0] - a[0]) / math.dist(a, b), (b[1] - a[1]) / math.dist(a, b)
+    s = 0
+    while s < L:
+        e = min(s + dash, L)
+        d.line([(a[0] + ux * s, a[1] + uy * s), (a[0] + ux * e, a[1] + uy * e)], fill=c, width=w)
+        s += dash * 2
+
+
+def dot(d, x, y, r, c):
+    d.ellipse([x - r, y - r, x + r, y + r], fill=c)
+
+
+def check(d, x, y, s, c=CG, w=6):
+    d.line([(x, y + s * 0.5), (x + s * 0.35, y + s * 0.85), (x + s, y)], fill=c, width=w, joint='curve')
+
+
+def cross(d, x, y, s, c=CR, w=6):
+    d.line([(x, y), (x + s, y + s)], fill=c, width=w)
+    d.line([(x + s, y), (x, y + s)], fill=c, width=w)
+
+
+def wedge(d, v, a1, a2, r, c, outline=False):
+    """angle wedge at vertex v between screen angles a1->a2 (deg, clockwise)"""
+    box = [v[0] - r, v[1] - r, v[0] + r, v[1] + r]
+    if outline:
+        d.arc(box, a1, a2, fill=c, width=4)
+    else:
+        d.pieslice(box, a1, a2, fill=c)
+
+
+def ang(a, b):
+    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) % 360
+
+
+def inner_wedge(d, v, u, w_, r, c, outline=False):
+    a1, a2 = ang(v, u), ang(v, w_)
+    if (a2 - a1) % 360 > 180:
+        a1, a2 = a2, a1
+    wedge(d, v, a1, a1 + (a2 - a1) % 360, r, c, outline)
+
+# ---------------------------------------------------------------- characters
+
+
+def owl(d, cx, cy, s, t, talk):
+    def P(x, y):
+        return (cx + x * s, cy + y * s)
+
+    def E(x0, y0, x1, y1, **k):
+        d.ellipse([P(x0, y0), P(x1, y1)], **k)
+    body, dark, belly = (139, 94, 60), (105, 68, 40), (236, 205, 160)
+    lw = max(1, int(4 * s))
+    d.polygon([P(-62, -55), P(-50, -100), P(-22, -70)], fill=dark)
+    d.polygon([P(62, -55), P(50, -100), P(22, -70)], fill=dark)
+    E(-72, -80, 72, 90, fill=body)
+    flap = math.sin(t * 10) * 6 if talk else 0
+    E(-94, -10 - flap, -50, 70 - flap, fill=dark)
+    E(50, -10 - flap, 94, 70 - flap, fill=dark)
+    E(-48, -5, 48, 82, fill=belly)
+    for (x, y) in [(-20, 22), (0, 36), (20, 22), (-10, 56), (10, 56)]:
+        d.arc([P(x - 8, y - 6), P(x + 8, y + 6)], 20, 160, fill=(200, 160, 110), width=max(1, int(2 * s)))
+    blink = (t % 3.3) < 0.13
+    for sx in (-1, 1):
+        ex = sx * 30
+        E(ex - 27, -57, ex + 27, -3, fill=(255, 255, 255))
+        if blink:
+            d.line([P(ex - 18, -30), P(ex + 18, -30)], fill=(40, 30, 20), width=lw)
+        else:
+            E(ex - 16, -42, ex + 8, -18, fill=(30, 25, 20))
+            E(ex - 11, -38, ex - 4, -31, fill=(255, 255, 255))
+        E(ex - 30, -60, ex + 30, 0, outline=(70, 55, 35), width=lw)
+    d.line([P(-4, -32), P(4, -32)], fill=(70, 55, 35), width=lw)
+    if talk and int(t * 9) % 2 == 0:
+        d.polygon([P(-11, -8), P(11, -8), P(0, 3)], fill=(245, 160, 40))
+        d.polygon([P(-8, 7), P(8, 7), P(0, 17)], fill=(215, 115, 30))
+    else:
+        d.polygon([P(-11, -8), P(11, -8), P(0, 14)], fill=(245, 160, 40))
+    E(-32, 82, -8, 96, fill=(245, 160, 40))
+    E(8, 82, 32, 96, fill=(245, 160, 40))
+    d.polygon([P(-36, -86), P(36, -86), P(32, -66), P(-32, -66)], fill=(30, 30, 40))
+    d.polygon([P(-74, -94), P(0, -120), P(74, -94), P(0, -70)], fill=(30, 30, 40))
+    d.line([P(0, -95), P(56, -90), P(58, -58)], fill=(255, 210, 60), width=max(1, int(3 * s)))
+    E(51, -62, 65, -48, fill=(255, 210, 60))
+
+
+def kid(d, cx, cy, s, t, talk, mood):
+    def P(x, y):
+        return (cx + x * s, cy + y * s)
+
+    def E(x0, y0, x1, y1, **k):
+        d.ellipse([P(x0, y0), P(x1, y1)], **k)
+    skin, hair, shirt = (255, 215, 176), (55, 38, 30), (70, 130, 230)
+    ink = (35, 30, 40)
+    lw = max(1, int(4 * s))
+    d.rounded_rectangle([P(-56, 44), P(56, 118)], radius=int(28 * s), fill=shirt)
+    d.polygon([P(-18, 44), P(18, 44), P(0, 66)], fill=(255, 255, 255))
+    txt(d, *P(-12, 74), '7', int(34 * s), (255, 255, 255)) if False else None
+    E(-70, -20, -52, 10, fill=skin)
+    E(52, -20, 70, 10, fill=skin)
+    E(-62, -78, 62, 54, fill=skin)
+    d.chord([P(-64, -82), P(64, 52)], 188, 352, fill=hair)
+    d.polygon([P(-58, -36), P(-38, -18), P(-26, -36), P(-8, -16), P(8, -36), P(28, -18), P(40, -36), P(58, -30), P(50, -50), P(-50, -50)], fill=hair)
+    d.arc([P(-4, -110), P(30, -70)], 120, 260, fill=hair, width=lw)
+    ey = 2
+    blink = (t % 4.1) < 0.12
+    for sx in (-1, 1):
+        ex = sx * 24
+        if blink:
+            d.line([P(ex - 8, ey), P(ex + 8, ey)], fill=ink, width=lw)
+        elif mood == 'happy' and not talk:
+            d.arc([P(ex - 10, ey - 4), P(ex + 10, ey + 12)], 200, 340, fill=ink, width=lw)
+        else:
+            py = -4 if mood == 'think' else 0
+            E(ex - 7, ey - 9 + py, ex + 7, ey + 9 + py, fill=ink)
+            E(ex - 3, ey - 6 + py, ex + 1, ey - 2 + py, fill=(255, 255, 255))
+        if mood == 'sad':
+            d.line([P(ex - 10 * sx, ey - 22), P(ex + 8 * sx, ey - 15)], fill=hair, width=lw)
+        elif mood in ('wow', 'think'):
+            d.line([P(ex - 9, ey - 22), P(ex + 9, ey - 24)], fill=hair, width=lw)
+    E(-46, 14, -30, 26, fill=(255, 170, 170))
+    E(30, 14, 46, 26, fill=(255, 170, 170))
+    if talk:
+        h = 5 + 9 * abs(math.sin(t * 13))
+        E(-10, 26, 10, 26 + h, fill=(170, 45, 55))
+    elif mood == 'sad':
+        d.arc([P(-14, 30), P(14, 48)], 200, 340, fill=ink, width=lw)
+    elif mood == 'wow':
+        E(-8, 26, 8, 42, fill=(170, 45, 55))
+    elif mood == 'think':
+        d.line([P(-9, 35), P(10, 32)], fill=ink, width=lw)
+    else:
+        d.chord([P(-15, 18), P(15, 40)], 0, 180, fill=(170, 45, 55))
+    if mood == 'think':
+        txt(d, *P(56, -112), '?', int(46 * s), CY, stroke=2, sfill=(60, 50, 30))
+    if mood == 'wow':
+        txt(d, *P(56, -112), '!', int(46 * s), CY, stroke=2, sfill=(60, 50, 30))
+    if mood == 'sad':
+        E(48, -6, 58, 10, fill=(130, 200, 255))
+
+# ---------------------------------------------------------------- regions
+
+REG = [
+    ('序章', '數學王國', ((38, 36, 92), (92, 62, 150))),
+    ('七上', '數字村', ((16, 84, 104), (40, 150, 140))),
+    ('七下', '方程森林', ((24, 82, 46), (86, 146, 62))),
+    ('八上', '代數城堡', ((66, 38, 108), (134, 72, 158))),
+    ('八下', '幾何山谷', ((128, 62, 28), (204, 122, 52))),
+    ('九上', '圓之神殿', ((26, 56, 118), (64, 112, 186))),
+    ('九下', '魔王之塔', ((104, 28, 40), (172, 62, 62))),
+    ('終章', '會考魔王', ((36, 18, 40), (96, 32, 74))),
+]
+
+
+def gradient(c1, c2):
+    a = np.linspace(0, 1, H)[:, None, None]
+    arr = (np.array(c1)[None, None, :] * (1 - a) + np.array(c2)[None, None, :] * a)
+    arr = np.repeat(arr, W, axis=1).astype(np.uint8)
+    return Image.fromarray(arr, 'RGB')
+
+
+_base = {}
+
+
+def base(r):
+    if r in _base:
+        return _base[r]
+    c1, c2 = REG[r][2]
+    img = gradient(c1, c2)
+    d = ImageDraw.Draw(img)
+    rnd = random.Random(r)
+    for _ in range(70):
+        x, y = rnd.randrange(W), rnd.randrange(H)
+        rr = rnd.choice([1, 2, 2, 3])
+        dot(d, x, y, rr, mix(c2, (255, 255, 255), 0.25))
+    d.rounded_rectangle([915, 70, 1255, 532], 24, fill=mix(c1, (255, 255, 255), 0.12))
+    d.rounded_rectangle([22, 62, 908, 538], 18, fill=(122, 80, 42))
+    d.rounded_rectangle([32, 72, 898, 528], 12, fill=BOARD)
+    for _ in range(260):
+        x, y = rnd.randrange(40, 890), rnd.randrange(80, 520)
+        d.point((x, y), fill=(52, 88, 68))
+    d.rounded_rectangle([22, 548, 1258, 710], 20, fill=(250, 247, 238), outline=mix(c1, (0, 0, 0), 0.3), width=4)
+    d.rectangle([0, 0, W, 54], fill=mix(c1, (0, 0, 0), 0.35))
+    _base[r] = img
+    return img
+
+# ---------------------------------------------------------------- stamp
+
+
+_stamps = {}
+
+
+def stamp_img(text, color=(235, 50, 60)):
+    if text not in _stamps:
+        im = Image.new('RGBA', (280, 120), (0, 0, 0, 0))
+        dd = ImageDraw.Draw(im)
+        dd.rounded_rectangle((6, 6, 274, 114), 18, outline=color + (255,), width=8)
+        txt(dd, 140, 22, text, 64, color + (255,), 'm')
+        _stamps[text] = im.rotate(12, expand=True, resample=Image.BICUBIC)
+    return _stamps[text]
+
+
+def draw_stamp(img, T, t0, text, cx=800, cy=112, scale=0.55):
+    if T < t0:
+        return
+    p = ease(prog(T, t0, 0.3))
+    sc = scale * (2.2 - 1.2 * p)
+    im = stamp_img(text)
+    im = im.resize((max(1, int(im.width * sc)), max(1, int(im.height * sc))), Image.BILINEAR)
+    if p < 1:
+        a = im.getchannel('A').point(lambda v: int(v * p))
+        im.putalpha(a)
+    img.paste(im, (int(cx - im.width / 2), int(cy - im.height / 2)), im)
+
+# ================================================================ BOARDS
+# each board: f(img, d, T, B) where B = beat start times
+
+
+def b_intro(img, d, T, B):
+    p = back(prog(T, 0.2, 0.7))
+    if p > 0:
+        sz = max(8, int(72 * p))
+        txt(d, 465, 150, '國中數學', sz, CY, 'm', stroke=2, sfill=(30, 50, 40))
+    Wt(d, T, 0.9, 465, 240, '考 點 大 冒 險', 60, CW, 'm')
+    Wt(d, T, B[1] + 0.5, 465, 325, '七年級 → 九年級　必考重點一次通關！', 30, CC, 'm')
+    if T >= B[2]:
+        pts = [(110, 450), (250, 395), (390, 450), (530, 395), (670, 450), (810, 395)]
+        cols = [REG[i][2][1] for i in range(1, 7)]
+        for i in range(5):
+            dashed(d, pts[i], pts[i + 1], GRAY, 3, 8, prog(T, B[2] + 0.4 * i + 0.3, 0.4))
+        for i, (x, y) in enumerate(pts):
+            q = back(prog(T, B[2] + 0.4 * i, 0.4))
+            if q > 0:
+                r = 26 * q
+                d.ellipse([x - r, y - r, x + r, y + r], fill=cols[i], outline=CW, width=3)
+                txt(d, x, y - 15, str(i + 1), int(max(8, 26 * q)), CW, 'm')
+                txt(d, x, y + 32, REG[i + 1][0], 22, CY, 'm')
+                if i == 5:
+                    txt(d, x, y - 62, '魔王', 22, CR, 'm')
+
+
+def b_numline(img, d, T, B):
+    Wt(d, T, B[0] + 0.3, 70, 150, '合歡山氣溫：零下 3 度', 30, CW)
+    Wt(d, T, B[1] + 0.6, 70, 195, '零下 3 度  →  寫成 −3（負數）', 30, CC)
+    y, cx, u = 300, 465, 70
+    if T >= B[1] + 1.5:
+        p = ease(prog(T, B[1] + 1.5, 0.8))
+        d.line([(cx - 390 * p, y), (cx + 390 * p, y)], fill=CW, width=4)
+        if p >= 1:
+            d.polygon([(cx + 400, y), (cx + 384, y - 9), (cx + 384, y + 9)], fill=CW)
+        for k in range(-5, 6):
+            x = cx + k * u
+            if abs(k * u) <= 390 * p:
+                d.line([(x, y - 10), (x, y + 10)], fill=CW, width=3)
+                txt(d, x, y + 16, str(k).replace('-', '−'), 24, CY if k == 0 else CW, 'm')
+    if T >= B[2]:
+        dot(d, cx - 3 * u, y, 11, CR)
+        dot(d, cx + 3 * u, y, 11, CC)
+        for sgn, c, lab in ((-1, CR, '|−3| = 3'), (1, CC, '|3| = 3')):
+            p = prog(T, B[2] + 0.6, 0.6)
+            if p > 0:
+                xe = cx + sgn * 3 * u * p
+                d.line([(cx, y - 32), (xe, y - 32)], fill=c, width=4)
+                d.line([(cx, y - 40), (cx, y - 24)], fill=c, width=3)
+                if p >= 1:
+                    d.line([(xe, y - 40), (xe, y - 24)], fill=c, width=3)
+                    txt(d, cx + sgn * 1.5 * u, y - 72, lab, 26, c, 'm')
+        Wt(d, T, B[2] + 2.0, 465, 355, '← 越往左越小　　　　越往右越大 →', 24, GRAY, 'm')
+    Wt(d, T, B[3] + 0.3, 90, 405, '(−2)² = (−2)×(−2) = 4', 34, CG)
+    Wt(d, T, B[3] + 2.2, 90, 460, '−2²  = −(2×2) = −4', 34, CP)
+    if T >= B[3] + 4:
+        check(d, 520, 410, 30)
+        check(d, 520, 465, 30, CP)
+
+
+def b_factor(img, d, T, B):
+    Wt(d, T, B[0] + 0.3, 70, 150, '72 顆糖，怎麼平分？', 30, CW)
+    nodes = [('72', 230, 200, None), ('8', 140, 270, 0), ('9', 320, 270, 0), ('2', 85, 340, 1), ('4', 195, 340, 1),
+             ('3', 280, 340, 2), ('3', 360, 340, 2), ('2', 150, 410, 4), ('2', 240, 410, 4)]
+    primes = {3, 5, 6, 7, 8}
+    for i, (s, x, y, par) in enumerate(nodes):
+        t0 = B[1] + 0.5 + i * 0.45
+        if par is not None:
+            px, py = nodes[par][1], nodes[par][2]
+            LN(d, T, t0 - 0.3, (px, py + 34), (x, y - 2), GRAY, 3, 0.3)
+        if T >= t0:
+            if i in primes:
+                d.ellipse([x - 24, y - 4, x + 24, y + 42], outline=CY, width=3)
+            txt(d, x, y, s, 34, CY if i in primes else CW, 'm')
+    Wt(d, T, B[1] + 4.8, 230, 470, '質數：只有 1 和自己兩個因數', 22, GRAY, 'm')
+    Wt(d, T, B[2] + 0.3, 470, 200, '72 = 2×2×2×3×3', 32, CW)
+    Wt(d, T, B[2] + 2.5, 500, 245, '= 2³ × 3²', 44, CY)
+    Wt(d, T, B[3] + 0.3, 470, 310, '48 = 2⁴ × 3', 30, CC)
+    Wt(d, T, B[3] + 1.5, 470, 355, '最大公因數：共同質因數取「少」的', 22, CG)
+    Wt(d, T, B[3] + 2.8, 470, 385, '(72, 48) = 2³×3 = 24', 30, CG)
+    Wt(d, T, B[3] + 4.2, 470, 435, '最小公倍數：每個質因數取「多」的', 22, CO)
+    Wt(d, T, B[3] + 5.5, 470, 465, '[72, 48] = 2⁴×3² = 144', 30, CO)
+
+
+def b_sci(img, d, T, B):
+    if T >= B[0]:
+        p = ease(prog(T, B[0], 0.6))
+        sx, sy = 130, 235
+        for k in range(12):
+            a = k * 30 + T * 20
+            r1, r2 = 62, 62 + 14 * p
+            d.line([(sx + r1 * math.cos(math.radians(a)), sy + r1 * math.sin(math.radians(a))),
+                    (sx + r2 * math.cos(math.radians(a)), sy + r2 * math.sin(math.radians(a)))], fill=CO, width=4)
+        dot(d, sx, sy, 55 * p, CO)
+        dot(d, 770, 235, 20 * p, CC)
+        d.arc([755, 222, 785, 238], 180, 360, fill=CG, width=3)
+        dashed(d, (205, 235), (740, 235), GRAY, 3, 10, p)
+        txt(d, 130, 300, '太陽', 22, CO, 'm')
+        txt(d, 770, 265, '地球', 22, CC, 'm')
+        Wt(d, T, B[0] + 0.8, 470, 185, '150000000 公里', 30, CW, 'm')
+    Wt(d, T, B[1] + 0.4, 90, 320, '150000000 = 1.5 × 10⁸', 38, CY)
+    Wt(d, T, B[1] + 3.0, 600, 330, 'a × 10ⁿ，1 ≤ a < 10', 24, GRAY)
+    Wt(d, T, B[2] + 0.4, 90, 375, '0.00032 = 3.2 × 10⁻⁴', 38, CC)
+    Wt(d, T, B[3] + 0.4, 90, 440, 'aᵐ × aⁿ = aᵐ⁺ⁿ　　(aᵐ)ⁿ = aᵐⁿ', 36, CG)
+
+
+def b_balance(img, d, T, B):
+    Wt(d, T, B[0] + 0.3, 70, 150, '3 本筆記本 + 5 元 = 20 元', 30, CW)
+    if T < B[1]:
+        return
+    ph = 0 if T < B[2] + 1.0 else (1 if T < B[2] + 3.4 else 2)
+    fx, fy = 280, 330
+    d.polygon([(fx, fy), (fx - 40, 470), (fx + 40, 470)], fill=(190, 150, 90))
+    d.rectangle([fx - 90, 470, fx + 90, 482], fill=(160, 120, 70))
+    d.line([(90, fy), (470, fy)], fill=(220, 180, 110), width=8)
+    dot(d, fx, fy, 9, CY)
+    for px in (150, 410):
+        d.line([(px, fy), (px - 60, 410)], fill=GRAY, width=2)
+        d.line([(px, fy), (px + 60, 410)], fill=GRAY, width=2)
+        d.chord([px - 75, 380, px + 75, 440], 0, 180, fill=(200, 200, 210))
+    nbox = 3 if ph < 2 else 1
+    bx0 = 150 - (nbox * 40) / 2 - (20 if ph == 0 else 0)
+    for i in range(nbox):
+        x = bx0 + i * 40
+        d.rounded_rectangle([x, 372, x + 36, 408], 6, fill=CO)
+        txt(d, x + 18, 374, 'x', 26, (60, 30, 10), 'm')
+    if ph == 0:
+        dot(d, 150 + 50, 390, 18, CY)
+        txt(d, 200, 376, '5', 24, (90, 60, 0), 'm')
+    elif ph == 1 and T < B[2] + 1.6:
+        p = prog(T, B[2] + 1.0, 0.6)
+        txt(d, 200, 376 - 80 * p, '−5', 26, CR, 'm')
+        txt(d, 410, 300 - 60 * p, '−5', 26, CR, 'm')
+    val = ['20', '15', '5'][ph]
+    d.rounded_rectangle([380, 368, 440, 408], 8, fill=CC)
+    txt(d, 410, 372, val, 28, (20, 50, 70), 'm')
+    Wt(d, T, B[1] + 0.6, 540, 180, '3x + 5 = 20', 36, CY)
+    Wt(d, T, B[2] + 0.4, 540, 240, '3x = 20 − 5', 32, CW)
+    Wt(d, T, B[2] + 1.8, 540, 285, '3x = 15', 32, CW)
+    Wt(d, T, B[2] + 3.4, 540, 335, 'x = 5', 40, CG)
+    Wt(d, T, B[3] + 0.5, 540, 405, '移項：+5 → −5', 28, CP)
+    Wt(d, T, B[3] + 2.6, 540, 455, '驗算：3×5+5 = 20', 28, CC)
+    if T > B[3] + 4.2:
+        check(d, 825, 452, 30)
+
+
+def make_quiz(q_lines, think_i, ans_i, ans_lines, wrong_i=None, wrong_lines=None, top=None, q_y=200):
+    def f(img, d, T, B):
+        if top:
+            top(img, d, T, B)
+        for k, (s, sz) in enumerate(q_lines):
+            Wt(d, T, B[think_i - 1] + 0.3 + k * 1.2, 465, q_y + k * (sz + 18), s, sz, CY, 'm')
+        y_ans = q_y + sum(sz + 18 for _, sz in q_lines) + 30
+        if B[think_i] <= T < B[think_i + 1]:
+            lt = T - B[think_i]
+            cx, cy = 465, y_ans + 70
+            d.ellipse([cx - 60, cy - 60, cx + 60, cy + 60], outline=(70, 100, 85), width=10)
+            frac = clamp(lt / 5.0)
+            d.arc([cx - 60, cy - 60, cx + 60, cy + 60], -90, -90 + 360 * (1 - frac), fill=CP, width=10)
+            n = max(1, 5 - int(lt))
+            pulse = 1 + 0.25 * (1 - (lt % 1))
+            txt(d, cx, cy - 34 * pulse, str(n), int(56 * pulse), CW, 'm')
+        y = y_ans
+        if wrong_i is not None and T >= B[wrong_i]:
+            for k, s in enumerate(wrong_lines):
+                Wt(d, T, B[wrong_i] + 0.2 + k, 465, y + k * 50, s, 36, CR, 'm')
+            if T >= B[wrong_i] + 0.8:
+                w0 = text_w(wrong_lines[0], 36)
+                cross(d, 465 + w0 / 2 + 20, y + 4, 34)
+                if T >= B[ans_i]:
+                    d.line([(465 - w0 / 2, y + 22), (465 + w0 / 2, y + 22)], fill=CR, width=4)
+            y += 60 * len(wrong_lines)
+        if T >= B[ans_i]:
+            for k, s in enumerate(ans_lines):
+                Wt(d, T, B[ans_i] + 0.2 + k * 1.3, 465, y + k * 52, s, 36, CG, 'm')
+            if T >= B[ans_i] + 0.8:
+                w0 = text_w(ans_lines[0], 36)
+                check(d, 465 + w0 / 2 + 22, y, 36)
+    return f
+
+
+def b_hen(img, d, T, B):
+    Wt(d, T, B[0] + 0.3, 70, 150, '頭：10 個　腳：28 隻', 32, CY)
+    Wt(d, T, B[1] + 0.4, 70, 205, '設 雞 x 隻、兔 y 隻', 30, CW)
+    Wt(d, T, B[2] + 0.4, 70, 255, '① x + y = 10', 32, CC)
+    Wt(d, T, B[2] + 1.8, 70, 300, '② 2x + 4y = 28', 32, CC)
+    Wt(d, T, B[2] + 3.6, 70, 350, '①×2：2x + 2y = 20', 28, CW)
+    Wt(d, T, B[3] + 0.4, 70, 405, '② − ①×2：2y = 8 → y = 4', 28, CY)
+    Wt(d, T, B[3] + 2.8, 70, 455, 'x = 10 − 4 = 6', 32, CY)
+    reveal = T >= B[3] + 4.2
+    if T >= B[0] + 0.8:
+        for i in range(10):
+            q = back(prog(T, B[0] + 0.8 + i * 0.12, 0.3))
+            if q <= 0:
+                continue
+            x = 560 + (i % 5) * 64
+            y = 230 + (i // 5) * 100
+            if not reveal:
+                dot(d, x, y, 22 * q, (90, 110, 100))
+                txt(d, x, y - 16, '?', 26, CW, 'm')
+                continue
+            rabbit = i >= 6
+            if rabbit:
+                d.ellipse([x - 14, y - 52, x - 4, y - 14], fill=(235, 235, 240))
+                d.ellipse([x + 4, y - 52, x + 14, y - 14], fill=(235, 235, 240))
+                dot(d, x, y, 22, (240, 240, 245))
+                for lx in (-14, -5, 5, 14):
+                    d.line([(x + lx, y + 18), (x + lx, y + 38)], fill=(240, 240, 245), width=4)
+                dot(d, x - 7, y - 4, 3, (40, 40, 40))
+                dot(d, x + 7, y - 4, 3, (40, 40, 40))
+                dot(d, x, y + 6, 3, CP)
+            else:
+                d.polygon([(x - 6, y - 26), (x, y - 36), (x + 6, y - 26)], fill=CR)
+                dot(d, x, y, 22, (255, 220, 90))
+                d.polygon([(x + 18, y - 2), (x + 30, y + 4), (x + 18, y + 8)], fill=CO)
+                dot(d, x + 6, y - 6, 3, (40, 40, 40))
+                for lx in (-7, 7):
+                    d.line([(x + lx, y + 18), (x + lx, y + 38)], fill=CO, width=4)
+    if reveal:
+        Wt(d, T, B[3] + 4.4, 560, 440, '雞 6 隻 × 2 腳 = 12', 22, CY)
+        Wt(d, T, B[3] + 5.4, 560, 470, '兔 4 隻 × 4 腳 = 16', 22, CW)
+
+
+def b_coord(img, d, T, B):
+    Wt(d, T, B[0] + 0.3, 70, 150, '寶藏在 (3, −2)', 30, CY)
+    ox, oy, u = 470, 330, 32
+    if T >= B[1]:
+        p = ease(prog(T, B[1], 0.8))
+        for k in range(-7, 8):
+            d.line([(ox + k * u, oy - 5 * u), (ox + k * u, oy + 5 * u)], fill=(58, 96, 76), width=1)
+        for k in range(-5, 6):
+            d.line([(ox - 7 * u, oy + k * u), (ox + 7 * u, oy + k * u)], fill=(58, 96, 76), width=1)
+        d.line([(ox - 7 * u * p, oy), (ox + 7.3 * u * p, oy)], fill=CW, width=3)
+        d.line([(ox, oy + 5 * u * p), (ox, oy - 5.3 * u * p)], fill=CW, width=3)
+        if p >= 1:
+            d.polygon([(ox + 7.6 * u, oy), (ox + 7.1 * u, oy - 7), (ox + 7.1 * u, oy + 7)], fill=CW)
+            d.polygon([(ox, oy - 5.6 * u), (ox - 7, oy - 5.1 * u), (ox + 7, oy - 5.1 * u)], fill=CW)
+            txt(d, ox + 7.5 * u, oy + 6, 'x', 24, CW)
+            txt(d, ox + 10, oy - 5.9 * u, 'y', 24, CW)
+            txt(d, ox - 22, oy + 2, 'O', 22, CW)
+        if T >= B[1] + 1.4:
+            Wt(d, T, B[1] + 1.4, 700, 300, '左右', 22, CC)
+            Wt(d, T, B[1] + 2.2, 482, 158, '上下', 22, CP)
+    if T >= B[2] + 0.4:
+        p1 = prog(T, B[2] + 0.6, 1.2)
+        p2 = prog(T, B[2] + 1.9, 0.9)
+        x = ox + 3 * u * p1
+        y = oy + 2 * u * p2
+        d.line([(ox, oy), (x, oy)], fill=CC, width=5)
+        if p2 > 0:
+            d.line([(ox + 3 * u, oy), (x, y)], fill=CP, width=5)
+        dot(d, x, y, 9, CY)
+        if p2 >= 1:
+            cross(d, ox + 3 * u - 14, oy + 2 * u - 14, 28, CR, 6)
+            Wt(d, T, B[2] + 2.9, ox + 3 * u + 24, oy + 2 * u - 8, '寶藏 (3, −2)', 24, CY)
+    if T >= B[3]:
+        labs = [((3.6, -3.6), '一 (+,+)'), ((-3.6, -3.6), '二 (−,+)'), ((-3.6, 3.6), '三 (−,−)'), ((3.6, 3.6), '四 (+,−)')]
+        for i, ((a, b), s) in enumerate(labs):
+            Wt(d, T, B[3] + 0.5 + i * 1.1, ox + a * u, oy + b * u - 14, s, 24, CG if i != 3 else CY, 'm', bg=True)
+
+
+def b_ratio(img, d, T, B):
+    Wt(d, T, B[0] + 0.3, 70, 150, '麵粉 2 杯 : 蛋 3 顆', 28, CW)
+    Wt(d, T, B[0] + 1.8, 70, 190, '麵粉 6 杯 : 蛋 ? 顆', 28, CW)
+    Wt(d, T, B[1] + 0.4, 70, 250, '2 : 3 = 6 : x', 38, CY)
+    Wt(d, T, B[1] + 2.2, 70, 305, '外項乘積 = 內項乘積', 24, GRAY)
+    Wt(d, T, B[1] + 3.4, 70, 345, '2 × x = 3 × 6', 32, CC)
+    Wt(d, T, B[1] + 4.8, 70, 400, 'x = 9 顆蛋', 38, CG)
+    if T >= B[2]:
+        ox, oy = 540, 305
+        d.line([(ox, oy), (850, oy)], fill=CW, width=3)
+        d.line([(ox, oy), (ox, 160)], fill=CW, width=3)
+        LN(d, T, B[2] + 0.4, (ox, oy), (790, 165), CY, 5, 1.0)
+        Wt(d, T, B[2] + 1.5, 660, 255, 'y = kx　正比', 26, CY)
+    if T >= B[3]:
+        ox, oy = 540, 500
+        d.line([(ox, oy), (850, oy)], fill=CW, width=3)
+        d.line([(ox, oy), (ox, 335)], fill=CW, width=3)
+        p = prog(T, B[3] + 0.4, 1.2)
+        pts = []
+        for i in range(60):
+            xv = 0.67 + (6 - 0.67) * i / 59
+            if i / 59 > p:
+                break
+            pts.append((ox + 50 * xv, oy - 50 * (2 / xv)))
+        if len(pts) > 1:
+            d.line(pts, fill=CP, width=5, joint='curve')
+        Wt(d, T, B[3] + 1.6, 680, 385, 'xy = k　反比', 26, CP)
+
+
+def quiz_ineq_top(img, d, T, B):
+    Wt(d, T, B[0] + 0.4, 465, 140, '不等式兩邊 × 或 ÷ 負數 → 不等號要變向！', 28, CO, 'm')
+    Wt(d, T, B[0] + 3.0, 465, 185, '例：2 > 1　→　−2 < −1', 28, CW, 'm')
+
+
+def b_square(img, d, T, B):
+    x0, y0, a, b = 80, 165, 180, 100
+    Wt(d, T, B[0] + 0.3, 420, 165, '(a+b)² = a² + b²  ?', 32, CW)
+    if T >= B[1]:
+        p = ease(prog(T, B[1] + 0.3, 0.8))
+        s = (a + b) * p
+        d.rectangle([x0, y0, x0 + s, y0 + s], outline=CW, width=4)
+        if p >= 1:
+            txt(d, x0 + (a + b) / 2, y0 - 34, 'a + b', 24, CW, 'm')
+        if T >= B[1] + 1.2:
+            cross(d, 790, 165, 34)
+    if T >= B[2]:
+        regions = [((x0, y0, x0 + a, y0 + a), (60, 110, 150), 'a²'), ((x0 + a, y0, x0 + a + b, y0 + a), (150, 100, 50), 'ab'),
+                   ((x0, y0 + a, x0 + a, y0 + a + b), (150, 100, 50), 'ab'), ((x0 + a, y0 + a, x0 + a + b, y0 + a + b), (150, 60, 100), 'b²')]
+        for i, (box, c, lab) in enumerate(regions):
+            if T >= B[2] + 0.5 + i * 0.7:
+                d.rectangle(box, fill=c, outline=CW, width=3)
+                txt(d, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2 - 16, lab, 30, CW, 'm')
+        txt(d, x0 + a / 2, y0 - 34, 'a', 24, CC, 'm') if T >= B[2] + 0.3 else None
+        if T >= B[2] + 0.3:
+            d.rectangle([x0, y0 - 40, x0 + a + b, y0 - 6], fill=BOARD)
+            txt(d, x0 + a / 2, y0 - 34, 'a', 24, CC, 'm')
+            txt(d, x0 + a + b / 2, y0 - 34, 'b', 24, CP, 'm')
+            txt(d, x0 - 24, y0 + a / 2 - 12, 'a', 24, CC, 'm')
+            txt(d, x0 - 24, y0 + a + b / 2 - 12, 'b', 24, CP, 'm')
+        Wt(d, T, B[2] + 3.6, 420, 225, '(a+b)² = a² + 2ab + b²', 32, CY)
+    Wt(d, T, B[3] + 0.3, 420, 290, '(a−b)² = a² − 2ab + b²', 28, CC)
+    Wt(d, T, B[3] + 2.0, 420, 335, '(a+b)(a−b) = a² − b²', 28, CC)
+    Wt(d, T, B[3] + 3.8, 420, 400, '速算：99² = (100−1)²', 28, CW)
+    Wt(d, T, B[3] + 5.4, 420, 445, '= 10000 − 200 + 1 = 9801', 28, CG)
+
+
+def b_pyth(img, d, T, B):
+    A, Bp, C = (220, 380), (332, 380), (220, 296)
+    n = (84, -112)
+    if T >= B[0]:
+        p = ease(prog(T, B[0] + 0.3, 0.8))
+        d.line([A, (A[0] + 112 * p, A[1])], fill=CW, width=4)
+        d.line([A, (A[0], A[1] - 84 * p)], fill=CW, width=4)
+        if p >= 1:
+            d.line([C, Bp], fill=CY, width=4)
+            d.rectangle([A[0], A[1] - 14, A[0] + 14, A[1]], outline=CW, width=2)
+            if T < B[1]:
+                txt(d, 200, 325, '3', 24, CW, 'r')
+                txt(d, 276, 388, '4', 24, CW, 'm')
+                txt(d, 290, 300, '?', 28, CY, 'm')
+    if T >= B[1]:
+        sq = [
+            ([(A[0], A[1]), (A[0] - 84, A[1]), (A[0] - 84, A[1] - 84), (A[0], A[1] - 84)], (60, 110, 150), '9', 3),
+            ([(A[0], A[1]), (Bp[0], Bp[1]), (Bp[0], Bp[1] + 112), (A[0], A[1] + 112)], (150, 100, 50), '16', 4),
+            ([C, Bp, (Bp[0] + n[0], Bp[1] + n[1]), (C[0] + n[0], C[1] + n[1])], (130, 120, 40), '25', 5),
+        ]
+        for i, (poly, c, lab, k) in enumerate(sq):
+            if T < B[1] + 0.6 + i * 0.8:
+                continue
+            d.polygon(poly, fill=c, outline=CW)
+            p0, p1, p3 = poly[0], poly[1], poly[3]
+            for j in range(1, k):
+                f = j / k
+                d.line([(p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f),
+                        (p3[0] + (p1[0] - p0[0]) * f, p3[1] + (p1[1] - p0[1]) * f)], fill=mix(c, CW, 0.35), width=1)
+                d.line([(p0[0] + (p3[0] - p0[0]) * f, p0[1] + (p3[1] - p0[1]) * f),
+                        (p1[0] + (p3[0] - p0[0]) * f, p1[1] + (p3[1] - p0[1]) * f)], fill=mix(c, CW, 0.35), width=1)
+            cxp = sum(q[0] for q in poly) / 4
+            cyp = sum(q[1] for q in poly) / 4
+            txt(d, cxp, cyp - 16, lab, 30, CW, 'm', stroke=2, sfill=(30, 30, 30))
+        d.line([C, Bp], fill=CY, width=4)
+        Wt(d, T, B[1] + 3.0, 500, 180, 'a² + b² = c²', 40, CY)
+    Wt(d, T, B[2] + 0.4, 480, 250, '3² + 4² = 9 + 16 = 25', 30, CW)
+    Wt(d, T, B[2] + 2.8, 480, 300, 'c = √25 = 5', 36, CG)
+    Wt(d, T, B[3] + 0.3, 480, 370, '常見組合：', 26, CC)
+    Wt(d, T, B[3] + 1.2, 480, 410, '3-4-5　　6-8-10', 30, CW)
+    Wt(d, T, B[3] + 2.6, 480, 455, '5-12-13　8-15-17', 30, CW)
+
+
+def b_factor2(img, d, T, B):
+    Wt(d, T, B[0] + 0.3, 70, 150, '乘法公式：(x+2)(x+3) → x² + 5x + 6', 28, CW)
+    Wt(d, T, B[1] + 0.3, 70, 200, '因式分解：x² + 5x + 6 → (x+2)(x+3)', 28, CY)
+    if T >= B[2]:
+        x1, x2, y1, y2 = 160, 300, 270, 340
+        txt(d, x1, y1, 'x', 36, CW, 'm')
+        txt(d, x1, y2, 'x', 36, CW, 'm')
+        Wt(d, T, B[2] + 0.6, x2, y1, '+2', 36, CC, 'm')
+        Wt(d, T, B[2] + 1.0, x2, y2, '+3', 36, CC, 'm')
+        LN(d, T, B[2] + 1.4, (185, 290), (270, 360), CP, 4, 0.5)
+        LN(d, T, B[2] + 1.4, (185, 360), (270, 290), CP, 4, 0.5)
+        Wt(d, T, B[2] + 2.2, 400, 270, '2 × 3 = 6', 32, CG)
+        Wt(d, T, B[2] + 3.4, 400, 330, '2 + 3 = 5', 32, CG)
+        if T >= B[2] + 3.0:
+            check(d, 570, 268, 30)
+        if T >= B[2] + 4.2:
+            check(d, 570, 328, 30)
+    Wt(d, T, B[3] + 0.3, 70, 405, '(x+2)(x+3) = 0 → x = −2 或 x = −3', 30, CY)
+    Wt(d, T, B[3] + 3.2, 70, 460, '拆不開 → 公式解 x = (−b ± √(b²−4ac)) ÷ 2a', 26, CC)
+
+
+def b_gauss(img, d, T, B):
+    items = ['1', '2', '3', '…', '98', '99', '100']
+    xs = [120 + i * 105 for i in range(7)]
+    Wt(d, T, B[0] + 0.3, 465, 150, '1 + 2 + 3 + … + 100 = ?', 32, CW, 'm')
+    if T >= B[0] + 1.5:
+        for x, s in zip(xs, items):
+            txt(d, x, 205, s, 32, CW, 'm')
+    pairs = [(0, 6, 125, CY), (1, 5, 82, CC), (2, 4, 40, CP)]
+    for k, (i, j, h, c) in enumerate(pairs):
+        t0 = B[1] + 1.5 + k * 1.3
+        if T >= t0:
+            p = prog(T, t0, 0.6)
+            d.arc([xs[i], 245 - h, xs[j], 245 + h], 180 - 180 * p, 180, fill=c, width=4)
+            d.arc([xs[i], 245 - h, xs[j], 245 + h], 0, 180 * p * 0 + (180 if p >= 1 else 0), fill=c, width=4) if p >= 1 else None
+            if p >= 1:
+                txt(d, 435, 245 + h + 6, '101', 22, c, 'm')
+    Wt(d, T, B[2] + 0.4, 90, 400, '101 × 50 = 5050', 40, CY)
+    Wt(d, T, B[2] + 2.8, 90, 460, 'Sₙ = n(首項 + 末項) ÷ 2', 28, CC)
+    Wt(d, T, B[3] + 0.4, 540, 400, '1, 4, 7, 10, …（+3）', 28, CW)
+    Wt(d, T, B[3] + 2.8, 540, 460, 'aₙ = a₁ + (n−1)d', 30, CG)
+
+
+def b_taxi(img, d, T, B):
+    ox, oy = 110, 480
+    Wt(d, T, B[0] + 0.3, 560, 170, '起跳 85 元', 30, CW)
+    Wt(d, T, B[0] + 1.4, 560, 215, '每公里 +25 元', 30, CW)
+    if T >= B[0] + 1.0:
+        d.line([(ox, oy), (520, oy)], fill=CW, width=3)
+        d.line([(ox, oy), (ox, 150)], fill=CW, width=3)
+        txt(d, 520, oy + 6, 'x 公里', 20, CW, 'r')
+        txt(d, ox + 10, 148, 'y 元', 20, CW)
+        for k in range(0, 9, 2):
+            txt(d, ox + 45 * k, oy + 6, str(k), 18, GRAY, 'm')
+    Wt(d, T, B[1] + 0.4, 560, 285, 'y = 25x + 85', 36, CY)
+    Wt(d, T, B[1] + 2.6, 560, 335, 'y = ax + b', 36, CC)
+    if T >= B[2]:
+        p = ease(prog(T, B[2] + 0.3, 1.5))
+        x_end = 8 * p
+        d.line([(ox, oy - 85), (ox + 45 * x_end, oy - 85 - 25 * x_end)], fill=CY, width=5)
+        for k in range(0, 9):
+            if k <= x_end:
+                dot(d, ox + 45 * k, oy - 85 - 25 * k, 6, CO)
+        dot(d, ox, oy - 85, 9, CP)
+        Wt(d, T, B[2] + 2.0, ox + 14, oy - 70, 'b = 85 截距', 22, CP)
+        Wt(d, T, B[2] + 3.2, 250, 260, 'a = 25 斜率', 22, CO)
+    Wt(d, T, B[3] + 0.3, 560, 400, 'a > 0　↗ 上升', 26, CG)
+    Wt(d, T, B[3] + 1.6, 560, 440, 'a < 0　↘ 下降', 26, CP)
+    Wt(d, T, B[3] + 2.9, 560, 480, 'a = 0　→ 水平線', 26, CW)
+
+
+def b_triangle(img, d, T, B):
+    P1, P2, P3 = (120, 420), (420, 420), (250, 200)
+    angs = []
+    for v, u, w_ in ((P1, P2, P3), (P2, P3, P1), (P3, P1, P2)):
+        a1, a2 = ang(v, u), ang(v, w_)
+        diff = (a2 - a1) % 360
+        if diff > 180:
+            a1, diff = a2, 360 - diff
+        angs.append((v, a1, diff))
+    cols = [CP, CC, CY]
+    if T >= B[0]:
+        for i, (v, a1, df) in enumerate(angs):
+            wedge(d, v, a1, a1 + df, 42, cols[i])
+        d.polygon([P1, P2, P3], outline=CW, width=4)
+        for i, (v, a1, df) in enumerate(angs):
+            m = math.radians(a1 + df / 2)
+            txt(d, v[0] + 62 * math.cos(m), v[1] + 62 * math.sin(m) - 12, str(i + 1), 22, cols[i], 'm')
+    if T >= B[1]:
+        M = (690, 470)
+        Wt(d, T, B[1] + 0.3, 690, 150, '把三個角拼起來', 26, CW, 'm')
+        d.line([(520, M[1]), (860, M[1])], fill=CW, width=3)
+        start = 180
+        for i, (v, a1, df) in enumerate(angs):
+            if T >= B[1] + 1.2 + i * 0.9:
+                wedge(d, M, start, start + df, 110, cols[i])
+            start += df
+        Wt(d, T, B[1] + 4.0, 690, 480, '∠1 + ∠2 + ∠3 = 180°', 26, CY, 'm')
+    if T >= B[2]:
+        dashed(d, P2, (500, 420), CO, 3, 8, prog(T, B[2] + 0.3, 0.5))
+        if T >= B[2] + 0.8:
+            wedge(d, P2, ang(P2, P3), 360, 28, CO, outline=True)
+            Wt(d, T, B[2] + 1.0, 445, 365, '外角', 22, CO)
+        Wt(d, T, B[2] + 1.6, 70, 140, '外角 = ∠1 + ∠3（不相鄰兩內角）', 24, CO)
+    if T >= B[3]:
+        Wt(d, T, B[3] + 0.4, 690, 200, 'SSS　SAS　ASA', 30, CG, 'm', bg=True)
+        Wt(d, T, B[3] + 1.8, 690, 245, 'AAS　RHS', 30, CG, 'm', bg=True)
+        Wt(d, T, B[3] + 3.6, 690, 295, 'SSA ✗ 不能用！', 30, CR, 'm', bg=True)
+
+
+def b_polygon(img, d, T, B):
+    cx, cy, r = 240, 280, 120
+    pts = [(cx + r * math.cos(math.radians(-90 + 72 * k)), cy + r * math.sin(math.radians(-90 + 72 * k))) for k in range(5)]
+    if T >= B[0]:
+        d.polygon(pts, outline=CW, width=4)
+    if T >= B[1]:
+        tri = [(pts[0], pts[1], pts[2]), (pts[0], pts[2], pts[3]), (pts[0], pts[3], pts[4])]
+        cols = [(60, 110, 150), (150, 100, 50), (150, 60, 100)]
+        for i, tr in enumerate(tri):
+            if T >= B[1] + 0.6 + i * 0.7:
+                d.polygon(tr, fill=cols[i], outline=CW)
+        d.polygon(pts, outline=CW, width=4)
+        Wt(d, T, B[1] + 2.8, 90, 420, '(n − 2) × 180°', 36, CY)
+        Wt(d, T, B[1] + 4.4, 90, 470, '五邊形：3 × 180° = 540°', 26, CW)
+    if T >= B[2]:
+        p = ease(prog(T, B[2] + 0.2, 0.7))
+        for y in (220, 330):
+            d.line([(480, y), (480 + 380 * p, y)], fill=CW, width=4)
+        LN(d, T, B[2] + 0.8, (560, 395), (780, 175), CC, 4, 0.6)
+        if T >= B[2] + 1.5:
+            I1, I2 = (735, 220), (625, 330)
+            wedge(d, I1, 315, 360, 30, CY)
+            wedge(d, I2, 315, 360, 30, CY)
+            Wt(d, T, B[2] + 1.6, 480, 400, '同位角相等', 24, CY)
+        if T >= B[2] + 3.2:
+            wedge(d, (735, 220), 135, 180, 30, CY)
+            Wt(d, T, B[2] + 3.3, 480, 435, '內錯角相等', 24, CY)
+        if T >= B[2] + 5.0:
+            wedge(d, (735, 220), 0, 135, 22, CO, outline=True)
+            Wt(d, T, B[2] + 5.1, 480, 470, '同側內角互補（和 = 180°）', 24, CO)
+
+
+def b_shadow(img, d, T, B):
+    gy = 460
+    d.line([(60, gy), (870, gy)], fill=(150, 120, 80), width=4)
+    sx, sy = 850, 215
+    for k in range(10):
+        a = math.radians(k * 36 + T * 25)
+        d.line([(sx + 30 * math.cos(a), sy + 30 * math.sin(a)), (sx + 42 * math.cos(a), sy + 42 * math.sin(a))], fill=CO, width=3)
+    dot(d, sx, sy, 26, CO)
+    px, ph, tx, th = 220, 67, 760, 270
+    d.line([(px, gy), (px, gy - ph + 14)], fill=CC, width=5)
+    dot(d, px, gy - ph + 6, 10, CC)
+    d.rectangle([tx - 8, gy - th + 60, tx + 8, gy], fill=(140, 95, 55))
+    for (ox_, oy_, rr) in ((0, -th + 50, 48), (-34, -th + 80, 36), (34, -th + 80, 36)):
+        dot(d, tx + ox_, gy + oy_, rr, (70, 150, 70))
+    if T >= B[1]:
+        p = ease(prog(T, B[1] + 0.3, 1.0))
+        d.line([(px, gy), (px - 90 * p, gy)], fill=(20, 30, 25), width=8)
+        d.line([(tx, gy), (tx - 360 * p, gy)], fill=(20, 30, 25), width=8)
+        if p >= 1:
+            dashed(d, (px, gy - ph), (px - 90, gy), CY, 3, 8)
+            dashed(d, (tx, gy - th), (tx - 360, gy), CY, 3, 8)
+            txt(d, px - 45, gy + 10, '2 m', 22, CW, 'm')
+            txt(d, tx - 180, gy + 10, '8 m', 22, CW, 'm')
+            txt(d, px + 12, gy - 50, '1.5 m', 22, CC)
+            txt(d, tx + 54, gy - 150, 'h = ?', 24, CY)
+    Wt(d, T, B[2] + 0.6, 70, 150, '1.5 : 2 = h : 8', 34, CY)
+    Wt(d, T, B[2] + 3.0, 70, 200, '2h = 12 → h = 6 m', 34, CG)
+    Wt(d, T, B[3] + 0.4, 360, 270, '相似判別：AA、SAS、SSS', 28, CC, bg=True)
+    Wt(d, T, B[3] + 2.6, 360, 320, '邊長比 a:b → 面積比 a²:b²', 28, CP, bg=True)
+
+
+def b_circle(img, d, T, B):
+    O, r = (280, 330), 150
+
+    def pt(a):
+        return (O[0] + r * math.cos(math.radians(a)), O[1] + r * math.sin(math.radians(a)))
+    Aq, Bq, Cq = pt(270), pt(30), pt(150)
+    if T >= B[0]:
+        p = ease(prog(T, B[0] + 0.3, 1.0))
+        d.arc([O[0] - r, O[1] - r, O[0] + r, O[1] + r], -90, -90 + 360 * p, fill=CW, width=4)
+        dot(d, *O, 6, CW)
+        txt(d, O[0] - 22, O[1] - 30, 'O', 22, CW)
+    if T >= B[1]:
+        if T >= B[1] + 0.5:
+            wedge(d, O, 30, 150, 36, (60, 110, 150))
+            d.line([O, Bq], fill=CC, width=4)
+            d.line([O, Cq], fill=CC, width=4)
+            txt(d, O[0], O[1] + 40, '120°', 22, CC, 'm')
+        if T >= B[1] + 2.0:
+            wedge(d, Aq, 60, 120, 44, (150, 60, 100))
+            d.line([Aq, Bq], fill=CP, width=4)
+            d.line([Aq, Cq], fill=CP, width=4)
+            txt(d, Aq[0], Aq[1] + 48, '60°', 22, CP, 'm')
+        for q in (Aq, Bq, Cq):
+            dot(d, *q, 7, CY)
+        Wt(d, T, B[1] + 3.0, 490, 180, '圓周角 = 圓心角 ÷ 2', 30, CY)
+        Wt(d, T, B[1] + 4.6, 490, 225, '60° = 120° ÷ 2', 28, CW)
+    if T >= B[2]:
+        Tq = pt(0)
+        LN(d, T, B[2] + 0.5, (Tq[0], 210), (Tq[0], 450), CG, 4, 0.6)
+        if T >= B[2] + 1.1:
+            d.line([O, Tq], fill=CG, width=3)
+            d.rectangle([Tq[0] - 16, Tq[1] - 16, Tq[0], Tq[1]], outline=CG, width=2)
+        Wt(d, T, B[2] + 0.4, 490, 300, '直徑所對圓周角 = 90°', 28, CC)
+        Wt(d, T, B[2] + 2.2, 490, 345, '切線 ⊥ 半徑', 28, CG)
+    Wt(d, T, B[3] + 0.4, 490, 415, '圓外一點的兩條切線段', 28, CP)
+    Wt(d, T, B[3] + 1.8, 490, 455, '長度相等！', 28, CP)
+
+
+def tri_centers(x0):
+    A, Bq, C = (x0 + 20, 430), (x0 + 250, 430), (x0 + 90, 250)
+    ax, ay = A
+    bx, by = Bq
+    cx, cy = C
+    dd = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by))
+    ux = ((ax ** 2 + ay ** 2) * (by - cy) + (bx ** 2 + by ** 2) * (cy - ay) + (cx ** 2 + cy ** 2) * (ay - by)) / dd
+    uy = ((ax ** 2 + ay ** 2) * (cx - bx) + (bx ** 2 + by ** 2) * (ax - cx) + (cx ** 2 + cy ** 2) * (bx - ax)) / dd
+    a, b, c = math.dist(Bq, C), math.dist(A, C), math.dist(A, Bq)
+    ix = (a * ax + b * bx + c * cx) / (a + b + c)
+    iy = (a * ay + b * by + c * cy) / (a + b + c)
+    s = (a + b + c) / 2
+    area = abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay)) / 2
+    return A, Bq, C, (ux, uy), math.dist((ux, uy), A), (ix, iy), area / s, ((ax + bx + cx) / 3, (ay + by + cy) / 3)
+
+
+def b_centers(img, d, T, B):
+    names = [('外心', '到三「頂點」等距', CC), ('內心', '到三「邊」等距', CP), ('重心', '中線分成 2 : 1', CG)]
+    for i in range(3):
+        x0 = 55 + i * 280
+        A, Bq, C, O, R, I, r, G = tri_centers(x0)
+        if T >= B[0] + 0.5:
+            d.polygon([A, Bq, C], outline=CW, width=3)
+        active = T >= B[i + 1]
+        nm, sub, c = names[i]
+        if not active:
+            if T >= B[0] + 0.5:
+                txt(d, x0 + 135, 150, '？', 30, GRAY, 'm')
+            continue
+        t0 = B[i + 1]
+        txt(d, x0 + 135, 145, nm, 32, c, 'm')
+        Wt(d, T, t0 + 0.3, x0 + 135, 188, sub, 22, CW, 'm')
+        segs = []
+        if i == 0:
+            for (p, q) in ((A, Bq), (Bq, C), (C, A)):
+                m = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+                segs.append((m, O))
+        elif i == 1:
+            segs = [(A, I), (Bq, I), (C, I)]
+        else:
+            segs = [(A, ((Bq[0] + C[0]) / 2, (Bq[1] + C[1]) / 2)), (Bq, ((A[0] + C[0]) / 2, (A[1] + C[1]) / 2)), (C, ((A[0] + Bq[0]) / 2, (A[1] + Bq[1]) / 2))]
+        for k, (p, q) in enumerate(segs):
+            if T >= t0 + 0.8 + k * 0.5:
+                dashed(d, p, q, c, 2, 6, prog(T, t0 + 0.8 + k * 0.5, 0.5))
+        if T >= t0 + 2.6:
+            center = [O, I, G][i]
+            if i == 0:
+                dd = prog(T, t0 + 2.8, 1.0)
+                d.arc([O[0] - R, O[1] - R, O[0] + R, O[1] + R], 0, 360 * dd, fill=c, width=2)
+            elif i == 1:
+                dd = prog(T, t0 + 2.8, 1.0)
+                d.arc([I[0] - r, I[1] - r, I[0] + r, I[1] + r], 0, 360 * dd, fill=c, width=2)
+            dot(d, *center, 8, c)
+
+
+def b_parabola(img, d, T, B):
+    gy = 470
+    vx, vy, cc = 450, 190, 210 / 320 ** 2
+
+    def f(x):
+        return vy + cc * (x - vx) ** 2
+    d.line([(60, gy), (870, gy)], fill=(150, 120, 80), width=4)
+    d.line([(108, gy), (100, 420)], fill=CC, width=5)
+    d.line([(122, gy), (110, 420)], fill=CC, width=5)
+    d.line([(105, 420), (110, 370)], fill=CC, width=6)
+    d.line([(108, 385), (130, 400)], fill=CC, width=4)
+    dot(d, 110, 355, 15, (255, 215, 176))
+    d.line([(765, 270), (765, 370)], fill=CW, width=5)
+    d.line([(765, gy), (765, 370)], fill=GRAY, width=4)
+    d.ellipse([695, 333, 745, 345], outline=CR, width=4)
+    if T >= B[0]:
+        p = prog(T, B[0] + 0.5, 2.2)
+        xe = 130 + (720 - 130) * p
+        xs = np.arange(130, xe, 18)
+        for x in xs:
+            dot(d, x, f(x), 3, GRAY)
+        if T >= B[1]:
+            pts = [(x, f(x)) for x in np.arange(130, 721, 6)]
+            d.line(pts, fill=CY, width=5, joint='curve')
+            Wt(d, T, B[1] + 0.6, 450, 140, '拋物線', 26, CY, 'm')
+        bx = xe
+        dot(d, bx, f(bx) - 2, 14, CO)
+        d.arc([bx - 14, f(bx) - 16, bx + 14, f(bx) + 12], 60, 300, fill=(150, 70, 20), width=2)
+    if T >= B[2]:
+        dot(d, vx, vy, 10, CP)
+        Wt(d, T, B[2] + 0.4, 470, 196, '頂點 (h, k)', 24, CP)
+        Wt(d, T, B[2] + 1.4, 70, 150, 'y = a(x − h)² + k', 32, CC)
+    Wt(d, T, B[3] + 0.4, 70, 482, 'a > 0：開口向上 ∪ 有最小值', 22, CG)
+    Wt(d, T, B[3] + 2.6, 480, 482, 'a < 0：開口向下 ∩ 有最大值', 22, CO)
+
+
+def b_prob(img, d, T, B):
+    if T >= B[0]:
+        q = back(prog(T, B[0] + 0.2, 0.5))
+        s = 120 * q
+        x0, y0 = 150 - s / 2, 230 - s / 2
+        d.rounded_rectangle([x0, y0, x0 + s, y0 + s], int(18 * q) + 1, fill=CW)
+        if q >= 0.99:
+            for (a, b) in ((0.27, 0.25), (0.27, 0.5), (0.27, 0.75), (0.73, 0.25), (0.73, 0.5), (0.73, 0.75)):
+                dot(d, x0 + s * a, y0 + s * b, 9, (200, 40, 50))
+        Wt(d, T, B[0] + 0.6, 250, 180, '擲出 6 的機率？', 28, CW)
+    Wt(d, T, B[1] + 0.4, 250, 235, 'P = 想要的 ÷ 全部 = 1/6', 30, CY)
+    if T >= B[2]:
+        y = 335
+        p = ease(prog(T, B[2] + 0.3, 0.8))
+        d.line([(90, y), (90 + 430 * p, y)], fill=CW, width=4)
+        for f_, lab in ((0, '0 不可能'), (0.5, '1/2'), (1, '1 一定')):
+            if p >= f_:
+                x = 90 + 430 * f_
+                d.line([(x, y - 10), (x, y + 10)], fill=CW, width=3)
+                txt(d, x, y + 14, lab, 20, CW, 'm')
+        if T >= B[2] + 1.5:
+            dot(d, 90 + 430 / 6, y, 9, CP)
+            txt(d, 90 + 430 / 6, y - 40, '1/6', 22, CP, 'm')
+    if T >= B[3]:
+        y, top, bot = 455, 425, 485
+        xs = [120, 300, 420, 600, 840]
+        labs = ['最小', 'Q₁', '中位數', 'Q₃', '最大']
+        p = ease(prog(T, B[3] + 0.4, 0.8))
+        d.line([(xs[0], y), (xs[0] + (xs[4] - xs[0]) * p, y)], fill=CW, width=3)
+        if p >= 1:
+            d.rectangle([xs[1], top, xs[3], bot], fill=(60, 110, 150), outline=CW, width=3)
+            d.line([(xs[2], top), (xs[2], bot)], fill=CY, width=4)
+            for x in (xs[0], xs[4]):
+                d.line([(x, top + 10), (x, bot - 10)], fill=CW, width=3)
+            for k, (x, l) in enumerate(zip(xs, labs)):
+                Wt(d, T, B[3] + 1.4 + k * 0.6, x, 392, l, 20, CY if k == 2 else CW, 'm')
+
+
+def b_volume(img, d, T, B):
+    Wt(d, T, B[2] + 0.4, 70, 145, '柱體 = 底面積 × 高', 28, CC)
+    Wt(d, T, B[2] + 2.4, 70, 190, '錐體 = ⅓ × 底面積 × 高'.replace('⅓', '1/3'), 28, CY)
+    ccx, top, bot, rx = 290, 250, 470, 90
+    d.polygon([(ccx, top), (ccx - rx, bot), (ccx + rx, bot)], fill=(50, 105, 140))
+    d.line([(ccx, top), (ccx - rx, bot)], fill=CW, width=3)
+    d.line([(ccx, top), (ccx + rx, bot)], fill=CW, width=3)
+    d.ellipse([ccx - rx, bot - 14, ccx + rx, bot + 14], outline=CW, width=3, fill=(50, 105, 140))
+    txt(d, ccx, bot + 22, '圓錐', 22, CW, 'm')
+    X0, X1 = 520, 700
+    level = 0
+    pours = [B[1] + 1.2, B[1] + 3.2, B[1] + 5.2] if len(B) > 1 else []
+    for k, t0 in enumerate(pours):
+        if T >= t0:
+            level = k + prog(T, t0, 0.9)
+    wy = bot - (bot - top) * level / 3
+    if level > 0:
+        d.rectangle([X0, wy, X1, bot], fill=(50, 105, 140))
+        d.ellipse([X0, wy - 14, X1, wy + 14], fill=(80, 150, 190))
+    d.line([(X0, top), (X0, bot)], fill=CW, width=3)
+    d.line([(X1, top), (X1, bot)], fill=CW, width=3)
+    d.ellipse([X0, top - 14, X1, top + 14], outline=CW, width=3)
+    d.arc([X0, bot - 14, X1, bot + 14], 0, 180, fill=CW, width=3)
+    txt(d, (X0 + X1) / 2, bot + 22, '圓柱', 22, CW, 'm')
+    for k, t0 in enumerate(pours):
+        if t0 <= T < t0 + 0.9:
+            d.line([(610, 175), (610, wy)], fill=CC, width=8)
+        if T >= t0:
+            msg = f'倒第 {k + 1} 次' + ('：滿了！' if k == 2 and T >= t0 + 0.9 else '')
+            d.rectangle([515, 180, 800, 222], fill=BOARD)
+            txt(d, 520, 185, msg, 26, CY)
+    if T >= B[1] + 6.4:
+        txt(d, 430, 330, '× 3', 44, CY, 'm', stroke=2, sfill=BOARD)
+
+
+def b_boss(img, d, T, B):
+    hp = 1.0
+    for k in (1, 2, 3):
+        if T >= B[k] + 1.0:
+            hp = 1 - k / 3 + (1 / 3) * (1 - ease(prog(T, B[k] + 1.0, 0.6)))
+    hp = clamp(hp)
+    defeat = prog(T, B[4], 0.9) if T >= B[4] else 0
+    d.rounded_rectangle([200, 138, 730, 166], 8, fill=(60, 40, 50))
+    if hp > 0:
+        d.rounded_rectangle([200, 138, 200 + 530 * hp, 166], 8, fill=CR)
+    txt(d, 465, 98, '會考魔王 HP', 24, CW, 'm')
+    s = 1 - ease(defeat)
+    if s > 0.02:
+        shake = 0
+        for k in (1, 2, 3):
+            if B[k] + 1.0 <= T < B[k] + 1.5:
+                shake = math.sin(T * 80) * 10
+        cx, cy = 465 + shake, 340
+
+        def P(x, y):
+            return (cx + x * s, cy + y * s)
+        purple = (120, 60, 150)
+        d.polygon([P(-80, -70), P(-110, -150), P(-40, -95)], fill=(230, 220, 200))
+        d.polygon([P(80, -70), P(110, -150), P(40, -95)], fill=(230, 220, 200))
+        d.ellipse([P(-130, -110), P(130, 140)], fill=purple)
+        for sx in (-1, 1):
+            d.ellipse([P(sx * 50 - 26, -40), P(sx * 50 + 26, 10)], fill=(255, 240, 120))
+            d.ellipse([P(sx * 50 - 9, -22), P(sx * 50 + 9, 2)], fill=(30, 10, 20))
+            d.line([P(sx * 20, -50), P(sx * 80, -70)], fill=(40, 20, 40), width=max(1, int(8 * s)))
+        d.chord([P(-60, 30), P(60, 110)], 0, 180, fill=(40, 10, 30))
+        for k in range(5):
+            x = -48 + k * 24
+            d.polygon([P(x, 70), P(x + 12, 70), P(x + 6, 86)], fill=(255, 255, 255))
+        txt(d, cx, cy + 112 * s, '會考', int(max(8, 30 * s)), CY, 'm')
+    for k in (1, 2, 3):
+        t0 = B[k] + 1.0
+        if t0 <= T < t0 + 1.2:
+            p = prog(T, t0, 1.2)
+            txt(d, 640, 260 - 60 * p, '−33', 44, CY, 'm', stroke=3, sfill=(120, 30, 30))
+            rr = 40 + 80 * p
+            for j in range(8):
+                a = math.radians(j * 45)
+                d.line([(465 + rr * 0.6 * math.cos(a), 330 + rr * 0.6 * math.sin(a)),
+                        (465 + rr * math.cos(a), 330 + rr * math.sin(a))], fill=CY, width=5)
+    if T >= B[4] + 0.6:
+        rnd = random.Random(7)
+        for j in range(60):
+            x = rnd.uniform(40, 890)
+            sp = rnd.uniform(80, 180)
+            y = 72 + ((T - B[4]) * sp + rnd.uniform(0, 460)) % 455
+            c = rnd.choice([CY, CP, CC, CG, CO])
+            w_ = rnd.uniform(6, 12)
+            d.rectangle([x, y, x + w_, y + w_ * 0.6], fill=c)
+        p = back(prog(T, B[4] + 0.6, 0.6))
+        txt(d, 465, 200, 'VICTORY!', max(8, int(72 * p)), CY, 'm', stroke=3, sfill=(120, 70, 0))
+        Wt(d, T, B[4] + 2.0, 465, 310, '① 懂原理，不死背', 34, CW, 'm')
+        Wt(d, T, B[4] + 3.4, 465, 365, '② 整理錯題本', 34, CW, 'm')
+        Wt(d, T, B[4] + 4.8, 465, 420, '③ 每天練一點', 34, CW, 'm')
+
+# ================================================================ SCRIPT
+
+
+def O(text, **k):
+    return dict(sp='O', text=text, **k)
+
+
+def K(text, mood='normal', **k):
+    return dict(sp='K', text=text, mood=mood, **k)
+
+
+def THINK():
+    return dict(sp='N', text='（倒數 5 秒，一起想想看！）', dur=5.5, mood='think', sfx='tick')
+
+
+SCENES = []
+
+
+def level(r, topics):
+    SCENES.append(dict(kind='level', region=r, topics=topics, dur=3.6))
+
+
+def talk(r, header, beats, board, stamp=None):
+    SCENES.append(dict(kind='talk', region=r, header=header, beats=beats, board=board, stamp=stamp))
+
+
+SCENES.append(dict(kind='title', region=0, dur=4.5))
+talk(0, '序章：數學王國', [
+    K('唉……明年就要會考了，國中數學三年的考點那麼多，我根本不知道從哪裡開始……', 'sad'),
+    O('呼呼！別擔心，我是數學王國的歐博士。跟我走一趟冒險，就能把考點一網打盡！'),
+    O('數學王國有六個關卡，從七上一路到九下。每一關結束都有隨堂小測驗喔！'),
+    K('好！出發吧！', 'happy'),
+], b_intro)
+
+# ---- 七上
+level(1, '負數 · 因數倍數 · 科學記號 · 一元一次方程式')
+talk(1, '① 負數與數線', [
+    K('歐博士，冬天合歡山的氣溫是零下 3 度，「零下」要怎麼寫啊？', 'think'),
+    O('比 0 還小的數叫做「負數」，零下 3 度就寫成 −3。我們把數排在「數線」上看看！'),
+    O('往右越來越大，往左越來越小。−3 和 3 離 0 一樣遠，所以它們的「絕對值」都是 3。'),
+    O('必考陷阱：(−2)² 是 (−2)×(−2) = 4，但 −2² 是 −(2×2) = −4，括號差很多！'),
+    K('原來括號這麼重要，我記住了！', 'wow'),
+], b_numline, stamp=(3, 0.2))
+talk(1, '② 質因數分解・公因數與公倍數', [
+    K('我有 72 顆糖要平分裝袋，可以怎麼分呢？', 'think'),
+    O('先把 72 拆成「質數」相乘，這叫質因數分解。像一棵樹一樣一直拆下去！'),
+    O('72 = 2×2×2×3×3，用指數寫成 2³×3²。指數就是「同一個數乘了幾次」。'),
+    O('最大公因數：共同的質因數取「少」的；最小公倍數：每個質因數取「多」的。'),
+], b_factor, stamp=(3, 0.2))
+talk(1, '③ 科學記號與指數律', [
+    K('地球到太陽大約 150000000 公里，0 好多，好難數！', 'sad'),
+    O('用科學記號！寫成 a × 10ⁿ，a 要介於 1 和 10 之間。150000000 = 1.5 × 10⁸。'),
+    O('很小的數也可以：0.00032 = 3.2 × 10⁻⁴，小數點往右移 4 位，指數就是 −4。'),
+    O('再記住指數律：同底數相乘，指數相加；次方再次方，指數相乘！'),
+], b_sci, stamp=(3, 0.2))
+talk(1, '④ 一元一次方程式', [
+    K('3 本一樣的筆記本加一塊 5 元橡皮擦，總共 20 元，筆記本一本多少錢？', 'think'),
+    O('設筆記本一本 x 元，列式：3x + 5 = 20。方程式就像天平，兩邊永遠一樣重。'),
+    O('兩邊同時拿走 5，變成 3x = 15；再兩邊同除以 3，就得到 x = 5！'),
+    O('這就是「移項」：+5 移到另一邊變成 −5。算完記得代回去驗算喔！'),
+], b_balance, stamp=(3, 0.2))
+talk(1, '隨堂小測驗 · 七上', [
+    O('隨堂小測驗！解方程式：3x − 5 = 2x + 7。'),
+    THINK(),
+    K('x 移到左邊、−5 移到右邊……3x − 2x = 7 + 5，x = 12！', 'happy', sfx='ding'),
+    O('答對了！第一關通過，我們往方程森林前進！'),
+], make_quiz([('3x − 5 = 2x + 7', 50)], 1, 2, ['x = 12']), stamp=(2, 0.6, '答對！'))
+
+# ---- 七下
+level(2, '聯立方程式 · 坐標平面 · 比例 · 不等式')
+talk(2, '① 二元一次聯立方程式：雞兔同籠', [
+    K('籠子裡有雞也有兔，一共 10 個頭、28 隻腳，到底各有幾隻？', 'think'),
+    O('這是古代名題「雞兔同籠」！設雞 x 隻、兔 y 隻，就能列出兩條方程式。'),
+    O('頭：x + y = 10；腳：2x + 4y = 28。把第一式乘以 2 再相減，x 就被消掉了！'),
+    O('2y = 8，所以兔 4 隻、雞 6 隻。這招叫「加減消去法」，另一招是「代入消去法」。'),
+], b_hen, stamp=(3, 0.2))
+talk(2, '② 直角坐標平面', [
+    K('我撿到一張藏寶圖，上面寫「寶藏在 (3, −2)」，這是什麼意思？', 'wow'),
+    O('這是坐標！第一個數是 x，管左右；第二個數是 y，管上下。'),
+    O('從原點 O 出發，向右 3 格、再向下 2 格，寶藏就在這裡！'),
+    O('四個象限的符號要背熟：一 (+,+)、二 (−,+)、三 (−,−)、四 (+,−)。寶藏在第四象限！'),
+], b_coord, stamp=(3, 0.2))
+talk(2, '③ 比例式・正比與反比', [
+    K('媽媽做鬆餅，2 杯麵粉配 3 顆蛋。如果用 6 杯麵粉，要幾顆蛋？', 'think'),
+    O('列比例式 2 : 3 = 6 : x。外項乘積等於內項乘積：2x = 18，x = 9 顆！'),
+    O('麵粉越多、蛋越多，比值固定，這叫「正比」：y = kx，圖形是通過原點的直線。'),
+    O('「路程一樣，速度越快、時間越短」，乘積固定，就是「反比」：xy = k。'),
+], b_ratio, stamp=(2, 0.2))
+talk(2, '隨堂小測驗 · 七下', [
+    O('測驗前先教一招：不等式兩邊同乘或同除以「負數」時，不等號要轉向！'),
+    O('題目來了：解不等式 −2x > 6。'),
+    THINK(),
+    K('兩邊除以 −2……x > −3！', 'wow', sfx='buzz'),
+    O('啊，掉進陷阱了！除以負數要變向，正確答案是 x < −3。', sfx='ding'),
+    K('差一點點！這個陷阱我記住了！', 'sad'),
+], make_quiz([('−2x > 6', 50)], 2, 4, ['x < −3'], wrong_i=3, wrong_lines=['x > −3'], top=quiz_ineq_top, q_y=245))
+
+# ---- 八上
+level(3, '乘法公式 · 平方根與畢氏定理 · 因式分解 · 一元二次方程式')
+talk(3, '① 乘法公式', [
+    K('歐博士，(a+b)² 是不是就等於 a² + b²？', 'think'),
+    O('很多人都這樣錯！我們畫一個邊長 a+b 的正方形來看看。'),
+    O('切開來有一塊 a²、一塊 b²，還有兩塊 ab！所以 (a+b)² = a² + 2ab + b²。'),
+    O('還有 (a−b)² 和平方差公式。拿來速算超快：99² = (100−1)² = 9801！'),
+    K('原來公式是從面積來的，不用死背！', 'wow'),
+], b_square, stamp=(2, 3.6))
+talk(3, '② 平方根與畢氏定理', [
+    K('梯子靠在牆上，牆腳到梯腳 4 公尺、梯子頂端高 3 公尺，梯子有多長？', 'think'),
+    O('直角三角形有個超有名的祕密：在每一邊畫正方形，兩個小正方形的面積加起來，剛好等於大的！'),
+    O('3² + 4² = 9 + 16 = 25，所以斜邊 c = √25 = 5 公尺。√ 就是「平方根」。'),
+    O('常見的整數組合要背起來，考試直接秒殺：3-4-5、5-12-13、8-15-17！'),
+], b_pyth, stamp=(1, 3.0))
+talk(3, '③ 因式分解與一元二次方程式', [
+    K('乘法公式我會了，那如果反過來呢？', 'think'),
+    O('反過來就是「因式分解」：把多項式拆成相乘的樣子，例如 x² + 5x + 6 = (x + 2)(x + 3)。'),
+    O('用「十字交乘法」：找兩個數，相乘是 6、相加是 5，答案就是 2 和 3！'),
+    O('解 x² + 5x + 6 = 0：兩數相乘是 0，其中一個一定是 0，所以 x = −2 或 −3。拆不開就用公式解！'),
+], b_factor2, stamp=(3, 0.2))
+talk(3, '隨堂小測驗 · 八上', [
+    O('隨堂小測驗！直角三角形的兩股長是 6 和 8，斜邊是多少？'),
+    THINK(),
+    K('6² + 8² = 36 + 64 = 100，√100 = 10！', 'happy', sfx='ding'),
+    O('完全正確！6-8-10 其實就是 3-4-5 放大兩倍。代數城堡攻略完成！'),
+], make_quiz([('直角三角形兩股長 6 和 8', 40), ('斜邊 = ?', 44)], 1, 2, ['斜邊 = 10', '6² + 8² = 100 = 10²']), stamp=(2, 0.6, '答對！'))
+
+# ---- 八下
+level(4, '等差數列與級數 · 線型函數 · 三角形 · 平行與多邊形')
+talk(4, '① 等差數列與等差級數', [
+    K('老師要我們算 1 + 2 + 3 + … + 100，算到天黑也算不完啦！', 'sad'),
+    O('數學家高斯小時候就秒解這題：頭尾配對！1+100、2+99、3+98……每一對都是 101。'),
+    O('一共 50 對，101 × 50 = 5050！公式是：項數 ×（首項 + 末項）÷ 2。'),
+    O('像 1, 4, 7, 10… 每次都加一樣的數，叫「等差數列」，第 n 項 = 首項 + (n−1) × 公差。'),
+], b_gauss, stamp=(2, 0.4))
+talk(4, '② 線型函數', [
+    K('搭計程車起跳 85 元，之後每公里加 25 元，車資要怎麼算？', 'think'),
+    O('設距離 x 公里、車資 y 元，就是 y = 25x + 85。這種長相叫「線型函數」y = ax + b。'),
+    O('畫出來是一條直線！a 是斜率，決定線有多陡；b 是截距，就是和 y 軸相交的地方。'),
+    O('a > 0 往右上升，a < 0 往右下降，a = 0 就是一條水平線，叫「常數函數」。'),
+], b_taxi, stamp=(2, 0.2))
+talk(4, '③ 三角形的內角、外角與全等', [
+    K('為什麼三角形的內角和一定是 180 度？', 'think'),
+    O('做個實驗：把三個角剪下來拼在一起，剛好拼成一條直線，也就是 180°！'),
+    O('外角也很好用：一個外角 = 和它不相鄰的兩個內角相加。'),
+    O('判斷兩個三角形全等有五招：SSS、SAS、ASA、AAS、RHS。注意！SSA 不能用！'),
+], b_triangle, stamp=(3, 0.2))
+talk(4, '④ 多邊形內角和與平行線', [
+    K('那四邊形、五邊形的內角和要怎麼算？', 'think'),
+    O('從一個頂點畫對角線，把 n 邊形切成 (n − 2) 個三角形，內角和就是 (n − 2) × 180°。'),
+    O('兩條平行線被一條線截過：同位角相等、內錯角相等、同側內角互補。'),
+], b_polygon, stamp=(2, 0.2))
+talk(4, '隨堂小測驗 · 八下', [
+    O('隨堂小測驗！正六邊形的每一個內角是幾度？'),
+    THINK(),
+    K('內角和是 (6−2) × 180° = 720°，再平分成 6 份……120°！', 'happy', sfx='ding'),
+    O('漂亮！正多邊形每個角都一樣大，總和平分就對了。'),
+], make_quiz([('正六邊形', 44), ('每個內角 = ?', 44)], 1, 2, ['120°', '(6 − 2) × 180° ÷ 6']), stamp=(2, 0.6, '答對！'))
+
+# ---- 九上
+level(5, '相似形 · 圓 · 外心內心重心')
+talk(5, '① 相似形：用影子量樹高', [
+    K('學校的大樹好高，沒辦法用尺量，怎麼辦？', 'sad'),
+    O('用影子！同一個時間，太陽光是平行的，人和樹的影子會形成「相似三角形」。'),
+    O('你身高 1.5 公尺、影長 2 公尺；樹影長 8 公尺。對應邊成比例：1.5 : 2 = h : 8，樹高 6 公尺！'),
+    O('相似的判別：AA、SAS、SSS。記住：邊長比是 a : b，面積比就是 a² : b²！'),
+], b_shadow, stamp=(3, 0.2))
+talk(5, '② 圓：圓心角、圓周角與切線', [
+    K('圓的題目角度好多，看得我頭好暈……', 'sad'),
+    O('抓住一個關鍵：同一段弧所對的「圓周角」，是「圓心角」的一半！'),
+    O('所以直徑所對的圓周角一定是 90°。還有，切線一定和半徑垂直。'),
+    O('從圓外一點畫兩條切線，兩條切線段一樣長，這也很常考！'),
+], b_circle, stamp=(1, 3.0))
+talk(5, '③ 三角形的三心', [
+    K('外心、內心、重心……名字都好像，要怎麼分？', 'think'),
+    O('外心：三邊「中垂線」的交點，到三個「頂點」一樣遠，可以畫出外接圓。'),
+    O('內心：三個「角平分線」的交點，到三個「邊」一樣遠，可以畫出內切圓。'),
+    O('重心：三條「中線」的交點，把中線分成 2 : 1，是三角形的平衡點，一根手指就能撐住！'),
+], b_centers, stamp=(3, 0.2))
+talk(5, '隨堂小測驗 · 九上', [
+    O('隨堂小測驗！兩個相似三角形，邊長比是 2 : 3，面積比是多少？'),
+    THINK(),
+    K('面積要平方……4 : 9！', 'happy', sfx='ding'),
+    O('正確！如果問體積比就要立方，變成 8 : 27。最後一關：魔王之塔！'),
+], make_quiz([('相似三角形　邊長比 2 : 3', 40), ('面積比 = ?', 44)], 1, 2, ['4 : 9', '2² : 3² = 4 : 9']), stamp=(2, 0.6, '答對！'))
+
+# ---- 九下
+level(6, '二次函數 · 統計與機率 · 立體圖形')
+talk(6, '① 二次函數與拋物線', [
+    K('我投籃的時候，球飛出去的路線是一條弧線耶！', 'wow'),
+    O('那條弧線叫「拋物線」，就是二次函數 y = ax² + bx + c 的圖形。'),
+    O('把它寫成頂點式 y = a(x − h)² + k，頂點 (h, k) 一眼就看出來，最高點或最低點就在那裡！'),
+    O('a > 0 開口向上，有最小值；a < 0 開口向下，有最大值。|a| 越大，開口越窄。'),
+], b_parabola, stamp=(2, 1.4))
+talk(6, '② 機率與統計', [
+    K('擲一顆骰子，擲出 6 點的機會有多大？', 'think'),
+    O('機率 = 想要的結果數 ÷ 全部可能的結果數。骰子有 6 面，擲出 6 的機率是 1/6。'),
+    O('機率一定介於 0 和 1 之間：不可能發生是 0，一定會發生是 1。'),
+    O('統計要會看「盒狀圖」：最小值、Q₁、中位數、Q₃、最大值，五個數字畫成一個盒子。'),
+], b_prob, stamp=(3, 0.2))
+talk(6, '③ 立體圖形：柱體與錐體', [
+    K('圓錐和圓柱的底一樣大、高也一樣，誰裝的水比較多？', 'think'),
+    O('來做倒水實驗：用圓錐裝滿水，倒進圓柱……一次、兩次、三次，剛好滿了！'),
+    O('所以錐體體積 = 1/3 × 底面積 × 高，柱體體積 = 底面積 × 高。'),
+], b_volume, stamp=(2, 2.4))
+talk(6, '隨堂小測驗 · 九下', [
+    O('最後一題測驗！y = 2(x − 3)² + 1 的頂點是哪裡？最小值是多少？'),
+    THINK(),
+    K('頂點是 (−3, 1)！', 'wow', sfx='buzz'),
+    O('小心！頂點式是 x − h，所以 h = 3，不是 −3。頂點 (3, 1)，開口向上，最小值是 1。', sfx='ding'),
+    K('原來看到「減」，h 才是正的！我懂了！', 'happy'),
+], make_quiz([('y = 2(x − 3)² + 1', 46), ('頂點？最小值？', 36)], 1, 3, ['頂點 (3, 1)', '最小值 = 1'], wrong_i=2, wrong_lines=['頂點 (−3, 1)']))
+
+# ---- 終章
+talk(7, '終章：會考魔王', [
+    O('小宇，你已經走完整個數學王國……小心！會考魔王出現了！'),
+    K('我不怕！負數、因數、科學記號、方程式、坐標、比例！', 'wow', sfx='hit'),
+    K('乘法公式、畢氏定理、因式分解、數列、函數、三角形！', 'wow', sfx='hit'),
+    K('相似形、圓、三心、拋物線、機率、立體圖形！全部收下！', 'wow', sfx='hit'),
+    O('魔王被打倒了！最後送你三個祕訣：懂原理不死背、整理錯題本、每天練一點。', sfx='fanfare'),
+    K('會考，我準備好了！大家一起加油！', 'happy'),
+], b_boss)
+SCENES.append(dict(kind='end', region=7, dur=5.0))
+
+# ---------------------------------------------------------------- timing
+
+
+def beat_dur(b):
+    if 'dur' in b:
+        return b['dur']
+    return 1.2 + len(b['text']) / 8.0
+
+
+def layout():
+    t = 0.0
+    for sc in SCENES:
+        if sc['kind'] == 'talk':
+            B, s = [], 0.4
+            for b in sc['beats']:
+                B.append(s)
+                s += beat_dur(b)
+            sc['B'] = B
+            sc['dur'] = s + 0.6
+        sc['frames'] = int(round(sc['dur'] * FPS))
+        sc['start'] = t
+        t += sc['frames'] / FPS
+    return t
+
+
+TOTAL = layout()
+
+# ---------------------------------------------------------------- frame rendering
+_wrap_cache = {}
+
+
+def topbar(d, sc, gT):
+    r = sc['region']
+    g, nm = REG[r][0], REG[r][1]
+    lab = f'{g}・{nm}' if r in (0, 7) else f'LEVEL {r}・{g}・{nm}'
+    txt(d, 24, 12, lab, 26, CW)
+    x0, x1 = 860, 1250
+    d.rounded_rectangle([x0, 20, x1, 36], 8, fill=(255, 255, 255, 60), outline=(200, 200, 200), width=1)
+    p = clamp(gT / TOTAL)
+    if p > 0.01:
+        d.rounded_rectangle([x0, 20, x0 + (x1 - x0) * p, 36], 8, fill=CY)
+    for i in range(1, 7):
+        x = x0 + (x1 - x0) * i / 7
+        dot(d, x, 28, 4, (90, 90, 90))
+    txt(d, x0 - 10, 14, '進度', 20, CW, 'r')
+
+
+def render_talk(sc, T):
+    r = sc['region']
+    img = base(r).copy()
+    d = ImageDraw.Draw(img)
+    topbar(d, sc, sc['start'] + T)
+    txt(d, 56, 84, sc['header'], 30, CY)
+    B = sc['B']
+    sc['board'](img, d, T, B)
+    if sc.get('stamp'):
+        st = sc['stamp']
+        draw_stamp(img, T, B[st[0]] + st[1], st[2] if len(st) > 2 else '必考！')
+    i = max(k for k in range(len(B)) if B[k] <= T) if T >= B[0] else 0
+    b = sc['beats'][i]
+    lt = max(0.0, T - B[i])
+    text = b['text']
+    key = text
+    if key not in _wrap_cache:
+        _wrap_cache[key] = wrap(text, 32, 1170)
+    lines = _wrap_cache[key]
+    n = int(lt * 16) + 1 if T >= B[0] else 0
+    typing = n < len(text)
+    sp = b['sp']
+    c1 = REG[r][2][0]
+    glow = mix(mix(c1, (255, 255, 255), 0.12), (255, 255, 255), 0.25)
+    oy = 190 - (abs(math.sin(T * 7)) * 8 if sp == 'O' and typing else 0)
+    ky = 415 - (abs(math.sin(T * 7)) * 8 if sp == 'K' and typing else 0)
+    if sp == 'O' and T >= B[0]:
+        d.ellipse([1085 - 120, 190 - 110, 1085 + 120, 190 + 110], fill=glow)
+    if sp == 'K':
+        d.ellipse([1085 - 115, 415 - 105, 1085 + 115, 415 + 105], fill=glow)
+    owl(d, 1085, oy, 0.95, T, sp == 'O' and typing)
+    mood = b.get('mood', 'normal') if sp in ('K', 'N') else ('happy' if i > 0 and sc['beats'][i - 1]['sp'] == 'K' else 'normal')
+    kid(d, 1085, ky, 0.95, T + 1.3, sp == 'K' and typing, mood)
+    # dialog
+    if sp in ('O', 'K'):
+        name, col = ('歐博士', (190, 128, 36)) if sp == 'O' else ('小宇', (60, 120, 220))
+        w = text_w(name, 26) + 36
+        d.rounded_rectangle([44, 532, 44 + w, 570], 12, fill=col)
+        txt(d, 44 + w / 2, 536, name, 26, (255, 255, 255), 'm')
+        tc = (40, 38, 48)
+    else:
+        tc = (120, 110, 130)
+    left = n
+    for li, line in enumerate(lines[:3]):
+        if left <= 0:
+            break
+        txt(d, 62, 584 + li * 42, line[:left], 32, tc)
+        left -= len(line)
+    if not typing and T >= B[0] and int(T * 2) % 2 == 0 and i < len(B) - 1:
+        d.polygon([(1222, 680), (1238, 680), (1230, 690)], fill=(150, 140, 150))
+    return img
+
+
+def floaters(d, T, c, seed):
+    rnd = random.Random(seed)
+    syms = list('+−×÷=πx²√%∠△≤') + ['3', '7', '1/2', 'y', '0']
+    for _ in range(26):
+        s = rnd.choice(syms)
+        x = rnd.uniform(0, W)
+        sp = rnd.uniform(20, 60)
+        sz = rnd.randint(24, 60)
+        y = (rnd.uniform(0, H + 100) - T * sp) % (H + 100) - 60
+        txt(d, x, y, s, sz, c)
+
+
+def render_level(sc, T):
+    r = sc['region']
+    c1, c2 = REG[r][2]
+    img = gradient(c1, c2)
+    d = ImageDraw.Draw(img)
+    floaters(d, T, mix(c2, (255, 255, 255), 0.18), r)
+    p = ease(prog(T, 0.0, 0.7))
+    x = 640 - (1 - p) * 1000
+    if sc['kind'] == 'level':
+        txt(d, x, 150, f'LEVEL {r}', 110, (255, 255, 255), 'm', stroke=5, sfill=mix(c1, (0, 0, 0), 0.5))
+        q = back(prog(T, 0.5, 0.6))
+        if q > 0:
+            txt(d, 640, 300, f'{REG[r][0]}　「{REG[r][1]}」', max(8, int(72 * q)), CY, 'm', stroke=4, sfill=mix(c1, (0, 0, 0), 0.5))
+        n = int(max(0, T - 1.1) * 22)
+        txt(d, 640, 420, sc['topics'][:n], 32, CW, 'm')
+        owl(d, 1130, 600 - abs(math.sin(T * 6)) * 14, 0.6, T, False)
+        kid(d, 1010, 610 - abs(math.sin(T * 6 + 1)) * 14, 0.6, T, False, 'happy')
+    elif sc['kind'] == 'title':
+        q = back(prog(T, 0.1, 0.7))
+        txt(d, 640, 120, '國中數學', max(8, int(110 * q)), CY, 'm', stroke=6, sfill=(40, 30, 70))
+        q2 = back(prog(T, 0.6, 0.7))
+        txt(d, 640, 270, '考點大冒險', max(8, int(120 * q2)), (255, 255, 255), 'm', stroke=6, sfill=(40, 30, 70))
+        n = int(max(0, T - 1.3) * 18)
+        txt(d, 640, 440, '七年級 → 九年級　必考重點，一次通關！'[:n], 36, CC, 'm')
+        owl(d, 360, 590 - abs(math.sin(T * 5)) * 12, 0.7, T, False)
+        kid(d, 920, 600 - abs(math.sin(T * 5 + 1)) * 12, 0.7, T, False, 'happy')
+    else:
+        q = back(prog(T, 0.2, 0.7))
+        txt(d, 640, 170, '恭喜通關！', max(8, int(110 * q)), CY, 'm', stroke=6, sfill=(60, 20, 50))
+        n = int(max(0, T - 1.0) * 18)
+        txt(d, 640, 340, '會考加油，你一定可以的！'[:n], 48, (255, 255, 255), 'm')
+        n2 = int(max(0, T - 2.6) * 18)
+        txt(d, 640, 420, '覺得有幫助，記得分享給同學一起複習！'[:n2], 30, CC, 'm')
+        owl(d, 420, 600 - abs(math.sin(T * 5)) * 12, 0.7, T, False)
+        kid(d, 860, 610 - abs(math.sin(T * 5 + 1)) * 12, 0.7, T, False, 'happy')
+    return img
+
+
+def render(sc, T):
+    return render_talk(sc, T) if sc['kind'] == 'talk' else render_level(sc, T)
+
+
+def render_scene(i):
+    sc = SCENES[i]
+    out = f'{WORK}/seg_{i:03d}.mp4'
+    cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS),
+           '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-threads', '1', out]
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    for f in range(sc['frames']):
+        p.stdin.write(render(sc, f / FPS).tobytes())
+    p.stdin.close()
+    p.wait()
+    return out
+
+# ---------------------------------------------------------------- audio
+SR = 44100
+
+
+def env(n, a=0.005, rel=None):
+    e = np.ones(n)
+    na = max(1, int(a * SR))
+    e[:na] = np.linspace(0, 1, na)
+    if rel is None:
+        e *= np.exp(-np.arange(n) / SR * 6)
+    return e
+
+
+def osc(f, dur, kind='sq'):
+    t = np.arange(int(SR * dur)) / SR
+    if kind == 'sq':
+        return np.sign(np.sin(2 * np.pi * f * t)) * 0.5
+    if kind == 'tri':
+        return 2 / np.pi * np.arcsin(np.sin(2 * np.pi * f * t))
+    return np.sin(2 * np.pi * f * t)
+
+
+def mf(m):
+    return 440 * 2 ** ((m - 69) / 12)
+
+
+def region_loop(r):
+    rnd = random.Random(100 + r)
+    bpm = [104, 116, 112, 108, 120, 100, 118, 126][r]
+    root = [60, 62, 57, 64, 59, 61, 58, 55][r]
+    minor = r in (6, 7)
+    prog_ = [0, 8, 3, 10] if minor else [0, 9, 5, 7]
+    scale = [0, 3, 5, 7, 10, 12, 15] if minor else [0, 2, 4, 7, 9, 12, 14]
+    step = 60 / bpm / 2
+    nstep = 32
+    out = np.zeros(int(SR * step * nstep) + SR)
+    for bar in range(4):
+        ch = root + prog_[bar]
+        for q in range(4):
+            i0 = int(SR * step * (bar * 8 + q * 2))
+            n = osc(mf(ch - 24 + (12 if q % 2 else 0)), step * 2, 'tri') * env(int(SR * step * 2)) * 0.10
+            out[i0:i0 + len(n)] += n
+        for s in range(8):
+            i0 = int(SR * step * (bar * 8 + s))
+            nz = np.random.RandomState(bar * 8 + s).randn(int(SR * 0.03))
+            nz = np.diff(nz, prepend=0) * np.exp(-np.arange(len(nz)) / SR * 120) * (0.012 if s % 2 else 0.02)
+            out[i0:i0 + len(nz)] += nz
+            if rnd.random() < 0.68:
+                deg = rnd.choice(scale)
+                m = root + 12 + (prog_[bar] % 12 if rnd.random() < 0.3 else 0) + deg
+                while m > root + 31:
+                    m -= 12
+                ln = step * rnd.choice([1, 1, 2])
+                n = osc(mf(m), ln, 'sq') * env(int(SR * ln)) * 0.035
+                out[i0:i0 + len(n)] += n
+    return out[:int(SR * step * nstep)]
+
+
+def sfx(name):
+    if name == 'pop':
+        t = np.arange(int(SR * 0.06)) / SR
+        return np.sin(2 * np.pi * (700 + 3000 * t) * t) * np.exp(-t * 50) * 0.12
+    if name == 'tick':
+        t = np.arange(int(SR * 0.05)) / SR
+        return np.sin(2 * np.pi * 1500 * t) * np.exp(-t * 90) * 0.25
+    if name == 'ding':
+        t = np.arange(int(SR * 0.9)) / SR
+        a = (np.sin(2 * np.pi * 1318.5 * t) + 0.6 * np.sin(2 * np.pi * 1975.5 * t)) * np.exp(-t * 5)
+        b = np.zeros_like(a)
+        k = int(0.1 * SR)
+        b[k:] = (np.sin(2 * np.pi * 1975.5 * t[:-k]) * np.exp(-t[:-k] * 5))
+        return (a + b) * 0.16
+    if name == 'buzz':
+        t = np.arange(int(SR * 0.5)) / SR
+        return np.sign(np.sin(2 * np.pi * 140 * t)) * np.exp(-t * 4) * 0.12
+    if name == 'whoosh':
+        n = int(SR * 0.6)
+        nz = np.random.RandomState(1).randn(n)
+        k = np.ones(30) / 30
+        nz = np.convolve(nz, k, 'same')
+        e = np.sin(np.linspace(0, np.pi, n)) ** 2
+        return nz * e * 0.35
+    if name == 'stamp':
+        t = np.arange(int(SR * 0.2)) / SR
+        return np.sin(2 * np.pi * 120 * t * (1 - t)) * np.exp(-t * 25) * 0.4
+    if name == 'hit':
+        t = np.arange(int(SR * 0.35)) / SR
+        nz = np.random.RandomState(3).randn(len(t))
+        return (nz * 0.5 + np.sin(2 * np.pi * 90 * t)) * np.exp(-t * 12) * 0.3
+    if name == 'fanfare':
+        out = np.zeros(int(SR * 1.6))
+        for k, m in enumerate([72, 76, 79, 84]):
+            ln = 0.14 if k < 3 else 0.9
+            n = (osc(mf(m), ln, 'sq') * 0.6 + osc(mf(m), ln, 'sin')) * env(int(SR * ln)) * 0.12
+            i0 = int(SR * 0.14 * k)
+            out[i0:i0 + len(n)] += n
+        return out
+    raise ValueError(name)
+
+
+def build_audio(path):
+    N = int(SR * TOTAL) + SR
+    mus = np.zeros(N)
+    fx = np.zeros(N)
+    loops = {}
+    for sc in SCENES:
+        r = sc['region']
+        if r not in loops:
+            loops[r] = region_loop(r)
+        lp = loops[r]
+        i0 = int(sc['start'] * SR)
+        n = int(sc['frames'] / FPS * SR)
+        idx = (np.arange(i0, i0 + n)) % len(lp)
+        seg = lp[idx].copy()
+        f = min(n, int(0.08 * SR))
+        seg[:f] *= np.linspace(0, 1, f)
+        seg[-f:] *= np.linspace(1, 0, f)
+        vol = 1.0 if sc['kind'] != 'talk' else 0.75
+        mus[i0:i0 + n] += seg * vol
+        events = []
+        if sc['kind'] in ('level', 'title'):
+            events.append((0.0, 'whoosh'))
+        if sc['kind'] == 'end':
+            events.append((0.2, 'fanfare'))
+        if sc['kind'] == 'talk':
+            for b, t0 in zip(sc['beats'], sc['B']):
+                events.append((t0, 'pop'))
+                if b.get('sfx') == 'tick':
+                    for k in range(5):
+                        events.append((t0 + k, 'tick'))
+                elif b.get('sfx') == 'hit':
+                    events.append((t0 + 1.0, 'hit'))
+                elif b.get('sfx'):
+                    events.append((t0 + (0.6 if b['sfx'] == 'fanfare' else 0.1), b['sfx']))
+                if b.get('sfx') == 'tick':
+                    ki = sc['beats'].index(b)
+                    for kk in range(ki + 1, len(sc['beats'])):
+                        pass
+            if sc.get('stamp'):
+                st = sc['stamp']
+                events.append((sc['B'][st[0]] + st[1] + 0.25, 'stamp'))
+        for t0, nm in events:
+            s = sfx(nm)
+            j = int((sc['start'] + t0) * SR)
+            fx[j:j + len(s)] += s[:max(0, N - j)]
+    # duck music under think beats (ticks)
+    mix_ = mus * 0.9 + fx
+    mix_ = np.tanh(mix_ * 1.2) / 1.2
+    pcm = (np.clip(mix_, -1, 1) * 32000).astype(np.int16)
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(pcm.tobytes())
+
+# ---------------------------------------------------------------- main
+
+
+if __name__ == '__main__':
+    mode = sys.argv[1] if len(sys.argv) > 1 else 'stills'
+    print(f'scenes={len(SCENES)} total={TOTAL:.1f}s')
+    if mode == 'stills':
+        os.makedirs(f'{WORK}/stills', exist_ok=True)
+        sel = [int(a) for a in sys.argv[2:]] or range(len(SCENES))
+        for i in sel:
+            sc = SCENES[i]
+            ts = [sc['dur'] - 0.1]
+            if sc['kind'] == 'talk':
+                ts = [sc['B'][k] + 1.0 for k in range(len(sc['B']))] + ts
+            for j, t in enumerate(ts):
+                render(sc, t).save(f'{WORK}/stills/s{i:02d}_{j}.png')
+    elif mode in ('full', 'mux'):
+        from multiprocessing import Pool
+        order = sorted(range(len(SCENES)), key=lambda i: -SCENES[i]['frames'])
+        with Pool(4 if mode == 'full' else 1) as pool:
+            for k, out in enumerate(pool.imap_unordered(render_scene, order if mode == 'full' else [])):
+                print('done', out, flush=True)
+        with open(f'{WORK}/list.txt', 'w') as fh:
+            for i in range(len(SCENES)):
+                fh.write(f"file '{WORK}/seg_{i:03d}.mp4'\n")
+        build_audio(f'{WORK}/audio.wav')
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', f'{WORK}/list.txt',
+                        '-c', 'copy', f'{WORK}/silent.mp4'], check=True)
+        final = os.path.join(OUT, '國中數學考點大冒險.mp4')
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{WORK}/silent.mp4', '-i', f'{WORK}/audio.wav',
+                        '-c:v', 'copy', '-af', 'loudnorm=I=-18:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', final], check=True)
+        print('wrote', final)
