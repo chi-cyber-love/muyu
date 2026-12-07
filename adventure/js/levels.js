@@ -83,6 +83,9 @@ const LEVELS = [
       B.e('flag', 141, 12);
       B.coins(144, 10, 4); B.bricks(150, 9, 5); B.q(152, 9, 'heart');
       B.e('bat', 148, 7); B.e('frog', 156, 12); B.e('slime', 159, 12); B.e('spiky', 163, 12);
+      // 加強難度：更多怪物
+      B.e('slime', 22, 12); B.e('bat', 59, 6); B.e('spiky', 68, 12); B.e('bat', 84, 7); B.e('frog', 93, 12);
+      B.e('cannon', 117, 12); B.e('slime', 127, 10); B.e('bat', 137, 8); B.e('slime', 143, 12); B.e('spiky', 154, 12);
       B.arena(168, 194, 'slime');
     },
   },
@@ -125,6 +128,9 @@ const LEVELS = [
       B.ground(161, 178);
       B.e('spiky', 166, 12); B.e('slime', 171, 12); B.coins(165, 10, 3);
       B.bricks(169, 9, 3); B.q(170, 9); B.e('bat', 175, 7);
+      // 加強難度：更多怪物
+      B.e('spiky', 18, 12); B.e('bat', 45, 7); B.e('spiky', 56, 12); B.e('slime', 90, 7); B.e('frog', 118, 12);
+      B.e('bat', 156, 7); B.e('frog', 173, 12);
       B.arena(180, 204, 'bat');
     },
   },
@@ -165,6 +171,8 @@ const LEVELS = [
       B.bricks(151, 9, 4); B.q(152, 9); B.e('slime', 158, 12);
       B.e('spiky', 155, 12); B.e('frog', 160, 12); B.block(164, 10, 2, 1); B.coins(164, 9, 2);
       B.e('cannon', 168, 12);
+      // 加強難度：更多怪物
+      B.e('cannon', 49, 12); B.e('bat', 76, 6); B.e('slime', 101, 12); B.e('bat', 139, 7); B.e('frog', 150, 12); B.e('spiky', 166, 12);
       B.arena(174, 200, 'golem');
     },
   },
@@ -203,6 +211,9 @@ const LEVELS = [
       B.e('slime', 166, 12); B.q(155, 9); B.q(156, 9); B.e('bat', 164, 7);
       // 缺口 171-174
       B.ground(175, 184);
+      // 加強難度：更多怪物
+      B.e('spiky', 20, 12); B.e('bat', 38, 7); B.e('slime', 48, 11); B.e('frog', 77, 12); B.e('bat', 121, 6);
+      B.e('slime', 140, 10); B.e('frog', 168, 12);
       B.arena(187, 212, 'wizard');
     },
   },
@@ -244,6 +255,9 @@ const LEVELS = [
       B.e('slime', 165, 12);
       B.lava(171, 174); B.e('podoboo', 172, 16);
       B.ground(175, 185);
+      // 加強難度：更多怪物
+      B.e('bat', 20, 8); B.e('slime', 26, 12); B.e('bat', 46, 8); B.e('spiky', 65, 12); B.e('bat', 80, 7);
+      B.e('slime', 110, 12); B.e('bat', 126, 6); B.e('frog', 148, 11); B.e('spiky', 168, 12);
       B.arena(188, 214, 'dragon');
     },
   },

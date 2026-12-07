@@ -89,3 +89,6 @@ body.touch #touch{display:block}
 @keyframes pulse{50%{transform:scale(1.03)}}
 .stats .wide{grid-column:1/-1}
 .stats .wide b{font-size:1.9em}
+#scrTitle .diff{margin-top:.6em;font-weight:700;color:#e6e0ff;display:flex;gap:.4em;justify-content:center;align-items:center;flex-wrap:wrap}
+#scrTitle .diff button{font:inherit;font-size:.9em;font-weight:700;color:#fff;background:#3d2f78;border:2px solid #8c7bff;border-radius:.6em;padding:.3em .8em;cursor:pointer;opacity:.6}
+#scrTitle .diff button.sel{opacity:1;background:#c8341a;border-color:#ffb08a;box-shadow:0 0 0 2px #ffe06655}

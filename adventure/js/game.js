@@ -111,7 +111,12 @@ let levelIdx = 0;
 let totalCoins = 0, levelStartCoins = 0, totalTime = 0, coinHealCounter = 0;
 let score = 0, levelStartScore = 0;
 let freeze = 0;                  // 打擊停頓（hit-stop）
-const MAX_HP = 5;
+// 難度設定：普通（預設）與困難
+const DIFFS = {
+  normal: { name: '普通', hp: 3, heal: 100, enemy: 1.35, fire: 0.75, proj: 1.15, bossHp: 1.4, bossSpd: 0.25, star: 360, inv: 90, hearts: true, shots: 2, mult: 1 },
+  hard:   { name: '困難', hp: 2, heal: 0, enemy: 1.6, fire: 0.55, proj: 1.3, bossHp: 1.8, bossSpd: 0.5, star: 300, inv: 80, hearts: false, shots: 1, mult: 2 },
+};
+let D = DIFFS[save.diff] || DIFFS.normal;
 const STOMP_PTS = [100, 200, 400, 800, 1000, 2000, 4000, 8000];
 
 const THEMES = {
@@ -163,18 +168,18 @@ function banner(title, sub, dur = 150) { W.banner = { title, sub, t: 0, dur }; }
 function makeEnt(s) {
   const x = s.tx * T, y = s.ty * T, bot = (s.ty + 1) * T;
   switch (s.type) {
-    case 'slime': return { type: 'slime', x: x + 4, y: bot - 20, w: 24, h: 20, vx: -1, vy: 0, stomp: true, shootable: true, anim: Math.random() * 6, hop: 60 + Math.random() * 120 };
-    case 'spiky': return { type: 'spiky', x: x + 3, y: bot - 22, w: 26, h: 22, vx: -0.8, vy: 0, stomp: false, shootable: true, anim: 0 };
+    case 'slime': return { type: 'slime', x: x + 4, y: bot - 20, w: 24, h: 20, vx: -1 * D.enemy, vy: 0, stomp: true, shootable: true, anim: Math.random() * 6, hop: 60 + Math.random() * 120 };
+    case 'spiky': return { type: 'spiky', x: x + 3, y: bot - 22, w: 26, h: 22, vx: -0.8 * D.enemy, vy: 0, stomp: false, shootable: true, anim: 0 };
     case 'frog':  return { type: 'frog', x: x + 3, y: bot - 22, w: 26, h: 22, vx: 0, vy: 0, stomp: true, shootable: true, timer: 40 + Math.random() * 60, face: -1 };
     case 'bat':   return { type: 'bat', x, y, w: 30, h: 18, bx: x, by: y, t: Math.random() * 6, stomp: true, shootable: true, swoop: 0, cool: 0 };
     case 'cannon': W.grid[s.ty][s.tx] = 'K'; return { type: 'cannon', x, y, w: T, h: T, timer: 60 + Math.random() * 60, face: -1, noHit: true };
     case 'podoboo': return { type: 'podoboo', x: x + 6, y: y + 8, w: 20, h: 22, baseY: y + 8, vy: 0, hidden: true, timer: 30 + Math.random() * 90, stomp: false };
-    case 'firebar': W.grid[s.ty][s.tx] = '%'; return { type: 'firebar', cx: x + 16, cy: y + 16, n: s.n || 4, sp: s.speed || 0.03, a: Math.random() * 6, x, y, w: T, h: T, noHit: true };
+    case 'firebar': W.grid[s.ty][s.tx] = '%'; return { type: 'firebar', cx: x + 16, cy: y + 16, n: s.n || 4, sp: (s.speed || 0.03) * D.enemy, a: Math.random() * 6, x, y, w: T, h: T, noHit: true };
     case 'move': return { type: 'move', plat: true, x, y, ox: x, oy: y, w: s.w * T, h: 14, dx: (s.dx || 0) * T, dy: (s.dy || 0) * T, sp: s.speed || 0.02, t: 0, mx: 0, my: 0, noHit: true };
     case 'fall': return { type: 'fall', plat: true, x, y, ox: x, oy: y, w: s.w * T, h: 14, st: 'idle', timer: 0, vy: 0, mx: 0, my: 0, noHit: true };
     case 'icicle': return { type: 'icicle', x: x + 8, y, w: 16, h: 26, st: 'hang', timer: 0, vy: 0, stomp: false };
     case 'flag': return { type: 'flag', x: x + 10, y: bot - 64, w: 14, h: 64, raised: false, noHit: true, wave: 0 };
-    case 'heart': return { type: 'heart', x: x + 6, y: y + 6, w: 20, h: 20, by: y + 6, noHit: true };
+    case 'heart': if (!D.hearts && !s.fromBlock) return null; return { type: 'heart', x: x + 6, y: y + 6, w: 20, h: 20, by: y + 6, noHit: true };
     case 'star': return { type: 'star', x: x + 5, y, w: 22, h: 22, vx: 2.6, vy: 0, noHit: true };
     case 'sign': return { type: 'sign', x: x + 2, y: bot - 26, w: 28, h: 26, text: s.text, touchText: s.touchText, noHit: true };
     case 'goal': return { type: 'goal', x: x + 8, y: bot - 128, w: 20, h: 128, noHit: true };
@@ -193,7 +198,7 @@ const BOSS_DEF = {
 };
 function makeBoss(kind, x, bottom) {
   const d = BOSS_DEF[kind];
-  return { type: 'boss', kind, name: d.name, fly: !!d.fly, w: d.w, h: d.h, hp: d.hp * 3, maxHp: d.hp * 3,
+  return { type: 'boss', kind, name: d.name, fly: !!d.fly, w: d.w, h: d.h, hp: Math.round(d.hp * 3 * D.bossHp), maxHp: Math.round(d.hp * 3 * D.bossHp),
     x: x - d.w / 2, y: bottom - d.h, vx: 0, vy: 0, st: 'sleep', t: 0, inv: 0, hurtFlash: 0, face: -1, alpha: 1,
     onGround: false, cycle: 0, stomp: true, dead: false };
 }
@@ -202,7 +207,7 @@ function makeBoss(kind, x, bottom) {
 let player = null;
 function makePlayer(x, y) {
   return { x, y, w: 22, h: 30, vx: 0, vy: 0, face: 1, onGround: true, coyote: 0, jumpBuf: 0, jumping: false, canDouble: true,
-    hp: MAX_HP, inv: 0, riding: null, anim: 0, dead: false, deadT: 0, sx: 1, sy: 1, spin: 0, combo: 0,
+    hp: D.hp, inv: 0, riding: null, anim: 0, dead: false, deadT: 0, sx: 1, sy: 1, spin: 0, combo: 0,
     shotCd: 0, throwT: 0, star: 0, blink: 0 };
 }
 
@@ -260,14 +265,14 @@ function ring(x, y, color = '#ffffff') {
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; W.parts.push({ x, y, vx: Math.cos(a) * 3, vy: Math.sin(a) * 1.5, g: 0, life: 16, max: 16, color, size: 5 }); }
 }
 function floatText(x, y, text, color = '#ffe066', big = false) { W.texts.push({ x, y, text, color, life: 55, big }); }
-function addScore(n, x, y, color) { score += n; if (x !== undefined) floatText(x, y, String(n), color || '#ffffff'); }
+function addScore(n, x, y, color) { n *= D.mult; score += n; if (x !== undefined) floatText(x, y, String(n), color || '#ffffff'); }
 
 // ═══════════════ 傷害與死亡 ═══════════════
 function hurt(src, amount = 1) {
   const p = player;
   if (p.inv > 0 || p.star > 0 || p.dead || W.clearing) return;
   p.hp -= amount;
-  p.inv = 110;
+  p.inv = D.inv;
   const dir = src ? Math.sign((p.x + p.w / 2) - (src.x + (src.w || 0) / 2)) || -p.face : -p.face;
   p.vx = dir * 4.5; p.vy = -6.5; p.combo = 0;
   W.shake = 9; freeze = 6; W.flash = 4;
@@ -283,7 +288,7 @@ function fallDamage() {
   if (p.hp <= 0) { p.hp = 0; killPlayer(true); return; }
   if (W.bossActive && W.arena) { p.x = (W.arena.x0 + 2) * T; p.y = 13 * T - p.h; }
   else { p.x = W.respawn.x; p.y = W.respawn.y; }
-  p.vx = 0; p.vy = 0; p.inv = 110; p.riding = null; p.combo = 0;
+  p.vx = 0; p.vy = 0; p.inv = D.inv + 20; p.riding = null; p.combo = 0;
   W.shake = 6;
 }
 function killPlayer(fell) {
@@ -433,7 +438,7 @@ function updatePlayer() {
       }
     }
     // 丟星星
-    if (wantShot && p.shotCd <= 0 && W.shots.length < 2) {
+    if (wantShot && p.shotCd <= 0 && W.shots.length < D.shots) {
       p.shotCd = 12; p.throwT = 10;
       W.shots.push({ x: p.x + p.w / 2 - 7 + p.face * 10, y: p.y + 6, w: 14, h: 14, vx: p.face * 7.5 + p.vx * 0.25, vy: -1.5, life: 110, rot: 0, bounces: 0 });
       Sound.play('throw');
@@ -511,13 +516,14 @@ function bumpFromBelow(ty) {
   if (c === 'Q') {
     W.grid[ty][tx] = 'U';
     W.bumps.push({ tx, ty, t: 0 });
-    const item = W.items[tx + ',' + ty] || 'coin';
+    let item = W.items[tx + ',' + ty] || 'coin';
+    if (item === 'heart' && !D.hearts) item = 'coin';
     if (item === 'coin') {
       addCoins(1, tx * T + 16, ty * T - 10);
       W.corpses.push({ type: 'coinpop', mode: 'flip', x: tx * T + 6, y: ty * T - 26, w: 20, h: 26, vx: 0, vy: -9, t: 0 });
       addScore(200, tx * T + 4, ty * T - 30, '#ffe066');
     } else {
-      const e = makeEnt({ type: item, tx, ty: ty - 1 });
+      const e = makeEnt({ type: item, tx, ty: ty - 1, fromBlock: true });
       e.emerge = 32; e.y = ty * T + 4;
       if (item === 'heart') { e.by = (ty - 1) * T + 6; }
       W.ents.push(e);
@@ -540,13 +546,13 @@ function bumpFromBelow(ty) {
 
 function addCoins(n, x, y) {
   totalCoins += n; W.levelCoins += n; coinHealCounter += n;
-  score += 10 * n;
+  score += 10 * n * D.mult;
   Sound.play('coin');
   burst(x, y, '#ffd84a', 6, 2, 0.1, 3);
   W.flyCoins.push({ sx: x - W.camX, sy: y - W.camY, t: 0 });
-  if (coinHealCounter >= 50) {
-    coinHealCounter -= 50;
-    if (player.hp < MAX_HP) { player.hp++; floatText(player.x, player.y - 10, '+1 ❤', '#ff7a9a', true); Sound.play('heart'); }
+  if (D.heal && coinHealCounter >= D.heal) {
+    coinHealCounter -= D.heal;
+    if (player.hp < D.hp) { player.hp++; floatText(player.x, player.y - 10, '+1 ❤', '#ff7a9a', true); Sound.play('heart'); }
   }
 }
 
@@ -574,7 +580,7 @@ function stompEnemy(e) {
   Sound.play('stomp', p.combo);
   freeze = 4; W.shake = 3;
   if (p.combo >= 3) floatText(e.x - 10, e.y - 30, `${p.combo} 連踩！`, '#ffb3e6', true);
-  if (p.combo === 5 && p.hp < MAX_HP) { p.hp++; floatText(p.x, p.y - 40, '+1 ❤', '#ff7a9a', true); Sound.play('heart'); }
+  if (p.combo === 5 && D.hearts && p.hp < D.hp) { p.hp++; floatText(p.x, p.y - 40, '+1 ❤', '#ff7a9a', true); Sound.play('heart'); }
 }
 
 function updateEnt(e) {
@@ -587,7 +593,7 @@ function updateEnt(e) {
   switch (e.type) {
     case 'slime': case 'spiky': {
       e.vy = Math.min(e.vy + 0.5, 10);
-      const d = e.vx || (e.type === 'slime' ? -1 : -0.8);
+      const d = e.vx || (e.type === 'slime' ? -1 : -0.8) * D.enemy;
       if (moveX(e)) e.vx = -d;
       moveY(e);
       if (e.onGround) {
@@ -595,7 +601,7 @@ function updateEnt(e) {
         if (!groundAt(ax, e.y + e.h + 4)) e.vx = -e.vx;
         if (e.type === 'slime' && --e.hop <= 0) { e.vy = -5.5; e.hop = 90 + Math.random() * 120; }
       }
-      if (e.vx === 0) e.vx = e.type === 'slime' ? -1 : -0.8;
+      if (e.vx === 0) e.vx = (e.type === 'slime' ? -1 : -0.8) * D.enemy;
       e.anim = (e.anim || 0) + 0.15;
       break;
     }
@@ -604,7 +610,7 @@ function updateEnt(e) {
       if (e.onGround) {
         e.vx *= 0.6;
         e.face = Math.sign(p.x - e.x) || -1;
-        if (--e.timer <= 0) { e.vy = -9; e.vx = e.face * 2.6; e.timer = 80 + Math.random() * 40; }
+        if (--e.timer <= 0) { e.vy = -9.5; e.vx = e.face * 2.6 * D.enemy; e.timer = (80 + Math.random() * 40) / D.enemy; }
       }
       moveX(e); moveY(e);
       break;
@@ -616,14 +622,14 @@ function updateEnt(e) {
         e.swoop--;
         const k = Math.sin((1 - e.swoop / 70) * Math.PI);
         e.x += e.sdx; e.y = e.by + k * e.sdy;
-        if (e.swoop === 0) { e.bx = e.x; e.cool = 140; }
+        if (e.swoop === 0) { e.bx = e.x; e.cool = 140 / D.enemy; }
       } else {
-        e.t += 0.03;
+        e.t += 0.03 * D.enemy;
         e.x = e.bx + Math.sin(e.t) * 70;
         e.y = e.by + Math.sin(e.t * 2.3) * 22;
         const dx = p.x - e.x;
         if (!e.cool && Math.abs(dx) < 140 && p.y > e.y + 30 && p.y - e.y < 260) {
-          e.swoop = 70; e.sdx = Math.sign(dx) * 3; e.sdy = Math.min(p.y - e.by, 220);
+          e.swoop = 70; e.sdx = Math.sign(dx) * 3 * D.enemy; e.sdy = Math.min(p.y - e.by, 220);
           e.face = Math.sign(dx);
         }
       }
@@ -633,9 +639,9 @@ function updateEnt(e) {
     case 'cannon': {
       e.face = p.x < e.x ? -1 : 1;
       if (--e.timer <= 0) {
-        e.timer = 120;
+        e.timer = 120 * D.fire;
         if (Math.abs(p.x - e.x) < 15 * T && Math.abs(p.y - e.y) < 6 * T && onScreen(e, 0)) {
-          W.projs.push({ x: e.x + 16 + e.face * 20, y: e.y + 12, vx: e.face * 3.3, vy: 0, g: 0, r: 7, kind: 'bullet', life: 300 });
+          W.projs.push({ x: e.x + 16 + e.face * 20, y: e.y + 12, vx: e.face * 3.3 * D.proj, vy: 0, g: 0, r: 7, kind: 'bullet', life: 300 });
           Sound.play('shoot');
           burst(e.x + 16 + e.face * 20, e.y + 12, '#ccc', 5, 1.5, 0, 3);
         }
@@ -647,7 +653,7 @@ function updateEnt(e) {
         if (--e.timer <= 0) { e.hidden = false; e.vy = -13.2; burst(e.x + 10, e.baseY, '#ffa53a', 8, 2.5); }
       } else {
         e.vy += 0.4; e.y += e.vy;
-        if (e.vy > 0 && e.y >= e.baseY) { e.y = e.baseY; e.hidden = true; e.timer = 90 + Math.random() * 70; }
+        if (e.vy > 0 && e.y >= e.baseY) { e.y = e.baseY; e.hidden = true; e.timer = (90 + Math.random() * 70) * D.fire; }
       }
       break;
     }
@@ -678,7 +684,7 @@ function updateEnt(e) {
       e.y = e.by + Math.sin(W.frame * 0.08) * 3;
       if (overlap(p, e)) {
         e.dead = true;
-        if (p.hp < MAX_HP) p.hp++;
+        if (p.hp < D.hp) p.hp++;
         Sound.play('heart'); floatText(e.x, e.y, '+1 ❤', '#ff7a9a', true);
         burst(e.x + 10, e.y + 10, '#ff7a9a', 12, 2.5);
         addScore(500);
@@ -694,7 +700,7 @@ function updateEnt(e) {
       if (e.y > H * T + 40) e.dead = true;
       if (overlap(p, e)) {
         e.dead = true;
-        p.star = 540;
+        p.star = D.star;
         Sound.play('powerup'); syncMusic();
         floatText(p.x - 20, p.y - 20, '無敵！', '#ffe066', true);
         ring(p.x + p.w / 2, p.y + p.h / 2, '#ffe066');
@@ -723,7 +729,13 @@ function updateEnt(e) {
       }
       break;
     }
-    case 'boss': updateBoss(e); break;
+    case 'boss':
+      updateBoss(e);
+      if (e.st !== 'sleep' && e.st !== 'intro' && e.st !== 'dying' && !e.dead) {
+        e.spdAcc = (e.spdAcc || 0) + D.bossSpd;
+        if (e.spdAcc >= 1) { e.spdAcc -= 1; updateBoss(e); }
+      }
+      break;
   }
 
   // 與玩家的碰撞
@@ -835,6 +847,7 @@ function bossDefeated(b) {
 function shootAt(x, y, speed, kind, spread = 0, r = 8) {
   const p = player;
   const a = Math.atan2(p.y + p.h / 2 - y, p.x + p.w / 2 - x) + spread;
+  speed *= D.proj;
   W.projs.push({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, g: 0, r, kind, life: 400 });
 }
 
@@ -1571,7 +1584,7 @@ function drawHUD() {
   ctx.imageSmoothingEnabled = false;
   // 生命
   const low1 = p.hp === 1 && Math.floor(W.frame / 15) % 2 === 0;
-  for (let i = 0; i < MAX_HP; i++) {
+  for (let i = 0; i < D.hp; i++) {
     const s = SPR.heart(i >= p.hp);
     const k = i < p.hp && low1 ? 3.6 : 3;
     ctx.drawImage(s.r, 18 + i * 32 - (k - 3) * 4, 16 - (k - 3) * 4, s.w * k, s.h * k);
@@ -1583,14 +1596,14 @@ function drawHUD() {
   // 關卡與時間
   ctx.fillStyle = '#2a1a3aaa'; roundRect(VW / 2 - 125, 10, 250, 34, 10); ctx.fill();
   const sec = Math.floor(W.time / 60);
-  hudText(`${levelIdx + 1}-${W.def.name}　⏱ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`, VW / 2, 28, 17, '#fff', 'center');
+  hudText(`${levelIdx + 1}-${W.def.name}・${D.name}　⏱ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`, VW / 2, 28, 17, '#fff', 'center');
   // 分數
   hudText('SCORE', VW - 22, 64, 13, '#ffb3e6', 'right');
   hudText(String(score).padStart(7, '0'), VW - 22, 84, 22, '#ffe066', 'right');
   if (p.star > 0) {
     const ss = SPR.star((W.frame >> 2) % 2);
     ctx.drawImage(ss.r, 214, 18, ss.w * 3, ss.h * 3);
-    ctx.fillStyle = '#2a1a3a'; ctx.fillRect(212, 54, 38, 7); ctx.fillStyle = '#ffe066'; ctx.fillRect(214, 56, 34 * p.star / 540, 3);
+    ctx.fillStyle = '#2a1a3a'; ctx.fillRect(212, 54, 38, 7); ctx.fillStyle = '#ffe066'; ctx.fillRect(214, 56, 34 * p.star / D.star, 3);
   }
   // 飛向計數器的金幣
   for (const c of W.flyCoins) {
@@ -1851,11 +1864,15 @@ function refreshTitle() {
     b.addEventListener('click', () => startGame(i));
     box.appendChild(b);
   });
+  for (const b of document.querySelectorAll('#diffSel button')) b.classList.toggle('sel', DIFFS[b.dataset.d] === D);
   $('bestLine').textContent = (save.cleared ? '🏆 已通關！' : `已解鎖關卡：${save.unlocked} / ${LEVELS.length}`) + (save.hi ? `　最高分：${save.hi}` : '');
 }
 
 const blurAfter = fn => e => { e.currentTarget.blur(); fn(); };
 $('btnStart').addEventListener('click', blurAfter(() => startGame(0)));
+for (const b of document.querySelectorAll('#diffSel button')) b.addEventListener('click', blurAfter(() => {
+  D = DIFFS[b.dataset.d]; save.diff = b.dataset.d; writeSave(); Sound.init(); Sound.play('select'); refreshTitle();
+}));
 $('btnPause').addEventListener('click', blurAfter(togglePause));
 $('btnRestart').addEventListener('click', blurAfter(restartLevel));
 $('btnMute').addEventListener('click', blurAfter(toggleMute));
