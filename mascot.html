@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>吉祥物設定稿・木木</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;900&family=Zhi+Mang+Xing&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#160d08;--ink:#f6e9d6;--dim:#bfa98c;--wood:#e0a35a;--pink:#ff8fa3}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(70% 40% at 50% 0%,#3a1f14,transparent 70%),var(--bg);color:var(--ink);font:16px/1.7 "Noto Serif TC",serif}
+main{max-width:1000px;margin:auto;padding:32px 20px 60px}
+h1{font-family:"Zhi Mang Xing",cursive;font-weight:400;font-size:clamp(44px,8vw,72px);margin:0;line-height:1}
+h1 small{font-family:"Noto Serif TC",serif;font-size:16px;color:var(--dim);display:block;margin-top:8px}
+h2{font-size:22px;margin:44px 0 12px;color:var(--wood)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;margin-top:20px}
+.hero svg{width:100%;max-width:420px;display:block;margin:auto;filter:drop-shadow(0 0 40px #e0a35a55)}
+.card{background:#ffffff0d;border:1px solid #ffffff1f;border-radius:18px;padding:18px 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.face{text-align:center}
+.face svg{width:100%;max-width:150px}
+.face b{display:block}
+.face span{color:var(--dim);font-size:14px}
+.sw{display:flex;flex-wrap:wrap;gap:12px}
+.sw div{flex:1 1 120px;border-radius:14px;padding:58px 12px 10px;font-size:14px;color:#1a0f06;font-weight:900}
+ul{padding-left:1.2em;margin:0}
+.bob{animation:bob 2.4s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes bob{50%{transform:translateY(-6px) scale(1.02,.98)}}
+.heart{animation:float 3s ease-in-out infinite}
+@keyframes float{0%{opacity:0;transform:translateY(10px)}30%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+@media (prefers-reduced-motion:reduce){.bob,.heart{animation:none}}
+@media (max-width:680px){.hero{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>木木 Mumu<small>「敲木魚・積功德」的吉祥物設定稿</small></h1>
+
+<div class="hero">
+  <svg viewBox="0 0 300 300" role="img" aria-label="木木：一隻臉紅的圓滾滾木魚，頭上綁著紅線蝴蝶結">
+    <use href="#mumu" class="bob"/>
+  </svg>
+  <div class="card">
+    <b>角色設定</b>
+    <ul>
+      <li><b>身分：</b>佛桌上的小木魚，被你敲了一千下之後，偷偷喜歡上你。</li>
+      <li><b>個性：</b>害羞、慢半拍、很容易臉紅；嘴上說「功德入帳」，心裡想的是你。</li>
+      <li><b>口頭禪：</b>「叩叩～（意思是：我也是）」</li>
+      <li><b>浪漫符號：</b>頭上的<b style="color:#ff5a6e">紅線蝴蝶結</b>（月老的紅線）、心形的嘴縫、敲下去冒出的小愛心。</li>
+      <li><b>夥伴：</b>小木槌「槌槌」，負責敲出心動。</li>
+    </ul>
+  </div>
+</div>
+
+<h2>表情包</h2>
+<div class="grid">
+  <div class="face card"><svg viewBox="0 0 300 300"><use href="#mumu"/></svg><b>平常</b><span>微笑臉紅</span></div>
+  <div class="face card"><svg viewBox="0 0 300 300"><use href="#mumu-love"/></svg><b>心動</b><span>愛心眼</span></div>
+  <div class="face card"><svg viewBox="0 0 300 300"><use href="#mumu-shy"/></svg><b>害羞</b><span>瞇眼＋大紅臉</span></div>
+  <div class="face card"><svg viewBox="0 0 300 300"><use href="#mumu-ouch"/></svg><b>被敲</b><span>「叩！」暈暈</span></div>
+  <div class="face card"><svg viewBox="0 0 300 300"><use href="#mumu-sleep"/></svg><b>想你</b><span>睡著了也在想</span></div>
+</div>
+
+<h2>配色</h2>
+<div class="sw">
+  <div style="background:#f0b46a">木頭暖橘 #F0B46A</div>
+  <div style="background:#c97a3a">木紋深橘 #C97A3A</div>
+  <div style="background:#5a3418;color:#f6e9d6">輪廓栗棕 #5A3418</div>
+  <div style="background:#ff8fa3">腮紅粉 #FF8FA3</div>
+  <div style="background:#ff5a6e">紅線紅 #FF5A6E</div>
+</div>
+
+<h2>可愛又浪漫的設計公式（自己再做角色時可以照著用）</h2>
+<div class="card">
+<ul>
+  <li><b>1. 圓：</b>身體越接近圓形越可愛，避免尖角；木魚本身就是圓的，天生優勢。</li>
+  <li><b>2. 嬰兒比例：</b>眼睛放在臉的下半部、兩眼距離拉開，看起來就像小寶寶。</li>
+  <li><b>3. 眼睛要有高光：</b>深色大眼＋一大一小兩個白點，立刻「閃閃發亮」。</li>
+  <li><b>4. 腮紅：</b>兩坨粉紅橢圓，是「可愛」到「浪漫」最快的一步。</li>
+  <li><b>5. 一個浪漫符號就好：</b>這裡選紅線蝴蝶結；不要愛心、玫瑰、星星全部堆上去。</li>
+  <li><b>6. 跟主題連結：</b>保留木魚的特徵（嘴縫、木紋、小木槌），別人一看就知道是誰。</li>
+  <li><b>7. 顏色 3～5 個：</b>暖色為主，輪廓用深棕而不是純黑，會更柔和。</li>
+  <li><b>8. 先畫表情再畫動作：</b>平常／心動／害羞／被敲，四個表情就夠做成貼圖。</li>
+</ul>
+</div>
+</main>
+
+<!-- 角色本體：改這裡就能改全部表情 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="wood" cx="40%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#ffd59a"/><stop offset=".55" stop-color="#f0b46a"/><stop offset="1" stop-color="#c97a3a"/>
+    </radialGradient>
+    <g id="body">
+      <ellipse cx="150" cy="268" rx="88" ry="12" fill="#000" opacity=".25"/>
+      <!-- 身體 -->
+      <path d="M150 62c72 0 116 50 116 108 0 56-48 92-116 92S34 226 34 170C34 112 78 62 150 62z" fill="url(#wood)" stroke="#5a3418" stroke-width="6"/>
+      <!-- 木紋魚鱗 -->
+      <g fill="none" stroke="#c97a3a" stroke-width="4" stroke-linecap="round" opacity=".7">
+        <path d="M70 120q14-14 28 0"/><path d="M202 120q14-14 28 0"/><path d="M82 236q14 10 28 2"/><path d="M190 238q14 8 28-2"/>
+      </g>
+      <!-- 心形嘴縫 -->
+      <path d="M150 236c-12-10-30-6-30 6 0 10 16 16 30 22 14-6 30-12 30-22 0-12-18-16-30-6z" fill="#5a3418"/>
+      <!-- 小手 -->
+      <path d="M40 178q-18 6-14 22" stroke="#5a3418" stroke-width="6" fill="#f0b46a" stroke-linecap="round"/>
+      <path d="M260 178q18 6 14 22" stroke="#5a3418" stroke-width="6" fill="#f0b46a" stroke-linecap="round"/>
+      <!-- 紅線蝴蝶結 -->
+      <g transform="translate(150 66)">
+        <path d="M0 0C-14-22-44-24-44-6S-14 10 0 0z" fill="#ff5a6e" stroke="#5a3418" stroke-width="4"/>
+        <path d="M0 0C14-22 44-24 44-6S14 10 0 0z" fill="#ff5a6e" stroke="#5a3418" stroke-width="4"/>
+        <circle r="8" fill="#ff8fa3" stroke="#5a3418" stroke-width="4"/>
+        <path d="M6 6q30 30 70 18" fill="none" stroke="#ff5a6e" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </g>
+    <g id="blush">
+      <ellipse cx="88" cy="190" rx="20" ry="11" fill="#ff8fa3" opacity=".85"/>
+      <ellipse cx="212" cy="190" rx="20" ry="11" fill="#ff8fa3" opacity=".85"/>
+    </g>
+    <g id="eyes">
+      <ellipse cx="108" cy="166" rx="15" ry="19" fill="#3a2010"/>
+      <ellipse cx="192" cy="166" rx="15" ry="19" fill="#3a2010"/>
+      <circle cx="113" cy="159" r="6" fill="#fff"/><circle cx="104" cy="174" r="3" fill="#fff"/>
+      <circle cx="197" cy="159" r="6" fill="#fff"/><circle cx="188" cy="174" r="3" fill="#fff"/>
+    </g>
+    <g id="smile"><path d="M138 200q12 12 24 0" fill="none" stroke="#3a2010" stroke-width="5" stroke-linecap="round"/></g>
+
+    <g id="mumu"><use href="#body"/><use href="#blush"/><use href="#eyes"/><use href="#smile"/></g>
+
+    <g id="mumu-love">
+      <use href="#body"/><use href="#blush"/>
+      <g fill="#ff5a6e" stroke="#5a3418" stroke-width="3">
+        <path d="M108 182c-16-12-26-20-26-30 0-8 6-13 13-13 6 0 10 4 13 8 3-4 7-8 13-8 7 0 13 5 13 13 0 10-10 18-26 30z"/>
+        <path d="M192 182c-16-12-26-20-26-30 0-8 6-13 13-13 6 0 10 4 13 8 3-4 7-8 13-8 7 0 13 5 13 13 0 10-10 18-26 30z"/>
+      </g>
+      <path d="M134 198q16 20 32 0z" fill="#3a2010"/>
+      <path class="heart" d="M240 70c-8-6-13-10-13-15 0-4 3-6 6-6 3 0 5 2 7 4 2-2 4-4 7-4 3 0 6 2 6 6 0 5-5 9-13 15z" fill="#ff8fa3"/>
+    </g>
+
+    <g id="mumu-shy">
+      <use href="#body"/>
+      <ellipse cx="86" cy="192" rx="28" ry="15" fill="#ff5a6e" opacity=".7"/>
+      <ellipse cx="214" cy="192" rx="28" ry="15" fill="#ff5a6e" opacity=".7"/>
+      <g fill="none" stroke="#3a2010" stroke-width="6" stroke-linecap="round">
+        <path d="M94 168q14-14 28 0"/><path d="M178 168q14-14 28 0"/>
+        <path d="M140 204q5-6 10 0t10 0"/>
+      </g>
+      <g stroke="#ff5a6e" stroke-width="3" stroke-linecap="round"><path d="M74 196l6-8M84 198l6-8M204 198l6-8M214 196l6-8"/></g>
+    </g>
+
+    <g id="mumu-ouch">
+      <use href="#body"/><use href="#blush"/>
+      <g fill="none" stroke="#3a2010" stroke-width="6" stroke-linecap="round">
+        <path d="M96 156l22 12-22 12"/><path d="M204 156l-22 12 22 12"/>
+      </g>
+      <ellipse cx="150" cy="204" rx="9" ry="11" fill="#3a2010"/>
+      <g fill="#ffd59a" stroke="#5a3418" stroke-width="3">
+        <path d="M60 60l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z"/>
+        <path d="M238 52l5 10 11 2-8 7 2 11-10-5-10 5 2-11-8-7 11-2z"/>
+      </g>
+      <text x="196" y="52" font-family="Zhi Mang Xing,cursive" font-size="36" fill="#ff8fa3">叩！</text>
+    </g>
+
+    <g id="mumu-sleep">
+      <use href="#body"/><use href="#blush"/>
+      <g fill="none" stroke="#3a2010" stroke-width="6" stroke-linecap="round">
+        <path d="M94 166q14 12 28 0"/><path d="M178 166q14 12 28 0"/>
+      </g>
+      <ellipse cx="150" cy="204" rx="6" ry="5" fill="#3a2010"/>
+      <g font-family="Noto Serif TC,serif" font-weight="900" fill="#ffd59a">
+        <text x="218" y="64" font-size="26">z</text><text x="238" y="42" font-size="20">z</text>
+      </g>
+      <path d="M60 64c-8-6-13-10-13-15 0-4 3-6 6-6 3 0 5 2 7 4 2-2 4-4 7-4 3 0 6 2 6 6 0 5-5 9-13 15z" fill="#ff8fa3"/>
+    </g>
+  </defs>
+</svg>
+</body>
+</html>
