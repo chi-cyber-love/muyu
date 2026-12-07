@@ -22,26 +22,28 @@
   <!-- 手機觸控按鈕 -->
   <div id="touch">
     <div id="dpad"><span class="arrow">◀</span><span class="arrow">▶</span></div>
+    <div id="atkBtn">攻</div>
     <div id="jumpBtn">跳</div>
   </div>
 
   <!-- 標題畫面 -->
   <section id="scrTitle" class="screen on">
-    <div class="panel">
+    <div class="logo">
       <p class="kicker">2D 冒險闖關</p>
       <h1>勇者小米的<br>五界冒險</h1>
-      <p class="sub">穿越草原、洞窟、沙漠、雪山與熔岩城堡，<br>打倒五大魔王，奪回世界的光芒！</p>
+    </div>
+    <div class="menu">
       <button id="btnStart" class="big">▶ 開始遊戲</button>
       <div id="levelSelect" class="levels"></div>
       <details class="help">
         <summary>操作說明</summary>
         <ul>
-          <li><b>電腦：</b>← → 或 A D 移動，空白鍵 / ↑ / W / Z 跳躍</li>
+          <li><b>電腦：</b>← → / A D 移動，空白鍵 / ↑ / Z 跳躍（空中再按一次＝二段跳），X / J 丟星星</li>
           <li>P 或 Esc 暫停、R 重新開始本關、M 開關聲音</li>
-          <li><b>手機：</b>左下方向鍵移動，右下「跳」鍵跳躍（建議橫向）</li>
-          <li>踩怪物的頭可以打倒牠；刺刺蝟、火球、陷阱不能踩！</li>
-          <li>按住跳躍鍵跳得更高；每收集 50 枚金幣回復 1 顆愛心</li>
-          <li>魔王要連續踩頭數次才會倒下，打倒後通往終點旗</li>
+          <li><b>手機：</b>左下方向鍵移動，右下「跳」跳躍、「攻」丟星星（建議橫向）</li>
+          <li>踩怪物的頭可打倒牠，連續踩分數加倍；刺刺蝟要用星星打</li>
+          <li>從下方頂 <b>?</b> 磚塊會出現金幣、愛心或無敵星星，磚塊可以頂破</li>
+          <li>每收集 50 枚金幣回復 1 顆愛心；魔王要踩頭或用星星打倒</li>
         </ul>
       </details>
       <p class="best" id="bestLine"></p>
@@ -97,6 +99,7 @@
 
 <script src="js/audio.js"></script>
 <script src="js/levels.js"></script>
+<script src="js/sprites.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

@@ -60,10 +60,32 @@ body.touch #touch{display:block}
   background:#ffffff1a;border:2px solid #ffffff66;color:#fff;backdrop-filter:blur(2px)}
 #dpad{left:2.5%;width:26%;max-width:14em;height:62%;border-radius:2em;display:flex;align-items:center;justify-content:space-around;font-size:2em}
 #dpad .arrow{opacity:.85;pointer-events:none}
-#jumpBtn{right:3%;width:6em;height:6em;max-height:70%;aspect-ratio:1;border-radius:50%;
+#jumpBtn{right:3%;bottom:14%!important;width:6em;height:6em;max-height:70%;aspect-ratio:1;border-radius:50%;
   display:flex;align-items:center;justify-content:center;font-size:1.5em;font-weight:900}
+#atkBtn{position:absolute;pointer-events:auto;touch-action:none;right:calc(3% + 6.6em);bottom:4%;width:4.6em;height:4.6em;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:1.3em;font-weight:900;color:#fff;
+  background:#ffcf3f33;border:2px solid #ffe08a99}
 #dpad.l,#dpad.r,#jumpBtn.on{background:#ffffff4d}
+#atkBtn.on{background:#ffcf3f80}
 
 #rotateHint{display:none;position:fixed;left:50%;top:1em;transform:translateX(-50%);background:#000c;color:#ffe066;
   padding:.4em .9em;border-radius:2em;font-size:14px;z-index:20;white-space:nowrap}
 @media (orientation:portrait) and (pointer:coarse){ #rotateHint{display:block} }
+
+/* 標題畫面：讓後面的動畫場景露出來 */
+#scrTitle{background:linear-gradient(#0d0a1a66,#0d0a1a00 45%,#0d0a1a00 55%,#0d0a1acc);flex-direction:column;justify-content:space-between;padding:1.2em 1em 1em}
+#scrTitle .logo{text-align:center;animation:bob 2.4s ease-in-out infinite}
+#scrTitle h1{font-size:3.1em;margin:.1em 0 0;color:#ffe066;line-height:1.05;
+  -webkit-text-stroke:.09em #2a1a3a;paint-order:stroke fill;text-shadow:0 .12em 0 #b34700,0 .2em 0 #2a1a3a}
+#scrTitle .kicker{color:#fff;-webkit-text-stroke:.25em #2a1a3a;paint-order:stroke fill}
+#scrTitle .menu{width:100%;max-width:34em;text-align:center;background:#1a1240d9;border:3px solid #ffd45a;border-radius:1em;
+  padding:.8em 1em;box-shadow:0 0 0 4px #0008}
+#scrTitle .menu button.big{display:block;width:100%;font-size:1.3em;font-weight:900;padding:.45em;border-radius:.7em;cursor:pointer;
+  background:linear-gradient(#ffcc33,#ff8a00);color:#3a1600;border:2px solid #fff3b0;box-shadow:0 4px 0 #a34a00;animation:pulse 1.4s ease-in-out infinite}
+#scrTitle .levels button{font-weight:700;color:#fff;background:#3d2f78;border:2px solid #8c7bff;border-radius:.6em;cursor:pointer}
+#scrTitle .help{margin-top:.6em}
+#scrTitle .best{margin-top:.5em}
+@keyframes bob{50%{transform:translateY(-.25em)}}
+@keyframes pulse{50%{transform:scale(1.03)}}
+.stats .wide{grid-column:1/-1}
+.stats .wide b{font-size:1.9em}

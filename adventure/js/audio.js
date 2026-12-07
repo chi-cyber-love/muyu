@@ -15,6 +15,10 @@ const Sound = (() => {
     ctx = new AC();
     master = ctx.createGain(); master.gain.value = muted ? 0 : 0.8; master.connect(ctx.destination);
     musicG = ctx.createGain(); musicG.gain.value = 0.3; musicG.connect(master);
+    // 音樂加一點回音，聽起來更飽滿
+    const dl = ctx.createDelay(1), fb = ctx.createGain(), wet = ctx.createGain();
+    dl.delayTime.value = 0.21; fb.gain.value = 0.3; wet.gain.value = 0.28;
+    musicG.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(master);
     sfxG = ctx.createGain(); sfxG.gain.value = 0.55; sfxG.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
@@ -52,8 +56,19 @@ const Sound = (() => {
 
   const SFX = {
     jump: t => tone(300, t, 0.17, 'square', 0.16, sfxG, 720),
+    jump2: t => { tone(520, t, 0.16, 'square', 0.13, sfxG, 1250); noise(t, 0.1, 0.08, sfxG, 'highpass', 3000); },
+    throw: t => { tone(1200, t, 0.1, 'square', 0.1, sfxG, 400); },
+    kill: t => { tone(900, t, 0.18, 'square', 0.14, sfxG, 150); noise(t, 0.12, 0.15, sfxG, 'bandpass', 2000); },
+    bump: t => tone(190, t, 0.09, 'square', 0.22, sfxG, 110),
+    brick: t => { noise(t, 0.3, 0.35, sfxG, 'lowpass', 1800); tone(320, t, 0.2, 'triangle', 0.3, sfxG, 70); },
+    powerup: t => arp(t, [60, 64, 67, 72, 76, 79, 84, 88], 0.045, 0.12, 'square', 0.13),
+    sprout: t => arp(t, [55, 62, 67, 74], 0.07, 0.12, 'triangle', 0.25),
+    land: t => noise(t, 0.06, 0.08, sfxG, 'lowpass', 500),
+    ready: t => tone(660, t, 0.12, 'square', 0.12),
+    go: t => { tone(990, t, 0.35, 'square', 0.14); tone(1320, t, 0.35, 'square', 0.08); },
+    tick: t => tone(1800, t, 0.03, 'square', 0.06),
     coin: t => { tone(988, t, 0.07, 'square', 0.14); tone(1319, t + 0.06, 0.22, 'square', 0.14); },
-    stomp: t => { tone(500, t, 0.14, 'triangle', 0.4, sfxG, 90); noise(t, 0.08, 0.2, sfxG, 'lowpass', 1500); },
+    stomp: (t, n = 0) => { const f = 500 * Math.pow(1.12, Math.min(n, 10)); tone(f, t, 0.14, 'square', 0.22, sfxG, f * 0.25); noise(t, 0.08, 0.2, sfxG, 'lowpass', 1500); },
     hurt: t => { tone(420, t, 0.32, 'sawtooth', 0.22, sfxG, 70); noise(t, 0.15, 0.15, sfxG, 'lowpass', 900); },
     heart: t => arp(t, [72, 76, 79, 84, 88], 0.06, 0.16, 'triangle', 0.25),
     checkpoint: t => arp(t, [67, 72, 76, 79], 0.08, 0.18, 'square', 0.13),
@@ -72,9 +87,9 @@ const Sound = (() => {
     pause: t => { tone(660, t, 0.08, 'square', 0.1); tone(440, t + 0.08, 0.1, 'square', 0.1); },
   };
 
-  function play(name) {
+  function play(name, arg) {
     if (!ctx || muted || !SFX[name]) return;
-    SFX[name](ctx.currentTime + 0.005);
+    SFX[name](ctx.currentTime + 0.005, arg);
   }
 
   // ---------- 背景音樂（8 分音符步進的小型編曲器） ----------
@@ -104,6 +119,10 @@ const Sound = (() => {
       lead: [76,0,76,79,76,0,74,0, 72,0,71,0,72,74,71,0, 76,0,76,79,83,0,81,79, 78,79,81,78,76,0,0,0],
       bass: [40,40,52,40,40,40,52,40, 36,36,48,36,38,38,50,38, 40,40,52,40,43,43,55,43, 42,42,54,42,40,40,52,40],
       drum: 'k.hsk.hsk.hsk.hsk.hsk.hsk.hsksss' },
+    star: { bpm: 190, lw: 'square', bw: 'square',
+      lead: [72,76,79,84,79,76,72,76, 74,77,81,86,81,77,74,77, 72,76,79,84,79,76,72,76, 71,74,79,83,86,83,79,74],
+      bass: [48,0,48,0,48,0,48,0, 50,0,50,0,50,0,50,0, 48,0,48,0,48,0,48,0, 43,0,43,0,47,0,47,0],
+      drum: 'khskhhskkhskhhskkhskhhskkhskssss' },
     boss: { bpm: 168, lw: 'sawtooth', bw: 'square',
       lead: [64,0,67,0,70,0,69,67, 64,0,67,0,70,72,71,70, 64,0,67,0,70,0,69,67, 76,75,74,73,72,71,70,69],
       bass: [40,52,40,52,40,52,40,52, 41,53,41,53,41,53,41,53, 40,52,40,52,40,52,40,52, 38,50,38,50,39,51,39,51],
@@ -115,7 +134,10 @@ const Sound = (() => {
     const n = tr.lead[i % tr.lead.length];
     if (n) tone(mtof(n), t, spb * 0.9, tr.lw, tr.lw === 'sawtooth' ? 0.09 : tr.lw === 'square' ? 0.11 : 0.2, musicG);
     const b = tr.bass[i % tr.bass.length];
-    if (b) tone(mtof(b), t, spb * 0.95, tr.bw, tr.bw === 'square' ? 0.1 : 0.28, musicG);
+    if (b) {
+      tone(mtof(b), t, spb * 0.95, tr.bw, tr.bw === 'square' ? 0.1 : 0.28, musicG);
+      if (i % 2 === 0) { tone(mtof(b + 12), t, spb * 1.8, 'triangle', 0.06, musicG); tone(mtof(b + 19), t, spb * 1.8, 'triangle', 0.04, musicG); }
+    }
     const d = tr.drum[i % tr.drum.length];
     if (d === 'k') tone(150, t, 0.16, 'sine', 0.55, musicG, 40);
     else if (d === 's') noise(t, 0.12, 0.22, musicG, 'bandpass', 1800);
