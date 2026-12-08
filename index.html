@@ -189,7 +189,6 @@ textarea{display:block;width:100%;max-width:760px;margin-top:10px;font:13px/1.4 
   </div>
 </div>
 
-<script src="juju-buddy.js"></script>
 <script>
 {
 const SKINS=[
@@ -583,10 +582,9 @@ function hit(x,y){
     wrap.appendChild(k);setTimeout(()=>k.remove(),820)}
   if(combo>=5){cb.textContent=combo>=30?`心流狀態 連擊 ×${combo}`:`連擊 ×${combo}`;cb.classList.add('on');clearTimeout(cbT);cbT=setTimeout(()=>cb.classList.remove('on'),600)}
   renderCount();
-  window.JujuBuddy?.hit({combo,lvl});
   const k100=Math.floor(st.n/100)>Math.floor(before/100),k1000=Math.floor(st.n/1000)>Math.floor(before/1000);
-  if(k100){const info=changeSkin();save();window.JujuBuddy?.milestone(k1000?'love':'skin');setTimeout(()=>k1000?openLove(info):openNote(info),250)}
-  else if(RANKS.some(rk=>rk[0]>before&&rk[0]<=st.n)){toast('晉升！',`你現在是「${rankOf(st.n)}」`);window.JujuBuddy?.milestone('rank')}
+  if(k100){const info=changeSkin();save();setTimeout(()=>k1000?openLove(info):openNote(info),250)}
+  else if(RANKS.some(rk=>rk[0]>before&&rk[0]<=st.n))toast('晉升！',`你現在是「${rankOf(st.n)}」`);
   save();
 }
 $('play').addEventListener('pointerdown',e=>{const r=wrap.getBoundingClientRect();hit(e.clientX-r.left,e.clientY-r.top)});
