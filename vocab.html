@@ -475,9 +475,17 @@ function sfx(seq){if(mute)return;try{AC=AC||new(window.AudioContext||window.webk
 const SCALE=[523,587,659,784,880,1047,1175,1319,1568,1760,2093,2349,2637,3136];
 const S={bad:[[220,.22,0,'sawtooth'],[150,.3,.1,'sawtooth']],crash:[[300,.1,0,'square'],[180,.15,.08,'square'],[110,.35,.18,'square']],word:[[784,.1,0],[988,.1,.08],[1175,.1,.16],[1568,.3,.24]],power:[[1200,.08,0,'sine'],[1600,.08,.07,'sine'],[2000,.2,.14,'sine']],over:[[392,.25,0],[330,.25,.22],[262,.5,.44]],shield:[[600,.15,0,'sine'],[900,.2,.1,'sine']]};
 function tts(t){try{const s=window.speechSynthesis;if(!s)return;if(s.speaking||s.pending)s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;s.speak(u)}catch(e){}}
-function play(file,text,manual){if(mute&&!manual)return;try{AU.pause();AU.src=file;const p=AU.play();if(p&&p.catch)p.catch(err=>{if(manual||!err||err.name!=='NotAllowedError')tts(text)})}catch(e){tts(text)}}
-const speak=(t,manual)=>play('audio/'+encodeURIComponent(t.toLowerCase())+'.mp3',t,manual);
-const speakSent=w=>play('audio/s/'+encodeURIComponent(w.en.toLowerCase())+'.mp3',w.s.replace('~',w.en),true);
+/* each audio/w/<word>.mp3 = word (padded to 2 s) + example sentence */
+const SPLIT=2;let auEnd=0;
+AU.addEventListener('timeupdate',()=>{if(auEnd&&AU.currentTime>=auEnd){AU.pause();auEnd=0}});
+function play(word,sent,text,manual){if(mute&&!manual)return;try{AU.pause();const url='audio/w/'+encodeURIComponent(word.toLowerCase())+'.mp3';
+  const start=sent?SPLIT:0;auEnd=sent?0:SPLIT-.05;
+  AU.src=url+(sent?'#t='+SPLIT:'#t=0,'+(SPLIT-.05));
+  const go=()=>{const p=AU.play();if(p&&p.catch)p.catch(err=>{if(manual||!err||err.name!=='NotAllowedError')tts(text)})};
+  if(start){AU.addEventListener('loadedmetadata',function f(){AU.removeEventListener('loadedmetadata',f);if(AU.currentTime<start-.2)AU.currentTime=start},{once:true})}
+  go()}catch(e){tts(text)}}
+const speak=(t,manual)=>play(t,false,t,manual);
+const speakSent=w=>play(w.en,true,w.s.replace('~',w.en),true);
 
 /* ---------- colours from CSS (light-dark aware) ---------- */
 let C={};
@@ -730,7 +738,7 @@ async function delRow(btn){if(!LB.owner||!LB.db)return;if(!btn.dataset.sure){btn
   try{await LB.db.collection('scores').doc(id).set({nick:String(d.nick||''),b})}catch(e){btn.textContent='刪除失敗'}}
 async function saveNick(v){nick=String(v||'').trim().slice(0,12);store.set('vs-nick',nick);if(nick&&myDoc()&&myDoc().nick!==nick)await writeMine(bodyWith(null))}
 
-if(location.hash==='#test'){window.__G=G;window.__LB=LB}
+if(location.hash==='#test'){window.__G=G;window.__LB=LB;window.__A={speak,speakSent,AU}}
 initLB();
 resize();menu();requestAnimationFrame(loop);
 }
