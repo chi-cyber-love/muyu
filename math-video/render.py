@@ -2,6 +2,7 @@
 """國中數學考點大冒險 — 影片產生器（PIL 繪製畫面 + numpy 合成音樂 + ffmpeg 輸出）
 用法：python render.py stills   # 輸出每幕預覽圖
       python render.py full     # 輸出完整影片
+      PART=7b python render.py full   # 只輸出七下單集
       python render.py mux      # 只重做音訊並合併（畫面已算好時）
 """
 import math, os, sys, random, subprocess, wave
@@ -13,6 +14,11 @@ OUT = os.path.dirname(os.path.abspath(__file__))
 WORK = os.environ.get('WORK', '/tmp/mathvid')
 os.makedirs(WORK, exist_ok=True)
 FPS = 24
+PART = os.environ.get('PART', 'all')   # all | 7b
+TITLE = ('國中數學', '考點大冒險', '七年級 → 九年級　必考重點，一次通關！')
+END = ('恭喜通關！', '會考加油，你一定可以的！', '覺得有幫助，記得分享給同學一起複習！')
+BOSS = ('會考魔王 HP', '會考')
+OUTNAME = '國中數學考點大冒險.mp4'
 W, H = 1280, 720
 
 # ---------------------------------------------------------------- fonts
@@ -1098,7 +1104,7 @@ def b_boss(img, d, T, B):
     d.rounded_rectangle([200, 138, 730, 166], 8, fill=(60, 40, 50))
     if hp > 0:
         d.rounded_rectangle([200, 138, 200 + 530 * hp, 166], 8, fill=CR)
-    txt(d, 465, 98, '會考魔王 HP', 24, CW, 'm')
+    txt(d, 465, 98, BOSS[0], 24, CW, 'm')
     s = 1 - ease(defeat)
     if s > 0.02:
         shake = 0
@@ -1121,7 +1127,7 @@ def b_boss(img, d, T, B):
         for k in range(5):
             x = -48 + k * 24
             d.polygon([P(x, 70), P(x + 12, 70), P(x + 6, 86)], fill=(255, 255, 255))
-        txt(d, cx, cy + 112 * s, '會考', int(max(8, 30 * s)), CY, 'm')
+        txt(d, cx, cy + 112 * s, BOSS[1], int(max(8, 30 * s)), CY, 'm')
     for k in (1, 2, 3):
         t0 = B[k] + 1.0
         if t0 <= T < t0 + 1.2:
@@ -1169,8 +1175,8 @@ def level(r, topics):
     SCENES.append(dict(kind='level', region=r, topics=topics, dur=3.6))
 
 
-def talk(r, header, beats, board, stamp=None):
-    SCENES.append(dict(kind='talk', region=r, header=header, beats=beats, board=board, stamp=stamp))
+def talk(r, header, beats, board, stamp=None, music=None, bmap=None):
+    SCENES.append(dict(kind='talk', region=r, header=header, beats=beats, board=board, stamp=stamp, music=music, bmap=bmap))
 
 
 SCENES.append(dict(kind='title', region=0, dur=4.5))
@@ -1369,13 +1375,424 @@ talk(7, '終章：會考魔王', [
 ], b_boss)
 SCENES.append(dict(kind='end', region=7, dur=5.0))
 
+# ================================================================ 七下 單集版
+
+def b_map7b(img, d, T, B):
+    p = back(prog(T, 0.2, 0.7))
+    if p > 0:
+        txt(d, 465, 140, '七年級下學期', max(8, int(60 * p)), CY, 'm', stroke=2, sfill=(30, 50, 40))
+    Wt(d, T, 0.9, 465, 225, '方 程 森 林', 56, CW, 'm')
+    if T >= B[1]:
+        names = ['聯立', '坐標', '圖形', '比例', '不等式', '統計', '魔王']
+        pts = [(100 + i * 120, 440 if i % 2 == 0 else 375) for i in range(7)]
+        for i in range(6):
+            dashed(d, pts[i], pts[i + 1], GRAY, 3, 8, prog(T, B[1] + 0.35 * i + 0.3, 0.35))
+        for i, (x, y) in enumerate(pts):
+            q = back(prog(T, B[1] + 0.35 * i, 0.4))
+            if q > 0:
+                r = 26 * q
+                col = CR if i == 6 else (86, 146, 62)
+                d.ellipse([x - r, y - r, x + r, y + r], fill=col, outline=CW, width=3)
+                txt(d, x, y - 15, '!' if i == 6 else str(i + 1), int(max(8, 26 * q)), CW, 'm')
+                txt(d, x, y + 32, names[i], 22, CR if i == 6 else CY, 'm')
+    if T >= B[2]:
+        Wt(d, T, B[2] + 0.5, 465, 300, '每學三個考點 → 一場隨堂小測驗', 26, CC, 'm')
+
+
+def b_lines(img, d, T, B):
+    ox, oy, u = 200, 420, 40
+    for k in range(-2, 8):
+        d.line([(ox + k * u, oy - 6 * u), (ox + k * u, oy + 2 * u)], fill=(58, 96, 76), width=1)
+    for k in range(-2, 7):
+        d.line([(ox - 2 * u, oy - k * u), (ox + 7 * u, oy - k * u)], fill=(58, 96, 76), width=1)
+    d.line([(ox - 2 * u, oy), (ox + 7.3 * u, oy)], fill=CW, width=3)
+    d.line([(ox, oy + 2 * u), (ox, oy - 6.3 * u)], fill=CW, width=3)
+    txt(d, ox + 7.4 * u, oy - 12, 'x', 22, CW)
+    txt(d, ox + 8, oy - 6.6 * u, 'y', 22, CW)
+    txt(d, ox - 22, oy + 2, 'O', 20, CW)
+
+    def P(x, y):
+        return (ox + x * u, oy - y * u)
+    Wt(d, T, B[0] + 0.3, 540, 160, 'x + y = 4', 36, CY)
+    sols = [(0, 4), (1, 3), (2, 2), (3, 1), (4, 0)]
+    if T >= B[1]:
+        Wt(d, T, B[1] + 0.4, 540, 220, 'x：0　1　2　3　4', 28, CW)
+        Wt(d, T, B[1] + 1.4, 540, 260, 'y：4　3　2　1　0', 28, CW)
+        for k, (a, b) in enumerate(sols):
+            if T >= B[1] + 2.0 + k * 0.5:
+                dot(d, *P(a, b), 8, CY)
+    if T >= B[2]:
+        p = ease(prog(T, B[2] + 0.3, 1.0))
+        a0, a1 = P(-1, 5), P(6, -2)
+        d.line([a0, (a0[0] + (a1[0] - a0[0]) * p, a0[1] + (a1[1] - a0[1]) * p)], fill=CY, width=4)
+        for (a, b) in sols:
+            dot(d, *P(a, b), 8, CY)
+        Wt(d, T, B[2] + 1.0, 540, 320, '點連起來 → 一條直線', 28, CG)
+    if T >= B[3]:
+        Wt(d, T, B[3] + 0.4, 540, 380, 'x − y = 2', 32, CP)
+        p = ease(prog(T, B[3] + 1.2, 1.0))
+        a0, a1 = P(0, -2), P(7, 5)
+        d.line([a0, (a0[0] + (a1[0] - a0[0]) * p, a0[1] + (a1[1] - a0[1]) * p)], fill=CP, width=4)
+        if T >= B[3] + 2.5:
+            c = P(3, 1)
+            rr = 12 + 6 * abs(math.sin(T * 5))
+            d.ellipse([c[0] - rr, c[1] - rr, c[0] + rr, c[1] + rr], outline=CW, width=3)
+            dot(d, *c, 7, CW)
+            Wt(d, T, B[3] + 2.6, 540, 440, '交點 (3, 1) = 聯立的解', 26, CY)
+
+
+def b_ineq(img, d, T, B):
+    Wt(d, T, B[0] + 0.3, 70, 150, '100 元：筆 15 元 + 貼紙 12 元 × x 張', 28, CW)
+    Wt(d, T, B[1] + 0.4, 70, 210, '15 + 12x ≤ 100', 38, CY)
+    Wt(d, T, B[1] + 2.6, 430, 222, '「不超過」→ ≤', 26, GRAY)
+    Wt(d, T, B[2] + 0.4, 70, 275, '12x ≤ 85', 32, CW)
+    Wt(d, T, B[2] + 1.8, 70, 320, 'x ≤ 7.08…', 32, CW)
+    Wt(d, T, B[3] + 1.2, 290, 320, '→ 最多買 7 張', 32, CG)
+    B = B[:3] + B[4:]
+    if T >= B[3]:
+        y = 410
+        p = ease(prog(T, B[3] + 0.3, 0.6))
+        d.line([(90, y), (90 + 770 * p, y)], fill=CW, width=3)
+        for k in range(11):
+            x = 115 + k * 70
+            if x <= 90 + 770 * p:
+                d.line([(x, y - 9), (x, y + 9)], fill=CW, width=3)
+                txt(d, x, y + 14, str(k), 20, CY if k == 7 else CW, 'm')
+        if T >= B[3] + 1.0:
+            q = ease(prog(T, B[3] + 1.0, 0.8))
+            x7 = 115 + 7 * 70
+            d.line([(x7, y - 26), (x7 - (x7 - 100) * q, y - 26)], fill=CG, width=6)
+            if q >= 1:
+                d.polygon([(92, y - 26), (106, y - 35), (106, y - 17)], fill=CG)
+            d.line([(x7, y - 26), (x7, y)], fill=CG, width=3)
+            dot(d, x7, y - 26, 10, CG)
+        if T >= B[3] + 2.4:
+            dot(d, 90, 478, 9, CW)
+            Wt(d, T, B[3] + 2.4, 108, 466, '≤ ≥ 實心（包含）', 22, CW)
+            d.ellipse([371, 469, 389, 487], outline=CW, width=3)
+            Wt(d, T, B[3] + 3.2, 398, 466, '< > 空心（不包含）', 22, CW)
+        Wt(d, T, B[3] + 4.4, 640, 275, '÷ 負數 → 變向！', 28, CR)
+
+
+STATS = [('動物園', 12, (60, 140, 200)), ('科博館', 8, (150, 110, 60)), ('遊樂園', 16, (210, 90, 120)), ('海生館', 4, (90, 170, 110))]
+
+
+def b_stats(img, d, T, B):
+    Wt(d, T, B[0] + 0.3, 70, 150, '校外教學投票結果？', 28, CW)
+    if T >= B[1]:
+        rows = [('地點', '票數', None)] + [(n, str(v), c) for n, v, c in STATS] + [('合計', '40', None)]
+        for k, (n, v, c) in enumerate(rows):
+            t0 = B[1] + 0.4 + k * 0.5
+            if T < t0:
+                continue
+            y = 205 + k * 44
+            if c:
+                d.rectangle([62, y + 6, 78, y + 22], fill=c)
+            txt(d, 86, y, n, 26, CY if k in (0, 5) else CW)
+            txt(d, 260, y, v, 26, CY if k in (0, 5) else CW, 'r')
+            if k in (0, 4):
+                d.line([(60, y + 38), (275, y + 38)], fill=GRAY, width=2)
+    if T >= B[2]:
+        base_y = 480
+        p = ease(prog(T, B[2] + 0.3, 1.0))
+        d.line([(320, base_y), (590, base_y)], fill=CW, width=3)
+        for k, (n, v, c) in enumerate(STATS):
+            x = 340 + k * 62
+            h = v * 12 * p
+            d.rectangle([x, base_y - h, x + 40, base_y], fill=c)
+            txt(d, x + 20, base_y + 6, n[0], 20, CW, 'm')
+            if p >= 1:
+                txt(d, x + 20, base_y - h - 26, str(v), 20, CW, 'm')
+        Wt(d, T, B[2] + 0.6, 455, 228, '長條圖：比多少', 22, CY, 'm')
+        if T >= B[2] + 2.6:
+            cx, cy, r = 745, 380, 95
+            q = prog(T, B[2] + 2.6, 1.2)
+            a = -90
+            hi = T >= B[3] + 1.0
+            for n, v, c in STATS:
+                sweep = 360 * v / 40
+                end = min(a + sweep, -90 + 360 * q)
+                if end > a:
+                    off = 14 if (hi and n == '遊樂園') else 0
+                    m = math.radians(a + sweep / 2)
+                    ccx, ccy = cx + off * math.cos(m), cy + off * math.sin(m)
+                    d.pieslice([ccx - r, ccy - r, ccx + r, ccy + r], a, end, fill=c, outline=BOARD, width=2)
+                a += sweep
+            Wt(d, T, B[2] + 3.0, 745, 245, '圓形圖：看比例', 22, CY, 'm')
+            Wt(d, T, B[2] + 4.0, 745, 488, '折線圖：看變化趨勢', 20, GRAY, 'm')
+            if hi:
+                m = math.radians(-90 + 360 * 20 / 40 + 360 * 8 / 40)
+                txt(d, cx + 52 * math.cos(m), cy + 52 * math.sin(m) - 12, '144°', 22, CW, 'm', stroke=2, sfill=(80, 30, 50))
+    Wt(d, T, B[3] + 0.4, 330, 150, '16 ÷ 40 = 40%', 26, CY)
+    Wt(d, T, B[3] + 2.4, 570, 150, '360° × 40% = 144°', 26, CG)
+
+
+def build_7b():
+    global TITLE, END, BOSS, OUTNAME
+    TITLE = ('七年級下學期', '方程森林大冒險', '聯立・坐標・圖形・比例・不等式・統計')
+    END = ('七下通關！', '獲得「七下通關證」！', '下一集：八上「代數城堡」')
+    BOSS = ('森林魔王 HP', '七下')
+    OUTNAME = '七下數學考點大冒險.mp4'
+    SCENES.clear()
+    SCENES.append(dict(kind='title', region=2, dur=4.5))
+    talk(2, '開場：方程森林', [
+        K('歐博士救命！七下數學又是雞又是兔，還有藏寶圖……這是數學課還是動物園？', 'sad', emo='sweat'),
+        O('呼呼，這裡是「方程森林」！六個關卡，全部破關就能拿到「七下通關證」！'),
+        O('每三關一場測驗。學會考點、答對題目，都能拿經驗值喔！'),
+        K('經驗值？那我要衝到滿等！出發！', 'happy', emo='sparkle'),
+    ], b_map7b, music=2)
+    # ① 雞兔同籠
+    talk(2, '① 二元一次聯立方程式：雞兔同籠', [
+        K('籠子裡有雞也有兔，一共 10 個頭、28 隻腳……', 'think'),
+        K('我知道了！打開籠子，一隻一隻數！', 'happy', emo='idea'),
+        O('兔子會跑光啦！用數學抓牠們：設雞 x 隻、兔 y 隻。', emo_o='anger'),
+        O('頭：x + y = 10；腳：2x + 4y = 28。第一式乘以 2 再相減，x 就被「消滅」了！'),
+        O('2y = 8，兔 4 隻、雞 6 隻。這招叫「加減消去法」，另一招叫「代入消去法」。'),
+        K('不用開籠子就抓到了，數學好帥！', 'wow', emo='sparkle'),
+    ], b_hen, stamp=(4, 0.2), music=8, bmap=[0, 2, 3, 4])
+    punch(2, ['雞兔同籠 → 聯立方程式', '① 未知數設 x、y，列出兩條式子', '② 加減消去法 或 代入消去法'])
+    # ② 坐標
+    talk(2, '② 直角坐標平面', [
+        K('我撿到一張藏寶圖！上面寫「寶藏在 (3, −2)」……是密碼嗎？', 'wow', emo='shock'),
+        O('這是坐標！第一個數 x 管左右，第二個數 y 管上下，順序不能反！'),
+        O('從原點 O 出發，向右 3 格、再向下 2 格……挖到了！'),
+        K('寶藏是……一張數學考卷？！', 'sad', emo='sweat'),
+        O('呼呼，知識就是寶藏！順便背熟四個象限：一 (+,+)、二 (−,+)、三 (−,−)、四 (+,−)。'),
+    ], b_coord, stamp=(4, 0.2), music=8, bmap=[0, 1, 2, 4])
+    punch(2, ['坐標 (x, y)', 'x 管左右、y 管上下，順序不能反', '一(+,+)　二(−,+)　三(−,−)　四(+,−)'])
+    # ③ 圖形
+    talk(2, '③ 二元一次方程式的圖形', [
+        K('方程式 x + y = 4 也能畫出來嗎？它又不是一張圖……', 'think'),
+        O('先找出它的解：(0, 4)、(1, 3)、(2, 2)……每一組解都是一個點。'),
+        O('把點連起來……變成一條直線！二元一次方程式的圖形就是直線。'),
+        O('再畫 x − y = 2。兩條線的交點 (3, 1)，就是聯立方程式的解！'),
+        K('所以聯立方程式，就是在找兩條線「約會」的地方！', 'wow', emo='heart'),
+        O('呼呼，這個比喻我給滿分！'),
+    ], b_lines, stamp=(3, 2.8), music=8)
+    punch(2, ['方程式的圖形', 'ax + by = c 的圖形是一條直線', '兩直線的交點 = 聯立方程式的解'])
+    talk(2, '隨堂小測驗 ①', [
+        O('第一場測驗！x + y = 7、x − y = 1，答案是哪一個？'),
+        THINK(),
+        K('A？不對不對……兩式相加，2x = 8，x = 4……選 B！', 'think', sfx='ding', sfx_at=2.6),
+        O('答對了！代回去檢查：4 + 3 = 7、4 − 3 = 1，完美！', exp=200),
+    ], make_mcq([('x + y = 7　　x − y = 1', 40)], ['(3, 4)', '(4, 3)', '(5, 2)', '(6, 1)'], 1, 2, 1, 1, 3,
+                '兩式相加：2x = 8 → x = 4，y = 3', pick_at=2.2, res_at=2.6), music=10)
+    # ④ 比例
+    talk(2, '④ 比例式・正比與反比', [
+        K('媽媽的鬆餅食譜：2 杯麵粉配 3 顆蛋。我要做 3 倍大的超級鬆餅！', 'happy', emo='heart'),
+        O('6 杯麵粉要幾顆蛋？列比例式 2 : 3 = 6 : x，外項乘積 = 內項乘積，x = 9！'),
+        O('麵粉越多、蛋越多，比值固定，叫「正比」：y = kx，圖形是過原點的直線。'),
+        O('反過來：同一段路，跑越快、時間越短，乘積固定，就是「反比」：xy = k。'),
+        K('懂了！那我先去吃鬆餅……', 'happy', emo='heart'),
+        O('先上完課啦！', emo_o='anger'),
+    ], b_ratio, stamp=(2, 0.2), music=9)
+    punch(2, ['比例與正反比', '比例式：外項乘積 = 內項乘積', '正比 y = kx　　反比 xy = k'])
+    # ⑤ 不等式
+    talk(2, '⑤ 一元一次不等式', [
+        K('我有 100 元，買一枝 15 元的筆，剩下買 12 元的貼紙，最多買幾張？', 'think'),
+        O('設買 x 張，花的錢「不能超過」100 元：15 + 12x ≤ 100。'),
+        O('移項：12x ≤ 85，所以 x ≤ 7.08……'),
+        K('那我就買 7.08 張！', 'happy', emo='sparkle'),
+        O('貼紙能撕成 0.08 張嗎？只能買整數，所以最多 7 張！', emo_o='sweat'),
+        O('畫在數線上：≤、≥ 用實心點，<、> 用空心點。還有，乘除負數時不等號要變向！'),
+    ], b_ineq, stamp=(5, 0.2), music=9, bmap=[0, 1, 2, 4, 5])
+    punch(2, ['不等式三大重點', '「不超過」是 ≤，「至少」是 ≥', '× ÷ 負數 → 不等號要變向！'])
+    # ⑥ 統計
+    talk(2, '⑥ 統計圖表', [
+        K('班上投票選校外教學，怎樣讓大家一眼看懂結果？', 'think'),
+        O('先整理「次數分配表」：動物園 12、科博館 8、遊樂園 16、海生館 4，共 40 票。'),
+        O('比多少用「長條圖」，看比例用「圓形圖」，看變化趨勢用「折線圖」。'),
+        O('遊樂園占 16 ÷ 40 = 40%，圓心角是 360° × 40% = 144°！'),
+        K('遊樂園贏了！老師，我們要去遊樂園！', 'wow', emo='sparkle'),
+    ], b_stats, stamp=(3, 0.2), music=9)
+    punch(2, ['統計圖表', '長條圖比多少・圓形圖看比例・折線圖看趨勢', '圓心角 = 360° × 百分比'])
+    talk(2, '隨堂小測驗 ②', [
+        O('第二場測驗，小心陷阱！解不等式 −2x > 6。'),
+        THINK(),
+        K('兩邊除以 −2……簡單！選 A，x > −3！', 'happy', sfx='buzz', sfx_at=2.4),
+        O('啊——掉進陷阱了！除以負數要變向，答案是 B：x < −3。', sfx='ding', emo_o='shock', kid_mood='sad'),
+        K('剛剛才教過的……我的經驗值……', 'sad', emo='sweat'),
+    ], make_mcq([('−2x > 6', 50)], ['x > −3', 'x < −3', 'x > 3', 'x < 3'], 1, 2, 0, 1, 3,
+                '÷(−2) 不等號要變向：x < −3', pick_at=1.8, res_at=2.4), music=10)
+    talk(2, '隨堂小測驗 ③', [
+        O('扳回一城的機會！40 票中動物園有 12 票，圓形圖的圓心角是幾度？'),
+        THINK(),
+        K('12 ÷ 40 = 30%……B 是陷阱！360° × 30% = 108°，選 C！', 'wow', sfx='ding', sfx_at=3.2),
+        O('連陷阱都看穿了！經驗值大爆發！', exp=300),
+    ], make_mcq([('動物園 12 票／全班 40 票', 36), ('圓心角 = ?', 36)], ['12°', '30°', '108°', '120°'], 1, 2, 2, 2, 3,
+                '360° × 12/40 = 108°', pick_at=2.8, res_at=3.2), music=10)
+    talk(2, '關底：森林魔王', [
+        O('小宇，森林出口到了……小心！森林魔王擋住去路了！', emo_o='shock'),
+        K('我不怕！雞兔同籠、加減消去、代入消去！', 'wow', sfx='hit'),
+        K('坐標象限、方程式的直線、交點就是解！', 'wow', sfx='hit'),
+        K('比例式、正比反比、不等式、統計圖表！全部收下！', 'wow', sfx='hit'),
+        O('魔王被打倒了！送你三個祕訣：懂原理不死背、整理錯題本、每天練一點。', sfx='fanfare', exp=500),
+        K('七下我搞定了！我們下一集見！', 'happy', emo='sparkle'),
+    ], b_boss, music=7)
+    SCENES.append(dict(kind='end', region=2, dur=5.0))
+
+
+# ================================================================ 趣味強化：表情、選擇題、重點卡
+
+def draw_emote(d, kind, x, y, t, lt):
+    q = back(prog(lt, 0.15, 0.35))
+    if q <= 0:
+        return
+    if kind == 'sweat':
+        yy = y + min(lt, 1.5) * 10
+        d.polygon([(x, yy - 18 * q), (x - 9 * q, yy), (x + 9 * q, yy)], fill=(120, 200, 255))
+        d.ellipse([x - 9 * q, yy - 8 * q, x + 9 * q, yy + 10 * q], fill=(120, 200, 255))
+    elif kind == 'sparkle':
+        for k, (dx, dy, ph) in enumerate(((0, 0, 0), (34, 26, 1.5), (-20, 34, 3))):
+            s = (10 + 6 * math.sin(t * 8 + ph)) * q
+            cx, cy = x + dx, y + dy
+            d.polygon([(cx, cy - s * 1.6), (cx + s * 0.35, cy - s * 0.35), (cx + s * 1.6, cy), (cx + s * 0.35, cy + s * 0.35),
+                       (cx, cy + s * 1.6), (cx - s * 0.35, cy + s * 0.35), (cx - s * 1.6, cy), (cx - s * 0.35, cy - s * 0.35)], fill=CY)
+    elif kind == 'idea':
+        r = 18 * q
+        for k in range(8):
+            a = math.radians(k * 45 + 22)
+            d.line([(x + (r + 6) * math.cos(a), y + (r + 6) * math.sin(a)), (x + (r + 14 + 3 * math.sin(t * 10)) * math.cos(a), y + (r + 14 + 3 * math.sin(t * 10)) * math.sin(a))], fill=CY, width=3)
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 236, 120))
+        d.rectangle([x - 8 * q, y + r - 2, x + 8 * q, y + r + 10 * q], fill=(170, 170, 180))
+    elif kind == 'heart':
+        yy = y - min(lt, 2) * 12
+        s = 12 * q * (1 + 0.1 * math.sin(t * 10))
+        d.ellipse([x - 2 * s, yy - s, x, yy + s], fill=CR)
+        d.ellipse([x, yy - s, x + 2 * s, yy + s], fill=CR)
+        d.polygon([(x - 2 * s + 1, yy + 0.3 * s), (x + 2 * s - 1, yy + 0.3 * s), (x, yy + 2.2 * s)], fill=CR)
+    elif kind == 'anger':
+        s = 16 * q * (1 + 0.15 * math.sin(t * 14))
+        for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            d.arc([x + sx * s * 0.4 - s * 0.6, y + sy * s * 0.4 - s * 0.6, x + sx * s * 0.4 + s * 0.6, y + sy * s * 0.4 + s * 0.6],
+                  {(-1, -1): 0, (1, -1): 90, (1, 1): 180, (-1, 1): 270}[(sx, sy)], {(-1, -1): 90, (1, -1): 180, (1, 1): 270, (-1, 1): 360}[(sx, sy)], fill=CR, width=4)
+    elif kind == 'shock':
+        for k in range(7):
+            a = math.radians(-160 + k * 23)
+            r1, r2 = 50, 50 + 22 * q
+            d.line([(x - 60 + r1 * math.cos(a), y + 70 + r1 * math.sin(a)), (x - 60 + r2 * math.cos(a), y + 70 + r2 * math.sin(a))], fill=CW, width=4)
+
+
+def make_mcq(q_lines, opts, think_i, pick_i, picked, correct, reveal_i, explain='', pick_at=1.6, res_at=2.4):
+    def f(img, d, T, B):
+        for k, (s, sz) in enumerate(q_lines):
+            Wt(d, T, B[think_i - 1] + 0.3 + k * 0.8, 465, 145 + k * (sz + 12), s, sz, CY, 'm')
+        top = 145 + sum(sz + 12 for _, sz in q_lines) + 18
+        boxes = []
+        for k in range(4):
+            x0 = 70 + (k % 2) * 410
+            y0 = top + (k // 2) * 92
+            boxes.append((x0, y0, x0 + 380, y0 + 76))
+        t_res = B[pick_i] + res_at
+        t_rev = B[reveal_i] + 0.3
+        for k, (box, s) in enumerate(zip(boxes, opts)):
+            t0 = B[think_i - 1] + 1.0 + k * 0.25
+            if T < t0:
+                continue
+            q = back(prog(T, t0, 0.3))
+            cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+            hw, hh = (box[2] - box[0]) / 2 * q, (box[3] - box[1]) / 2 * q
+            fill = (55, 98, 76)
+            if T >= t_res and k == picked:
+                fill = (60, 150, 80) if picked == correct else (170, 55, 60)
+            if T >= t_rev and k == correct:
+                fill = (60, 150, 80)
+            d.rounded_rectangle([cx - hw, cy - hh, cx + hw, cy + hh], 14, fill=fill)
+            if B[pick_i] + pick_at <= T and k == picked:
+                w = 4 + int(3 * abs(math.sin(T * 8))) if T < t_res else 5
+                d.rounded_rectangle([box[0] - 4, box[1] - 4, box[2] + 4, box[3] + 4], 16, outline=CY, width=w)
+            if q >= 0.99:
+                dot(d, box[0] + 38, cy, 22, CW)
+                txt(d, box[0] + 38, cy - 15, 'ABCD'[k], 26, (40, 70, 55), 'm')
+                txt(d, box[0] + 76, cy - 18, s, 34, CW)
+                if (T >= t_res and k == picked) or (T >= t_rev and k == correct):
+                    if k == correct:
+                        check(d, box[2] - 52, cy - 16, 32, CW)
+                    else:
+                        cross(d, box[2] - 50, cy - 15, 30, CW)
+        if B[think_i] <= T < B[think_i + 1]:
+            lt = T - B[think_i]
+            cx, cy = 465, top + 215
+            d.ellipse([cx - 32, cy - 32, cx + 32, cy + 32], outline=(70, 100, 85), width=7)
+            d.arc([cx - 32, cy - 32, cx + 32, cy + 32], -90, -90 + 360 * (1 - clamp(lt / 5.0)), fill=CP, width=7)
+            n = max(1, 5 - int(lt))
+            txt(d, cx, cy - 20, str(n), 34, CW, 'm')
+        if explain:
+            Wt(d, T, B[reveal_i] + 1.0, 465, top + 196, explain, 28, CG, 'm', bg=True)
+    return f
+
+
+def render_punch(sc, T):
+    r = sc['region']
+    c1, c2 = REG[r][2]
+    img = Image.new('RGB', (W, H), mix(c1, (0, 0, 0), 0.1))
+    d = ImageDraw.Draw(img)
+    rot = T * 18
+    for k in range(18):
+        a0 = math.radians(rot + k * 20)
+        a1 = math.radians(rot + k * 20 + 10)
+        d.polygon([(640, 380), (640 + 1200 * math.cos(a0), 380 + 1200 * math.sin(a0)), (640 + 1200 * math.cos(a1), 380 + 1200 * math.sin(a1))], fill=mix(c2, (255, 255, 255), 0.12))
+    q = back(prog(T, 0.15, 0.45))
+    if q > 0:
+        hw, hh = 500 * q, 190 * q
+        d.rounded_rectangle([640 - hw + 10, 390 - hh + 12, 640 + hw + 10, 390 + hh + 12], 30, fill=(0, 0, 0))
+        d.rounded_rectangle([640 - hw, 390 - hh, 640 + hw, 390 + hh], 30, fill=(255, 251, 240), outline=(40, 40, 50), width=5)
+    if q >= 0.98:
+        tp = back(prog(T, 0.5, 0.35))
+        if tp > 0:
+            x0 = 120
+            d.polygon([(x0, 155), (x0 + 300 * tp, 155), (x0 + 280 * tp, 225), (x0 - 20, 225)], fill=(225, 55, 70))
+            if tp > 0.9:
+                txt(d, x0 + 135, 166, sc.get('tag', '重點筆記！'), 40, (255, 255, 255), 'm')
+        lines = sc['lines']
+        for k, s in enumerate(lines):
+            t0 = 0.7 + k * 0.45
+            if T < t0:
+                continue
+            n = int((T - t0) * 40) + 1
+            if k == 0:
+                txt(d, 640, 245, s[:n], 58, (200, 50, 80), 'm')
+            else:
+                y = 330 + (k - 1) * 70
+                full = text_w(s, 40)
+                txt(d, 640 - full / 2, y, s[:n], 40, (40, 40, 60))
+        for k in range(10):
+            a = math.radians(k * 36 + T * 40)
+            rr = 560 + 20 * math.sin(T * 3 + k)
+            x, y = 640 + rr * math.cos(a), 390 + rr * 0.42 * math.sin(a)
+            s = 8 + 5 * math.sin(T * 9 + k)
+            d.polygon([(x, y - s * 1.6), (x + s * 0.4, y - s * 0.4), (x + s * 1.6, y), (x + s * 0.4, y + s * 0.4), (x, y + s * 1.6), (x - s * 0.4, y + s * 0.4), (x - s * 1.6, y), (x - s * 0.4, y - s * 0.4)], fill=CY)
+    kid(d, 150, 620 - abs(math.sin(T * 6)) * 10, 0.62, T, False, 'wow')
+    owl(d, 1140, 610, 0.62, T, False)
+    draw_emote(d, 'sparkle', 200, 540, T, T)
+    return img
+
+
+def iris(img, T, dur):
+    if T < 0.3:
+        rad = ease(T / 0.3) * 760
+    elif T > dur - 0.25:
+        rad = ease((dur - T) / 0.25) * 760
+    else:
+        return img
+    mask = Image.new('L', (W, H), 0)
+    ImageDraw.Draw(mask).ellipse([640 - rad, 360 - rad, 640 + rad, 360 + rad], fill=255)
+    return Image.composite(img, Image.new('RGB', (W, H), (12, 10, 16)), mask)
+
+
+def punch(r, lines, tag='重點筆記！', dur=3.6):
+    SCENES.append(dict(kind='punch', region=r, lines=lines, tag=tag, dur=dur))
+
 # ---------------------------------------------------------------- timing
 
 
 def beat_dur(b):
     if 'dur' in b:
         return b['dur']
-    return 1.2 + len(b['text']) / 8.0
+    return 1.0 + len(b['text']) / 8.5
+
+
+EXP_EV = []
 
 
 def layout():
@@ -1390,10 +1807,19 @@ def layout():
             sc['dur'] = s + 0.6
         sc['frames'] = int(round(sc['dur'] * FPS))
         sc['start'] = t
+        if sc['kind'] == 'talk':
+            st = sc.get('stamp')
+            if st and (len(st) < 3 or st[2] == '必考！'):
+                EXP_EV.append((t + sc['B'][st[0]] + st[1] + 0.3, 100))
+            for b, t0 in zip(sc['beats'], sc['B']):
+                if b.get('exp'):
+                    EXP_EV.append((t + t0 + 0.5, b['exp']))
         t += sc['frames'] / FPS
     return t
 
 
+if PART == '7b':
+    build_7b()
 TOTAL = layout()
 
 # ---------------------------------------------------------------- frame rendering
@@ -1403,7 +1829,7 @@ _wrap_cache = {}
 def topbar(d, sc, gT):
     r = sc['region']
     g, nm = REG[r][0], REG[r][1]
-    lab = f'{g}・{nm}' if r in (0, 7) else f'LEVEL {r}・{g}・{nm}'
+    lab = f'{g}・{nm}' if (r in (0, 7) or PART != 'all') else f'LEVEL {r}・{g}・{nm}'
     txt(d, 24, 12, lab, 26, CW)
     x0, x1 = 860, 1250
     d.rounded_rectangle([x0, 20, x1, 36], 8, fill=(255, 255, 255, 60), outline=(200, 200, 200), width=1)
@@ -1414,6 +1840,9 @@ def topbar(d, sc, gT):
         x = x0 + (x1 - x0) * i / 7
         dot(d, x, 28, 4, (90, 90, 90))
     txt(d, x0 - 10, 14, '進度', 20, CW, 'r')
+    if PART != 'all':
+        ex = sum(a for t, a in EXP_EV if t <= gT)
+        txt(d, 620, 12, f'EXP {ex}', 26, CY)
 
 
 def render_talk(sc, T):
@@ -1423,7 +1852,8 @@ def render_talk(sc, T):
     topbar(d, sc, sc['start'] + T)
     txt(d, 56, 84, sc['header'], 30, CY)
     B = sc['B']
-    sc['board'](img, d, T, B)
+    Bb = [B[j] for j in sc['bmap']] if sc.get('bmap') else B
+    sc['board'](img, d, T, Bb)
     if sc.get('stamp'):
         st = sc['stamp']
         draw_stamp(img, T, B[st[0]] + st[1], st[2] if len(st) > 2 else '必考！')
@@ -1435,7 +1865,7 @@ def render_talk(sc, T):
     if key not in _wrap_cache:
         _wrap_cache[key] = wrap(text, 32, 1170)
     lines = _wrap_cache[key]
-    n = int(lt * 16) + 1 if T >= B[0] else 0
+    n = int(lt * 22) + 1 if T >= B[0] else 0
     typing = n < len(text)
     sp = b['sp']
     c1 = REG[r][2][0]
@@ -1448,7 +1878,17 @@ def render_talk(sc, T):
         d.ellipse([1085 - 115, 415 - 105, 1085 + 115, 415 + 105], fill=glow)
     owl(d, 1085, oy, 0.95, T, sp == 'O' and typing)
     mood = b.get('mood', 'normal') if sp in ('K', 'N') else ('happy' if i > 0 and sc['beats'][i - 1]['sp'] == 'K' else 'normal')
+    mood = b.get('kid_mood', mood)
     kid(d, 1085, ky, 0.95, T + 1.3, sp == 'K' and typing, mood)
+    if b.get('emo') and T >= B[0]:
+        draw_emote(d, b['emo'], 1150, ky - 70, T, lt)
+    if b.get('emo_o') and T >= B[0]:
+        draw_emote(d, b['emo_o'], 1160, oy - 80, T, lt)
+    gT = sc['start'] + T
+    for t_e, a in EXP_EV:
+        if PART != 'all' and t_e <= gT < t_e + 1.4:
+            p = prog(gT, t_e, 1.4)
+            txt(d, 1085, 300 - 60 * ease(p), f'+{a} EXP', 34, CY, 'm', stroke=3, sfill=(90, 60, 0))
     # dialog
     if sp in ('O', 'K'):
         name, col = ('歐博士', (190, 128, 36)) if sp == 'O' else ('小宇', (60, 120, 220))
@@ -1466,6 +1906,19 @@ def render_talk(sc, T):
         left -= len(line)
     if not typing and T >= B[0] and int(T * 2) % 2 == 0 and i < len(B) - 1:
         d.polygon([(1222, 680), (1238, 680), (1230, 690)], fill=(150, 140, 150))
+    fx_ = b.get('sfx')
+    if fx_ in ('buzz', 'hit', 'ding'):
+        at = b.get('sfx_at', 1.0 if fx_ == 'hit' else 0.1)
+        dt = lt - at
+        if fx_ in ('buzz', 'hit') and 0 <= dt < 0.45:
+            amp = 12 * (1 - dt / 0.45)
+            img2 = Image.new('RGB', (W, H), (0, 0, 0))
+            img2.paste(img, (int(math.sin(dt * 90) * amp), int(math.cos(dt * 70) * amp * 0.5)))
+            img = img2
+            if fx_ == 'buzz':
+                img = Image.blend(img, Image.new('RGB', (W, H), (200, 30, 40)), 0.18 * (1 - dt / 0.45))
+        if fx_ == 'ding' and 0 <= dt < 0.3:
+            img = Image.blend(img, Image.new('RGB', (W, H), (255, 255, 255)), 0.4 * (1 - dt / 0.3))
     return img
 
 
@@ -1500,27 +1953,35 @@ def render_level(sc, T):
         kid(d, 1010, 610 - abs(math.sin(T * 6 + 1)) * 14, 0.6, T, False, 'happy')
     elif sc['kind'] == 'title':
         q = back(prog(T, 0.1, 0.7))
-        txt(d, 640, 120, '國中數學', max(8, int(110 * q)), CY, 'm', stroke=6, sfill=(40, 30, 70))
+        txt(d, 640, 120, TITLE[0], max(8, int(110 * q)), CY, 'm', stroke=6, sfill=(40, 30, 70))
         q2 = back(prog(T, 0.6, 0.7))
-        txt(d, 640, 270, '考點大冒險', max(8, int(120 * q2)), (255, 255, 255), 'm', stroke=6, sfill=(40, 30, 70))
+        txt(d, 640, 270, TITLE[1], max(8, int(120 * q2)), (255, 255, 255), 'm', stroke=6, sfill=(40, 30, 70))
         n = int(max(0, T - 1.3) * 18)
-        txt(d, 640, 440, '七年級 → 九年級　必考重點，一次通關！'[:n], 36, CC, 'm')
+        txt(d, 640, 440, TITLE[2][:n], 36, CC, 'm')
         owl(d, 360, 590 - abs(math.sin(T * 5)) * 12, 0.7, T, False)
         kid(d, 920, 600 - abs(math.sin(T * 5 + 1)) * 12, 0.7, T, False, 'happy')
     else:
         q = back(prog(T, 0.2, 0.7))
-        txt(d, 640, 170, '恭喜通關！', max(8, int(110 * q)), CY, 'm', stroke=6, sfill=(60, 20, 50))
+        txt(d, 640, 170, END[0], max(8, int(110 * q)), CY, 'm', stroke=6, sfill=(60, 20, 50))
         n = int(max(0, T - 1.0) * 18)
-        txt(d, 640, 340, '會考加油，你一定可以的！'[:n], 48, (255, 255, 255), 'm')
+        txt(d, 640, 340, END[1][:n], 48, (255, 255, 255), 'm')
         n2 = int(max(0, T - 2.6) * 18)
-        txt(d, 640, 420, '覺得有幫助，記得分享給同學一起複習！'[:n2], 30, CC, 'm')
+        txt(d, 640, 420, END[2][:n2], 30, CC, 'm')
         owl(d, 420, 600 - abs(math.sin(T * 5)) * 12, 0.7, T, False)
         kid(d, 860, 610 - abs(math.sin(T * 5 + 1)) * 12, 0.7, T, False, 'happy')
     return img
 
 
 def render(sc, T):
-    return render_talk(sc, T) if sc['kind'] == 'talk' else render_level(sc, T)
+    if sc['kind'] == 'talk':
+        img = render_talk(sc, T)
+    elif sc['kind'] == 'punch':
+        img = render_punch(sc, T)
+    else:
+        img = render_level(sc, T)
+    if PART != 'all':
+        img = iris(img, T, sc['frames'] / FPS)
+    return img
 
 
 def render_scene(i):
@@ -1563,8 +2024,8 @@ def mf(m):
 
 def region_loop(r):
     rnd = random.Random(100 + r)
-    bpm = [104, 116, 112, 108, 120, 100, 118, 126][r]
-    root = [60, 62, 57, 64, 59, 61, 58, 55][r]
+    bpm = [104, 116, 112, 108, 120, 100, 118, 126, 110, 122, 96, 114][r]
+    root = [60, 62, 57, 64, 59, 61, 58, 55, 62, 65, 60, 57][r]
     minor = r in (6, 7)
     prog_ = [0, 8, 3, 10] if minor else [0, 9, 5, 7]
     scale = [0, 3, 5, 7, 10, 12, 15] if minor else [0, 2, 4, 7, 9, 12, 14]
@@ -1620,6 +2081,22 @@ def sfx(name):
     if name == 'stamp':
         t = np.arange(int(SR * 0.2)) / SR
         return np.sin(2 * np.pi * 120 * t * (1 - t)) * np.exp(-t * 25) * 0.4
+    if name == 'coin':
+        out = np.zeros(int(SR * 0.4))
+        for k, f in enumerate((988, 1319)):
+            ln = 0.08 if k == 0 else 0.3
+            n = osc(f, ln, 'sq') * env(int(SR * ln)) * 0.08
+            i0 = int(SR * 0.08 * k)
+            out[i0:i0 + len(n)] += n
+        return out
+    if name == 'impact':
+        t = np.arange(int(SR * 0.6)) / SR
+        nz = np.random.RandomState(5).randn(len(t))
+        return (np.sin(2 * np.pi * (60 + 80 * np.exp(-t * 20)) * t) * 0.8 + nz * 0.25 * np.exp(-t * 18)) * np.exp(-t * 6) * 0.45
+    if name.startswith('blip'):
+        f = float(name[4:])
+        t = np.arange(int(SR * 0.028)) / SR
+        return np.sign(np.sin(2 * np.pi * f * t)) * np.exp(-t * 90) * 0.035
     if name == 'hit':
         t = np.arange(int(SR * 0.35)) / SR
         nz = np.random.RandomState(3).randn(len(t))
@@ -1642,9 +2119,10 @@ def build_audio(path):
     loops = {}
     for sc in SCENES:
         r = sc['region']
-        if r not in loops:
-            loops[r] = region_loop(r)
-        lp = loops[r]
+        mk = sc.get('music') or r
+        if mk not in loops:
+            loops[mk] = region_loop(mk)
+        lp = loops[mk]
         i0 = int(sc['start'] * SR)
         n = int(sc['frames'] / FPS * SR)
         idx = (np.arange(i0, i0 + n)) % len(lp)
@@ -1659,6 +2137,9 @@ def build_audio(path):
             events.append((0.0, 'whoosh'))
         if sc['kind'] == 'end':
             events.append((0.2, 'fanfare'))
+        if sc['kind'] == 'punch':
+            events.append((0.0, 'whoosh'))
+            events.append((0.3, 'impact'))
         if sc['kind'] == 'talk':
             for b, t0 in zip(sc['beats'], sc['B']):
                 events.append((t0, 'pop'))
@@ -1668,7 +2149,12 @@ def build_audio(path):
                 elif b.get('sfx') == 'hit':
                     events.append((t0 + 1.0, 'hit'))
                 elif b.get('sfx'):
-                    events.append((t0 + (0.6 if b['sfx'] == 'fanfare' else 0.1), b['sfx']))
+                    events.append((t0 + b.get('sfx_at', 0.6 if b['sfx'] == 'fanfare' else 0.1), b['sfx']))
+                if PART != 'all' and b['sp'] in ('O', 'K'):
+                    base_f = 520 if b['sp'] == 'O' else 880
+                    for k in range(0, len(b['text']), 2):
+                        if b['text'][k] not in '，。！？、…（）「」 ':
+                            events.append((t0 + k / 22, f'blip{base_f + (k * 37) % 120}'))
                 if b.get('sfx') == 'tick':
                     ki = sc['beats'].index(b)
                     for kk in range(ki + 1, len(sc['beats'])):
@@ -1676,6 +2162,9 @@ def build_audio(path):
             if sc.get('stamp'):
                 st = sc['stamp']
                 events.append((sc['B'][st[0]] + st[1] + 0.25, 'stamp'))
+        for t_e, a in EXP_EV:
+            if PART != 'all' and sc['start'] <= t_e < sc['start'] + sc['frames'] / FPS:
+                events.append((t_e - sc['start'], 'coin'))
         for t0, nm in events:
             s = sfx(nm)
             j = int((sc['start'] + t0) * SR)
@@ -1718,7 +2207,7 @@ if __name__ == '__main__':
         build_audio(f'{WORK}/audio.wav')
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', f'{WORK}/list.txt',
                         '-c', 'copy', f'{WORK}/silent.mp4'], check=True)
-        final = os.path.join(OUT, '國中數學考點大冒險.mp4')
+        final = os.path.join(OUT, OUTNAME)
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{WORK}/silent.mp4', '-i', f'{WORK}/audio.wav',
                         '-c:v', 'copy', '-af', 'loudnorm=I=-18:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', final], check=True)
         print('wrote', final)
