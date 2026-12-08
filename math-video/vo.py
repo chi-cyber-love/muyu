@@ -5,6 +5,7 @@ Model: https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-m
 Set VOMODEL to the extracted folder and VOCACHE to a cache folder.
 """
 import hashlib
+import sys
 import os
 import re
 import subprocess
@@ -113,9 +114,69 @@ def _engine():
     return _tts, _cc
 
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+TW_DIR = os.path.join(HERE, 'vo_tw')
+# 台灣腔：微軟 Edge 線上語音（需在可連到 speech.platform.bing.com 的電腦上執行 `python3 vo.py gen`）
+TW_VOICES = {
+    'O': ('zh-TW-HsiaoYuNeural', '+6%', '+12Hz'),   # 啾啾
+    'K': ('zh-TW-YunJheNeural', '+8%', '+0Hz'),     # 小宇
+}
+ENGINE = os.environ.get('VOENGINE') or ('tw' if os.path.isdir(TW_DIR) and os.listdir(TW_DIR) else 'melo')
+
+
+def tw_path(sp, text):
+    v, rate, pitch = TW_VOICES[sp]
+    say = speech(text)
+    h = hashlib.md5(f'{v}|{rate}|{pitch}|{say}'.encode()).hexdigest()[:16]
+    return os.path.join(TW_DIR, f'{sp}_{h}.mp3'), say
+
+
+def tw_generate(items):
+    import asyncio
+    import edge_tts
+    os.makedirs(TW_DIR, exist_ok=True)
+
+    async def one(sp, text):
+        out, say = tw_path(sp, text)
+        if os.path.exists(out):
+            return
+        v, rate, pitch = TW_VOICES[sp]
+        for k in range(4):
+            try:
+                await edge_tts.Communicate(say, v, rate=rate, pitch=pitch).save(out + '.part')
+                os.replace(out + '.part', out)
+                print('ok', os.path.basename(out), say)
+                return
+            except Exception as e:  # retry transient network errors
+                print('retry', k, e)
+                await asyncio.sleep(2 + 2 * k)
+        raise RuntimeError(f'failed: {say}')
+
+    async def main():
+        for sp, text in items:
+            await one(sp, text)
+    asyncio.run(main())
+
+
+def _tw_clip(sp, text):
+    src, say = tw_path(sp, text)
+    if not os.path.exists(src):
+        raise FileNotFoundError(f'缺少台灣腔音檔，請先執行 python3 vo.py gen：{say}')
+    os.makedirs(CACHE, exist_ok=True)
+    out = os.path.join(CACHE, 'tw_' + os.path.basename(src)[:-4] + '.wav')
+    if not os.path.exists(out):
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', src, '-af',
+                        'silenceremove=start_periods=1:start_threshold=-50dB,'
+                        'areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse',
+                        '-ar', str(SR), '-ac', '1', out], check=True)
+    return out
+
+
 def clip(sp, text):
     """Return path of a cached 44.1 kHz mono wav for this line."""
     sp = 'K' if sp == 'K' else 'O'
+    if ENGINE == 'tw':
+        return _tw_clip(sp, text)
     spd, pitch = VOICES[sp]
     say = speech(text)
     h = hashlib.md5(f'{sp}|{spd}|{pitch}|{say}'.encode()).hexdigest()[:16]
@@ -153,7 +214,35 @@ def length(path):
         return w.getnframes() / w.getframerate()
 
 
+def all_lines():
+    """Every voiced (speaker, text) in all seven videos."""
+    import json
+    code = ('import json, render as r\n'
+            'out = []\n'
+            'for sc in r.SCENES:\n'
+            '    if sc["kind"] == "talk":\n'
+            '        out += [("K" if b["sp"] == "K" else "O", b["text"]) for b in sc["beats"]]\n'
+            '    elif sc["kind"] == "punch":\n'
+            '        out.append(("O", sc["lines"][0] + "，" + sc["tag"]))\n'
+            'print("@@" + json.dumps(out, ensure_ascii=False))\n')
+    seen, items = set(), []
+    for part in ('all', '7a', '7b', '8a', '8b', '9a', '9b'):
+        env = dict(os.environ, PART=part, VOICE='0')
+        res = subprocess.run([sys.executable, '-c', code], cwd=HERE, env=env, capture_output=True, text=True, check=True)
+        line = [x for x in res.stdout.splitlines() if x.startswith('@@')][0]
+        for sp, t in json.loads(line[2:]):
+            if (sp, t) not in seen:
+                seen.add((sp, t))
+                items.append((sp, t))
+    return items
+
+
 if __name__ == '__main__':
     import sys
-    for s in sys.argv[1:]:
-        print(speech(s))
+    if sys.argv[1:2] == ['gen']:
+        items = all_lines()
+        print(len(items), 'lines')
+        tw_generate(items)
+    else:
+        for s in sys.argv[1:]:
+            print(speech(s))
