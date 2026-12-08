@@ -8,7 +8,7 @@
 import math, os, sys, random, subprocess, wave
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from fontTools.ttLib import TTCollection
+from fontTools.ttLib import TTFont
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 WORK = os.environ.get('WORK', '/tmp/mathvid')
@@ -22,10 +22,10 @@ OUTNAME = '國中數學考點大冒險.mp4'
 W, H = 1280, 720
 
 # ---------------------------------------------------------------- fonts
-CJK = '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc'
+CJK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts', 'jf-openhuninn-2.1.ttf')
 DJV = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-CJK_CMAP = TTCollection(CJK)[0].getBestCmap()
-FORCE_DJV = set('⁰¹²³⁴⁵⁶⁷⁸⁹ⁿᵐ⁻⁺ₙ₀₁₂₃−±√≤≥≠⊥∠△°π✓✗★→←↗↘↓↑∪∩×÷')
+CJK_CMAP = TTFont(CJK).getBestCmap()
+FORCE_DJV = set('⁰¹²³⁴⁵⁶⁷⁸⁹ⁿᵐ⁻⁺ₙ₀₁₂₃✓✗★')
 _fc = {}
 
 
@@ -100,15 +100,18 @@ def mix(c1, c2, p):
     return tuple(int(a + (b - a) * p) for a, b in zip(c1, c2))
 
 
-CW = (245, 245, 235)
-CY = (255, 224, 102)
-CP = (255, 143, 171)
-CC = (127, 219, 255)
-CG = (155, 225, 93)
-CO = (255, 179, 71)
-CR = (255, 95, 95)
-GRAY = (150, 165, 150)
-BOARD = (40, 74, 56)
+CW = (107, 69, 82)        # 主要墨色（啾啾的線條色）
+CY = (255, 92, 122)       # 重點粉紅
+CP = (205, 95, 170)       # 莓果紫粉
+CC = (62, 146, 214)       # 柔和藍
+CG = (58, 165, 112)       # 薄荷綠
+CO = (238, 140, 40)       # 橘
+CR = (232, 64, 88)        # 紅
+GRAY = (176, 146, 156)
+BOARD = (255, 252, 248)   # 奶油色筆記卡
+YEL = (255, 210, 80)
+PINK = (255, 159, 181)
+PINKL = (255, 214, 224)
 CPS = 18
 
 
@@ -179,113 +182,75 @@ def inner_wedge(d, v, u, w_, r, c, outline=False):
 # ---------------------------------------------------------------- characters
 
 
-def owl(d, cx, cy, s, t, talk):
-    def P(x, y):
-        return (cx + x * s, cy + y * s)
-
-    def E(x0, y0, x1, y1, **k):
-        d.ellipse([P(x0, y0), P(x1, y1)], **k)
-    body, dark, belly = (139, 94, 60), (105, 68, 40), (236, 205, 160)
-    lw = max(1, int(4 * s))
-    d.polygon([P(-62, -55), P(-50, -100), P(-22, -70)], fill=dark)
-    d.polygon([P(62, -55), P(50, -100), P(22, -70)], fill=dark)
-    E(-72, -80, 72, 90, fill=body)
-    flap = math.sin(t * 10) * 6 if talk else 0
-    E(-94, -10 - flap, -50, 70 - flap, fill=dark)
-    E(50, -10 - flap, 94, 70 - flap, fill=dark)
-    E(-48, -5, 48, 82, fill=belly)
-    for (x, y) in [(-20, 22), (0, 36), (20, 22), (-10, 56), (10, 56)]:
-        d.arc([P(x - 8, y - 6), P(x + 8, y + 6)], 20, 160, fill=(200, 160, 110), width=max(1, int(2 * s)))
-    blink = (t % 3.3) < 0.13
-    for sx in (-1, 1):
-        ex = sx * 30
-        E(ex - 27, -57, ex + 27, -3, fill=(255, 255, 255))
-        if blink:
-            d.line([P(ex - 18, -30), P(ex + 18, -30)], fill=(40, 30, 20), width=lw)
-        else:
-            E(ex - 16, -42, ex + 8, -18, fill=(30, 25, 20))
-            E(ex - 11, -38, ex - 4, -31, fill=(255, 255, 255))
-        E(ex - 30, -60, ex + 30, 0, outline=(70, 55, 35), width=lw)
-    d.line([P(-4, -32), P(4, -32)], fill=(70, 55, 35), width=lw)
-    if talk and int(t * 9) % 2 == 0:
-        d.polygon([P(-11, -8), P(11, -8), P(0, 3)], fill=(245, 160, 40))
-        d.polygon([P(-8, 7), P(8, 7), P(0, 17)], fill=(215, 115, 30))
-    else:
-        d.polygon([P(-11, -8), P(11, -8), P(0, 14)], fill=(245, 160, 40))
-    E(-32, 82, -8, 96, fill=(245, 160, 40))
-    E(8, 82, 32, 96, fill=(245, 160, 40))
-    d.polygon([P(-36, -86), P(36, -86), P(32, -66), P(-32, -66)], fill=(30, 30, 40))
-    d.polygon([P(-74, -94), P(0, -120), P(74, -94), P(0, -70)], fill=(30, 30, 40))
-    d.line([P(0, -95), P(56, -90), P(58, -58)], fill=(255, 210, 60), width=max(1, int(3 * s)))
-    E(51, -62, 65, -48, fill=(255, 210, 60))
-
-
 def kid(d, cx, cy, s, t, talk, mood):
     def P(x, y):
         return (cx + x * s, cy + y * s)
 
     def E(x0, y0, x1, y1, **k):
         d.ellipse([P(x0, y0), P(x1, y1)], **k)
-    skin, hair, shirt = (255, 215, 176), (55, 38, 30), (70, 130, 230)
-    ink = (35, 30, 40)
-    lw = max(1, int(4 * s))
-    d.rounded_rectangle([P(-56, 44), P(56, 118)], radius=int(28 * s), fill=shirt)
-    d.polygon([P(-18, 44), P(18, 44), P(0, 66)], fill=(255, 255, 255))
-    txt(d, *P(-12, 74), '7', int(34 * s), (255, 255, 255)) if False else None
-    E(-70, -20, -52, 10, fill=skin)
-    E(52, -20, 70, 10, fill=skin)
-    E(-62, -78, 62, 54, fill=skin)
-    d.chord([P(-64, -82), P(64, 52)], 188, 352, fill=hair)
-    d.polygon([P(-58, -36), P(-38, -18), P(-26, -36), P(-8, -16), P(8, -36), P(28, -18), P(40, -36), P(58, -30), P(50, -50), P(-50, -50)], fill=hair)
-    d.arc([P(-4, -110), P(30, -70)], 120, 260, fill=hair, width=lw)
-    ey = 2
+    ink = (74, 44, 54)
+    skin, hair, shirt = (255, 226, 205), (125, 82, 70), (150, 195, 245)
+    lw = max(2, int(5 * s))
+    o = dict(outline=ink, width=lw)
+    d.rounded_rectangle([P(-56, 44), P(56, 120)], radius=int(30 * s), fill=shirt, **o)
+    E(-14, 70, 14, 98, fill=(255, 255, 255), outline=ink, width=max(1, lw - 2))
+    E(-6, 78, 6, 90, fill=PINK)
+    E(-72, -20, -50, 12, fill=skin, **o)
+    E(50, -20, 72, 12, fill=skin, **o)
+    E(-64, -80, 64, 56, fill=skin, **o)
+    d.chord([P(-64, -82), P(64, 54)], 186, 354, fill=hair, **o)
+    d.polygon([P(-56, -36), P(-38, -20), P(-24, -36), P(-6, -18), P(10, -36), P(28, -20), P(42, -36), P(58, -30), P(52, -52), P(-52, -52)], fill=hair)
+    d.arc([P(-4, -112), P(30, -72)], 120, 260, fill=ink, width=lw)
+    ey = 4
     blink = (t % 4.1) < 0.12
+    dk = (74, 44, 54)
     for sx in (-1, 1):
-        ex = sx * 24
+        ex = sx * 25
         if blink:
-            d.line([P(ex - 8, ey), P(ex + 8, ey)], fill=ink, width=lw)
+            d.arc([P(ex - 10, ey - 6), P(ex + 10, ey + 6)], 20, 160, fill=dk, width=lw)
         elif mood == 'happy' and not talk:
-            d.arc([P(ex - 10, ey - 4), P(ex + 10, ey + 12)], 200, 340, fill=ink, width=lw)
+            d.arc([P(ex - 11, ey - 4), P(ex + 11, ey + 14)], 200, 340, fill=dk, width=lw)
         else:
             py = -4 if mood == 'think' else 0
-            E(ex - 7, ey - 9 + py, ex + 7, ey + 9 + py, fill=ink)
-            E(ex - 3, ey - 6 + py, ex + 1, ey - 2 + py, fill=(255, 255, 255))
+            E(ex - 8, ey - 10 + py, ex + 8, ey + 10 + py, fill=dk)
+            E(ex - 4, ey - 7 + py, ex + 1, ey - 2 + py, fill=(255, 255, 255))
         if mood == 'sad':
-            d.line([P(ex - 10 * sx, ey - 22), P(ex + 8 * sx, ey - 15)], fill=hair, width=lw)
-        elif mood in ('wow', 'think'):
-            d.line([P(ex - 9, ey - 22), P(ex + 9, ey - 24)], fill=hair, width=lw)
-    E(-46, 14, -30, 26, fill=(255, 170, 170))
-    E(30, 14, 46, 26, fill=(255, 170, 170))
+            d.line([P(ex - 10 * sx, ey - 22), P(ex + 8 * sx, ey - 16)], fill=dk, width=lw)
+    E(-50, 16, -30, 28, fill=PINK)
+    E(30, 16, 50, 28, fill=PINK)
+    mc = (200, 80, 100)
     if talk:
         h = 5 + 9 * abs(math.sin(t * 13))
-        E(-10, 26, 10, 26 + h, fill=(170, 45, 55))
+        E(-10, 28, 10, 28 + h, fill=mc, outline=dk, width=max(1, lw - 2))
     elif mood == 'sad':
-        d.arc([P(-14, 30), P(14, 48)], 200, 340, fill=ink, width=lw)
+        d.arc([P(-12, 34), P(12, 50)], 200, 340, fill=dk, width=lw)
     elif mood == 'wow':
-        E(-8, 26, 8, 42, fill=(170, 45, 55))
+        E(-8, 28, 8, 44, fill=mc, outline=dk, width=max(1, lw - 2))
     elif mood == 'think':
-        d.line([P(-9, 35), P(10, 32)], fill=ink, width=lw)
+        d.line([P(-8, 37), P(10, 34)], fill=dk, width=lw)
     else:
-        d.chord([P(-15, 18), P(15, 40)], 0, 180, fill=(170, 45, 55))
-    if mood == 'think':
-        txt(d, *P(56, -112), '?', int(46 * s), CY, stroke=2, sfill=(60, 50, 30))
-    if mood == 'wow':
-        txt(d, *P(56, -112), '!', int(46 * s), CY, stroke=2, sfill=(60, 50, 30))
+        d.chord([P(-14, 22), P(14, 44)], 0, 180, fill=mc, outline=dk, width=max(1, lw - 2))
+    if mood in ('think', 'wow'):
+        txt(d, *P(56, -116), '?' if mood == 'think' else '!', int(48 * s), CY, stroke=4, sfill=(255, 255, 255))
     if mood == 'sad':
-        E(48, -6, 58, 10, fill=(130, 200, 255))
+        E(50, -4, 60, 12, fill=(150, 210, 255), outline=dk, width=max(1, lw - 3))
 
 # ---------------------------------------------------------------- regions
 
 REG = [
-    ('序章', '數學王國', ((38, 36, 92), (92, 62, 150))),
-    ('七上', '數字村', ((16, 84, 104), (40, 150, 140))),
-    ('七下', '方程森林', ((24, 82, 46), (86, 146, 62))),
-    ('八上', '代數城堡', ((66, 38, 108), (134, 72, 158))),
-    ('八下', '幾何山谷', ((128, 62, 28), (204, 122, 52))),
-    ('九上', '圓之神殿', ((26, 56, 118), (64, 112, 186))),
-    ('九下', '魔王之塔', ((104, 28, 40), (172, 62, 62))),
-    ('終章', '會考魔王', ((36, 18, 40), (96, 32, 74))),
+    ('序章', '數學王國', ((255, 244, 246), (255, 224, 234)), (255, 159, 181)),
+    ('七上', '數字村', ((240, 252, 248), (255, 228, 236)), (120, 205, 185)),
+    ('七下', '方程森林', ((244, 252, 236), (255, 230, 236)), (150, 205, 120)),
+    ('八上', '代數城堡', ((248, 242, 255), (255, 226, 238)), (190, 160, 230)),
+    ('八下', '幾何山谷', ((255, 246, 236), (255, 226, 230)), (250, 175, 120)),
+    ('九上', '圓之神殿', ((240, 247, 255), (255, 228, 238)), (130, 185, 240)),
+    ('九下', '魔王之塔', ((255, 242, 244), (255, 214, 226)), (250, 130, 155)),
+    ('終章', '會考魔王', ((248, 240, 252), (250, 214, 232)), (200, 140, 200)),
 ]
+
+
+def acc(r, p=0.0):
+    return mix(REG[r][3], (255, 255, 255), p)
 
 
 def gradient(c1, c2):
@@ -305,18 +270,18 @@ def base(r):
     img = gradient(c1, c2)
     d = ImageDraw.Draw(img)
     rnd = random.Random(r)
-    for _ in range(70):
+    for _ in range(60):
         x, y = rnd.randrange(W), rnd.randrange(H)
-        rr = rnd.choice([1, 2, 2, 3])
-        dot(d, x, y, rr, mix(c2, (255, 255, 255), 0.25))
-    d.rounded_rectangle([915, 70, 1255, 532], 24, fill=mix(c1, (255, 255, 255), 0.12))
-    d.rounded_rectangle([22, 62, 908, 538], 18, fill=(122, 80, 42))
-    d.rounded_rectangle([32, 72, 898, 528], 12, fill=BOARD)
-    for _ in range(260):
-        x, y = rnd.randrange(40, 890), rnd.randrange(80, 520)
-        d.point((x, y), fill=(52, 88, 68))
-    d.rounded_rectangle([22, 548, 1258, 710], 20, fill=(250, 247, 238), outline=mix(c1, (0, 0, 0), 0.3), width=4)
-    d.rectangle([0, 0, W, 54], fill=mix(c1, (0, 0, 0), 0.35))
+        if rnd.random() < 0.35:
+            icon(d, 'heart', x, y, rnd.uniform(0.25, 0.45), color=mix(acc(r), (255, 255, 255), 0.45))
+        else:
+            dot(d, x, y, rnd.choice([3, 4, 5]), (255, 255, 255))
+    d.rectangle([0, 0, W, 54], fill=(255, 255, 255))
+    d.line([(0, 54), (W, 54)], fill=acc(r, 0.2), width=4)
+    d.rounded_rectangle([32, 76, 912, 540], 30, fill=acc(r, 0.45))
+    d.rounded_rectangle([24, 66, 904, 530], 30, fill=BOARD, outline=INK, width=5)
+    d.rounded_rectangle([918, 70, 1256, 530], 30, fill=mix(c1, (255, 255, 255), 0.6), outline=PINK, width=4)
+    d.rounded_rectangle([22, 548, 1258, 710], 28, fill=(255, 255, 255), outline=INK, width=4)
     _base[r] = img
     return img
 
@@ -326,7 +291,7 @@ def base(r):
 _stamps = {}
 
 
-def stamp_img(text, color=(235, 50, 60)):
+def stamp_img(text, color=(255, 92, 122)):
     if text not in _stamps:
         im = Image.new('RGBA', (280, 120), (0, 0, 0, 0))
         dd = ImageDraw.Draw(im)
@@ -476,12 +441,12 @@ def icon(d, name, x, y, s=1.0, label=None, color=None):
     elif name == 'gift':
         d.rectangle([P(-22, -8), P(22, 24)], fill=CP, **o)
         d.rectangle([P(-26, -18), P(26, -6)], fill=CP, **o)
-        d.rectangle([P(-5, -18), P(5, 24)], fill=CY)
-        d.ellipse([P(-18, -30), P(0, -18)], outline=INK, width=w, fill=CY)
-        d.ellipse([P(0, -30), P(18, -18)], outline=INK, width=w, fill=CY)
+        d.rectangle([P(-5, -18), P(5, 24)], fill=YEL)
+        d.ellipse([P(-18, -30), P(0, -18)], outline=INK, width=w, fill=YEL)
+        d.ellipse([P(0, -30), P(18, -18)], outline=INK, width=w, fill=YEL)
     elif name == 'wand':
         d.line([P(-24, 26), P(10, -8)], fill=INK, width=int(6 * s))
-        star(d, x + 16 * s, y - 14 * s, 16 * s, CY)
+        star(d, x + 16 * s, y - 14 * s, 16 * s, YEL, outline=INK, w=w)
     elif name == 'chest':
         d.rectangle([P(-26, -6), P(26, 22)], fill=(170, 110, 60), **o)
         d.chord([P(-26, -26), P(26, 14)], 180, 360, fill=(195, 130, 70), **o)
@@ -493,7 +458,7 @@ def icon(d, name, x, y, s=1.0, label=None, color=None):
         d.ellipse([P(-2, -14), P(18, 6)], fill=c)
         d.polygon([P(-17, -1), P(17, -1), P(0, 20)], fill=c)
     elif name == 'sticker':
-        star(d, x, y, 24 * s, color or CY, outline=INK, w=w)
+        star(d, x, y, 24 * s, color or YEL, outline=INK, w=w)
     elif name == 'ballot':
         d.rectangle([P(-10, -30), P(10, -4)], fill=(255, 255, 255), **o)
         d.rectangle([P(-26, -6), P(26, 26)], fill=(140, 180, 230), **o)
@@ -567,20 +532,20 @@ def b_intro(img, d, T, B):
     p = back(prog(T, 0.2, 0.7))
     if p > 0:
         sz = max(8, int(72 * p))
-        txt(d, 465, 150, '國中數學', sz, CY, 'm', stroke=2, sfill=(30, 50, 40))
+        txt(d, 465, 150, '國中數學', sz, CY, 'm', stroke=2, sfill=(255, 255, 255))
     Wt(d, T, 0.9, 465, 240, '考 點 大 冒 險', 60, CW, 'm')
     Wt(d, T, B[1] + 0.5, 465, 325, '七年級 → 九年級　必考重點一次通關！', 30, CC, 'm')
     if T >= B[2]:
         pts = [(110, 450), (250, 395), (390, 450), (530, 395), (670, 450), (810, 395)]
-        cols = [REG[i][2][1] for i in range(1, 7)]
+        cols = [REG[i][3] for i in range(1, 7)]
         for i in range(5):
             dashed(d, pts[i], pts[i + 1], GRAY, 3, 8, prog(T, B[2] + 0.4 * i + 0.3, 0.4))
         for i, (x, y) in enumerate(pts):
             q = back(prog(T, B[2] + 0.4 * i, 0.4))
             if q > 0:
                 r = 26 * q
-                d.ellipse([x - r, y - r, x + r, y + r], fill=cols[i], outline=CW, width=3)
-                txt(d, x, y - 15, str(i + 1), int(max(8, 26 * q)), CW, 'm')
+                d.ellipse([x - r, y - r, x + r, y + r], fill=cols[i], outline=INK, width=3)
+                txt(d, x, y - 15, str(i + 1), int(max(8, 26 * q)), (255, 255, 255), 'm')
                 txt(d, x, y + 32, REG[i + 1][0], 22, CY, 'm')
                 if i == 5:
                     txt(d, x, y - 62, '魔王', 22, CR, 'm')
@@ -722,7 +687,7 @@ def make_quiz(q_lines, think_i, ans_i, ans_lines, wrong_i=None, wrong_lines=None
         if B[think_i] <= T < B[think_i + 1]:
             lt = T - B[think_i]
             cx, cy = 465, y_ans + 70
-            d.ellipse([cx - 60, cy - 60, cx + 60, cy + 60], outline=(70, 100, 85), width=10)
+            d.ellipse([cx - 60, cy - 60, cx + 60, cy + 60], outline=(248, 226, 234), width=10)
             frac = clamp(lt / 5.0)
             d.arc([cx - 60, cy - 60, cx + 60, cy + 60], -90, -90 + 360 * (1 - frac), fill=CP, width=10)
             n = max(1, 5 - int(lt))
@@ -764,22 +729,22 @@ def b_hen(img, d, T, B):
             x = 560 + (i % 5) * 64
             y = 230 + (i // 5) * 100
             if not reveal:
-                dot(d, x, y, 22 * q, (90, 110, 100))
+                dot(d, x, y, 22 * q, (244, 222, 230))
                 txt(d, x, y - 16, '?', 26, CW, 'm')
                 continue
             rabbit = i >= 6
             if rabbit:
-                d.ellipse([x - 14, y - 52, x - 4, y - 14], fill=(235, 235, 240))
-                d.ellipse([x + 4, y - 52, x + 14, y - 14], fill=(235, 235, 240))
-                dot(d, x, y, 22, (240, 240, 245))
                 for lx in (-14, -5, 5, 14):
-                    d.line([(x + lx, y + 18), (x + lx, y + 38)], fill=(240, 240, 245), width=4)
+                    d.line([(x + lx, y + 18), (x + lx, y + 38)], fill=INK, width=3)
+                d.ellipse([x - 14, y - 52, x - 4, y - 14], fill=(255, 255, 255), outline=INK, width=3)
+                d.ellipse([x + 4, y - 52, x + 14, y - 14], fill=(255, 255, 255), outline=INK, width=3)
+                d.ellipse([x - 22, y - 22, x + 22, y + 22], fill=(255, 255, 255), outline=INK, width=3)
                 dot(d, x - 7, y - 4, 3, (40, 40, 40))
                 dot(d, x + 7, y - 4, 3, (40, 40, 40))
                 dot(d, x, y + 6, 3, CP)
             else:
                 d.polygon([(x - 6, y - 26), (x, y - 36), (x + 6, y - 26)], fill=CR)
-                dot(d, x, y, 22, (255, 220, 90))
+                d.ellipse([x - 22, y - 22, x + 22, y + 22], fill=(255, 220, 90), outline=INK, width=3)
                 d.polygon([(x + 18, y - 2), (x + 30, y + 4), (x + 18, y + 8)], fill=CO)
                 dot(d, x + 6, y - 6, 3, (40, 40, 40))
                 for lx in (-7, 7):
@@ -795,9 +760,9 @@ def b_coord(img, d, T, B):
     if T >= B[1]:
         p = ease(prog(T, B[1], 0.8))
         for k in range(-7, 8):
-            d.line([(ox + k * u, oy - 5 * u), (ox + k * u, oy + 5 * u)], fill=(58, 96, 76), width=1)
+            d.line([(ox + k * u, oy - 5 * u), (ox + k * u, oy + 5 * u)], fill=(244, 230, 236), width=1)
         for k in range(-5, 6):
-            d.line([(ox - 7 * u, oy + k * u), (ox + 7 * u, oy + k * u)], fill=(58, 96, 76), width=1)
+            d.line([(ox - 7 * u, oy + k * u), (ox + 7 * u, oy + k * u)], fill=(244, 230, 236), width=1)
         d.line([(ox - 7 * u * p, oy), (ox + 7.3 * u * p, oy)], fill=CW, width=3)
         d.line([(ox, oy + 5 * u * p), (ox, oy - 5.3 * u * p)], fill=CW, width=3)
         if p >= 1:
@@ -889,8 +854,8 @@ def b_square(img, d, T, B):
         if T >= B[1] + 1.2:
             cross(d, 790, 165, 34)
     if T >= B[2]:
-        regions = [((x0, y0, x0 + a, y0 + a), (60, 110, 150), 'a²'), ((x0 + a, y0, x0 + a + b, y0 + a), (150, 100, 50), 'ab'),
-                   ((x0, y0 + a, x0 + a, y0 + a + b), (150, 100, 50), 'ab'), ((x0 + a, y0 + a, x0 + a + b, y0 + a + b), (150, 60, 100), 'b²')]
+        regions = [((x0, y0, x0 + a, y0 + a), (195, 222, 248), 'a²'), ((x0 + a, y0, x0 + a + b, y0 + a), (255, 222, 186), 'ab'),
+                   ((x0, y0 + a, x0 + a, y0 + a + b), (255, 222, 186), 'ab'), ((x0 + a, y0 + a, x0 + a + b, y0 + a + b), (252, 204, 228), 'b²')]
         for i, (box, c, lab) in enumerate(regions):
             if T >= B[2] + 0.5 + i * 0.7:
                 d.rectangle(box, fill=c, outline=CW, width=3)
@@ -927,9 +892,9 @@ def b_pyth(img, d, T, B):
                 txt(d, 290, 300, '?', 28, CY, 'm')
     if T >= B[1]:
         sq = [
-            ([(A[0], A[1]), (A[0] - 84, A[1]), (A[0] - 84, A[1] - 84), (A[0], A[1] - 84)], (60, 110, 150), '9', 3),
-            ([(A[0], A[1]), (Bp[0], Bp[1]), (Bp[0], Bp[1] + 112), (A[0], A[1] + 112)], (150, 100, 50), '16', 4),
-            ([C, Bp, (Bp[0] + n[0], Bp[1] + n[1]), (C[0] + n[0], C[1] + n[1])], (130, 120, 40), '25', 5),
+            ([(A[0], A[1]), (A[0] - 84, A[1]), (A[0] - 84, A[1] - 84), (A[0], A[1] - 84)], (195, 222, 248), '9', 3),
+            ([(A[0], A[1]), (Bp[0], Bp[1]), (Bp[0], Bp[1] + 112), (A[0], A[1] + 112)], (255, 222, 186), '16', 4),
+            ([C, Bp, (Bp[0] + n[0], Bp[1] + n[1]), (C[0] + n[0], C[1] + n[1])], (255, 238, 168), '25', 5),
         ]
         for i, (poly, c, lab, k) in enumerate(sq):
             if T < B[1] + 0.6 + i * 0.8:
@@ -944,7 +909,7 @@ def b_pyth(img, d, T, B):
                         (p1[0] + (p3[0] - p0[0]) * f, p1[1] + (p3[1] - p0[1]) * f)], fill=mix(c, CW, 0.35), width=1)
             cxp = sum(q[0] for q in poly) / 4
             cyp = sum(q[1] for q in poly) / 4
-            txt(d, cxp, cyp - 16, lab, 30, CW, 'm', stroke=2, sfill=(30, 30, 30))
+            txt(d, cxp, cyp - 16, lab, 30, CW, 'm', stroke=2, sfill=(255, 255, 255))
         d.line([C, Bp], fill=CY, width=4)
         Wt(d, T, B[1] + 3.0, 500, 180, 'a² + b² = c²', 40, CY)
     Wt(d, T, B[2] + 0.4, 480, 250, '3² + 4² = 9 + 16 = 25', 30, CW)
@@ -1076,7 +1041,7 @@ def b_polygon(img, d, T, B):
         d.polygon(pts, outline=CW, width=4)
     if T >= B[1]:
         tri = [(pts[0], pts[1], pts[2]), (pts[0], pts[2], pts[3]), (pts[0], pts[3], pts[4])]
-        cols = [(60, 110, 150), (150, 100, 50), (150, 60, 100)]
+        cols = [(195, 222, 248), (255, 222, 186), (252, 204, 228)]
         for i, tr in enumerate(tri):
             if T >= B[1] + 0.6 + i * 0.7:
                 d.polygon(tr, fill=cols[i], outline=CW)
@@ -1103,7 +1068,7 @@ def b_polygon(img, d, T, B):
 
 def b_shadow(img, d, T, B):
     gy = 460
-    d.line([(60, gy), (870, gy)], fill=(150, 120, 80), width=4)
+    d.line([(60, gy), (870, gy)], fill=(214, 180, 160), width=4)
     sx, sy = 850, 215
     for k in range(10):
         a = math.radians(k * 36 + T * 25)
@@ -1117,8 +1082,8 @@ def b_shadow(img, d, T, B):
         dot(d, tx + ox_, gy + oy_, rr, (70, 150, 70))
     if T >= B[1]:
         p = ease(prog(T, B[1] + 0.3, 1.0))
-        d.line([(px, gy), (px - 90 * p, gy)], fill=(20, 30, 25), width=8)
-        d.line([(tx, gy), (tx - 360 * p, gy)], fill=(20, 30, 25), width=8)
+        d.line([(px, gy), (px - 90 * p, gy)], fill=(214, 196, 204), width=8)
+        d.line([(tx, gy), (tx - 360 * p, gy)], fill=(214, 196, 204), width=8)
         if p >= 1:
             dashed(d, (px, gy - ph), (px - 90, gy), CY, 3, 8)
             dashed(d, (tx, gy - th), (tx - 360, gy), CY, 3, 8)
@@ -1145,12 +1110,12 @@ def b_circle(img, d, T, B):
         txt(d, O[0] - 22, O[1] - 30, 'O', 22, CW)
     if T >= B[1]:
         if T >= B[1] + 0.5:
-            wedge(d, O, 30, 150, 36, (60, 110, 150))
+            wedge(d, O, 30, 150, 36, (195, 222, 248))
             d.line([O, Bq], fill=CC, width=4)
             d.line([O, Cq], fill=CC, width=4)
             txt(d, O[0], O[1] + 40, '120°', 22, CC, 'm')
         if T >= B[1] + 2.0:
-            wedge(d, Aq, 60, 120, 44, (150, 60, 100))
+            wedge(d, Aq, 60, 120, 44, (252, 204, 228))
             d.line([Aq, Bq], fill=CP, width=4)
             d.line([Aq, Cq], fill=CP, width=4)
             txt(d, Aq[0], Aq[1] + 48, '60°', 22, CP, 'm')
@@ -1236,7 +1201,7 @@ def b_parabola(img, d, T, B):
 
     def f(x):
         return vy + cc * (x - vx) ** 2
-    d.line([(60, gy), (870, gy)], fill=(150, 120, 80), width=4)
+    d.line([(60, gy), (870, gy)], fill=(214, 180, 160), width=4)
     d.line([(108, gy), (100, 420)], fill=CC, width=5)
     d.line([(122, gy), (110, 420)], fill=CC, width=5)
     d.line([(105, 420), (110, 370)], fill=CC, width=6)
@@ -1296,7 +1261,7 @@ def b_prob(img, d, T, B):
         p = ease(prog(T, B[3] + 0.4, 0.8))
         d.line([(xs[0], y), (xs[0] + (xs[4] - xs[0]) * p, y)], fill=CW, width=3)
         if p >= 1:
-            d.rectangle([xs[1], top, xs[3], bot], fill=(60, 110, 150), outline=CW, width=3)
+            d.rectangle([xs[1], top, xs[3], bot], fill=(195, 222, 248), outline=CW, width=3)
             d.line([(xs[2], top), (xs[2], bot)], fill=CY, width=4)
             for x in (xs[0], xs[4]):
                 d.line([(x, top + 10), (x, bot - 10)], fill=CW, width=3)
@@ -1308,10 +1273,10 @@ def b_volume(img, d, T, B):
     Wt(d, T, B[2] + 0.4, 70, 145, '柱體 = 底面積 × 高', 28, CC)
     Wt(d, T, B[2] + 2.4, 70, 190, '錐體 = ⅓ × 底面積 × 高'.replace('⅓', '1/3'), 28, CY)
     ccx, top, bot, rx = 290, 250, 470, 90
-    d.polygon([(ccx, top), (ccx - rx, bot), (ccx + rx, bot)], fill=(50, 105, 140))
+    d.polygon([(ccx, top), (ccx - rx, bot), (ccx + rx, bot)], fill=(186, 222, 248))
     d.line([(ccx, top), (ccx - rx, bot)], fill=CW, width=3)
     d.line([(ccx, top), (ccx + rx, bot)], fill=CW, width=3)
-    d.ellipse([ccx - rx, bot - 14, ccx + rx, bot + 14], outline=CW, width=3, fill=(50, 105, 140))
+    d.ellipse([ccx - rx, bot - 14, ccx + rx, bot + 14], outline=CW, width=3, fill=(186, 222, 248))
     txt(d, ccx, bot + 22, '圓錐', 22, CW, 'm')
     X0, X1 = 520, 700
     if T >= B[2]:
@@ -1323,8 +1288,8 @@ def b_volume(img, d, T, B):
             level = k + prog(T, t0, 0.9)
     wy = bot - (bot - top) * level / 3
     if level > 0:
-        d.rectangle([X0, wy, X1, bot], fill=(50, 105, 140))
-        d.ellipse([X0, wy - 14, X1, wy + 14], fill=(80, 150, 190))
+        d.rectangle([X0, wy, X1, bot], fill=(186, 222, 248))
+        d.ellipse([X0, wy - 14, X1, wy + 14], fill=(150, 200, 238))
     d.line([(X0, top), (X0, bot)], fill=CW, width=3)
     d.line([(X1, top), (X1, bot)], fill=CW, width=3)
     d.ellipse([X0, top - 14, X1, top + 14], outline=CW, width=3)
@@ -1348,9 +1313,9 @@ def b_boss(img, d, T, B):
             hp = 1 - k / 3 + (1 / 3) * (1 - ease(prog(T, B[k] + 1.0, 0.6)))
     hp = clamp(hp)
     defeat = prog(T, B[4], 0.9) if T >= B[4] else 0
-    d.rounded_rectangle([200, 138, 730, 166], 8, fill=(60, 40, 50))
+    d.rounded_rectangle([200, 138, 730, 166], 14, fill=(255, 235, 240), outline=INK, width=3)
     if hp > 0:
-        d.rounded_rectangle([200, 138, 200 + 530 * hp, 166], 8, fill=CR)
+        d.rounded_rectangle([203, 141, 203 + 524 * hp, 163], 11, fill=CR)
     txt(d, 465, 98, BOSS[0], 24, CW, 'm')
     s = 1 - ease(defeat)
     if s > 0.02:
@@ -1362,24 +1327,29 @@ def b_boss(img, d, T, B):
 
         def P(x, y):
             return (cx + x * s, cy + y * s)
-        purple = (120, 60, 150)
-        d.polygon([P(-80, -70), P(-110, -150), P(-40, -95)], fill=(230, 220, 200))
-        d.polygon([P(80, -70), P(110, -150), P(40, -95)], fill=(230, 220, 200))
-        d.ellipse([P(-130, -110), P(130, 140)], fill=purple)
+        purple = (200, 170, 235)
+        lw = max(2, int(6 * s))
+        d.polygon([P(-70, -80), P(-96, -150), P(-30, -100)], fill=(255, 236, 200), outline=INK, width=lw)
+        d.polygon([P(70, -80), P(96, -150), P(30, -100)], fill=(255, 236, 200), outline=INK, width=lw)
+        d.ellipse([P(-150, 110), P(150, 140)], fill=(225, 200, 230))
+        d.chord([P(-140, -110), P(140, 260)], 180, 360, fill=purple, outline=INK, width=lw)
+        d.rounded_rectangle([P(-140, 60), P(140, 140)], int(40 * s), fill=purple, outline=INK, width=lw)
+        d.rectangle([P(-136, 50), P(136, 100)], fill=purple)
         for sx in (-1, 1):
-            d.ellipse([P(sx * 50 - 26, -40), P(sx * 50 + 26, 10)], fill=(255, 240, 120))
-            d.ellipse([P(sx * 50 - 9, -22), P(sx * 50 + 9, 2)], fill=(30, 10, 20))
-            d.line([P(sx * 20, -50), P(sx * 80, -70)], fill=(40, 20, 40), width=max(1, int(8 * s)))
-        d.chord([P(-60, 30), P(60, 110)], 0, 180, fill=(40, 10, 30))
-        for k in range(5):
-            x = -48 + k * 24
-            d.polygon([P(x, 70), P(x + 12, 70), P(x + 6, 86)], fill=(255, 255, 255))
-        txt(d, cx, cy + 112 * s, BOSS[1], int(max(8, 30 * s)), CY, 'm')
+            d.ellipse([P(sx * 52 - 18, -30), P(sx * 52 + 18, 8)], fill=INK)
+            d.ellipse([P(sx * 52 - 6, -24), P(sx * 52 + 4, -14)], fill=(255, 255, 255))
+            d.line([P(sx * 26, -52), P(sx * 80, -66)], fill=INK, width=lw)
+            d.ellipse([P(sx * 88 - 20, 16), P(sx * 88 + 20, 34)], fill=PINK)
+        d.chord([P(-34, 30), P(34, 74)], 180, 360, fill=INK)
+        for k in range(2):
+            x = -20 + k * 28
+            d.polygon([P(x, 52), P(x + 12, 52), P(x + 6, 40)], fill=(255, 255, 255))
+        txt(d, cx, cy + 92 * s, BOSS[1], int(max(8, 30 * s)), CY, 'm', stroke=3, sfill=(255, 255, 255))
     for k in (1, 2, 3):
         t0 = B[k] + 1.0
         if t0 <= T < t0 + 1.2:
             p = prog(T, t0, 1.2)
-            txt(d, 640, 260 - 60 * p, '−33', 44, CY, 'm', stroke=3, sfill=(120, 30, 30))
+            txt(d, 640, 260 - 60 * p, '−33', 44, CY, 'm', stroke=3, sfill=(255, 255, 255))
             rr = 40 + 80 * p
             for j in range(8):
                 a = math.radians(j * 45)
@@ -1395,7 +1365,7 @@ def b_boss(img, d, T, B):
             w_ = rnd.uniform(6, 12)
             d.rectangle([x, y, x + w_, y + w_ * 0.6], fill=c)
         p = back(prog(T, B[4] + 0.6, 0.6))
-        txt(d, 465, 200, 'VICTORY!', max(8, int(72 * p)), CY, 'm', stroke=3, sfill=(120, 70, 0))
+        txt(d, 465, 200, 'VICTORY!', max(8, int(72 * p)), CY, 'm', stroke=3, sfill=(255, 255, 255))
         Wt(d, T, B[4] + 2.0, 465, 310, '① 懂原理，不死背', 34, CW, 'm')
         Wt(d, T, B[4] + 3.4, 465, 365, '② 整理錯題本', 34, CW, 'm')
         Wt(d, T, B[4] + 4.8, 465, 420, '③ 每天練一點', 34, CW, 'm')
@@ -1439,7 +1409,7 @@ def make_map(top, main, names, note):
     def f(img, d, T, B):
         p = back(prog(T, 0.2, 0.7))
         if p > 0:
-            txt(d, 465, 140, top, max(8, int(56 * p)), CY, 'm', stroke=2, sfill=(30, 50, 40))
+            txt(d, 465, 140, top, max(8, int(56 * p)), CY, 'm', stroke=2, sfill=(255, 255, 255))
         Wt(d, T, 0.9, 465, 222, main, 52, CW, 'm')
         if T >= B[1]:
             n = len(names)
@@ -1452,8 +1422,8 @@ def make_map(top, main, names, note):
                 if q > 0:
                     r = 26 * q
                     last = i == n - 1
-                    d.ellipse([x - r, y - r, x + r, y + r], fill=CR if last else (86, 146, 62), outline=CW, width=3)
-                    txt(d, x, y - 15, '!' if last else str(i + 1), int(max(8, 26 * q)), CW, 'm')
+                    d.ellipse([x - r, y - r, x + r, y + r], fill=CR if last else PINK, outline=INK, width=3)
+                    txt(d, x, y - 15, '!' if last else str(i + 1), int(max(8, 26 * q)), (255, 255, 255), 'm')
                     txt(d, x, y + 32, names[i], 20, CR if last else CY, 'm')
         if T >= B[2]:
             Wt(d, T, B[2] + 0.5, 465, 296, note, 26, CC, 'm')
@@ -1882,9 +1852,9 @@ def build(part):
 def b_lines(img, d, T, B):
     ox, oy, u = 200, 420, 40
     for k in range(-2, 8):
-        d.line([(ox + k * u, oy - 6 * u), (ox + k * u, oy + 2 * u)], fill=(58, 96, 76), width=1)
+        d.line([(ox + k * u, oy - 6 * u), (ox + k * u, oy + 2 * u)], fill=(244, 230, 236), width=1)
     for k in range(-2, 7):
-        d.line([(ox - 2 * u, oy - k * u), (ox + 7 * u, oy - k * u)], fill=(58, 96, 76), width=1)
+        d.line([(ox - 2 * u, oy - k * u), (ox + 7 * u, oy - k * u)], fill=(244, 230, 236), width=1)
     d.line([(ox - 2 * u, oy), (ox + 7.3 * u, oy)], fill=CW, width=3)
     d.line([(ox, oy + 2 * u), (ox, oy - 6.3 * u)], fill=CW, width=3)
     txt(d, ox + 7.4 * u, oy - 12, 'x', 22, CW)
@@ -2011,7 +1981,7 @@ def b_stats(img, d, T, B):
             Wt(d, T, B[2] + 4.0, 745, 488, '折線圖：看變化趨勢', 20, GRAY, 'm')
             if hi:
                 m = math.radians(-90 + 360 * 20 / 40 + 360 * 8 / 40)
-                txt(d, cx + 52 * math.cos(m), cy + 52 * math.sin(m) - 12, '144°', 22, CW, 'm', stroke=2, sfill=(80, 30, 50))
+                txt(d, cx + 52 * math.cos(m), cy + 52 * math.sin(m) - 12, '144°', 22, CW, 'm', stroke=2, sfill=(255, 255, 255))
     Wt(d, T, B[3] + 0.4, 330, 150, '16 ÷ 40 = 40%', 26, CY)
     Wt(d, T, B[3] + 2.4, 570, 150, '360° × 40% = 144°', 26, CG)
 
@@ -2031,13 +2001,13 @@ def draw_emote(d, kind, x, y, t, lt):
             s = (10 + 6 * math.sin(t * 8 + ph)) * q
             cx, cy = x + dx, y + dy
             d.polygon([(cx, cy - s * 1.6), (cx + s * 0.35, cy - s * 0.35), (cx + s * 1.6, cy), (cx + s * 0.35, cy + s * 0.35),
-                       (cx, cy + s * 1.6), (cx - s * 0.35, cy + s * 0.35), (cx - s * 1.6, cy), (cx - s * 0.35, cy - s * 0.35)], fill=CY)
+                       (cx, cy + s * 1.6), (cx - s * 0.35, cy + s * 0.35), (cx - s * 1.6, cy), (cx - s * 0.35, cy - s * 0.35)], fill=YEL, outline=INK)
     elif kind == 'idea':
         r = 18 * q
         for k in range(8):
             a = math.radians(k * 45 + 22)
-            d.line([(x + (r + 6) * math.cos(a), y + (r + 6) * math.sin(a)), (x + (r + 14 + 3 * math.sin(t * 10)) * math.cos(a), y + (r + 14 + 3 * math.sin(t * 10)) * math.sin(a))], fill=CY, width=3)
-        d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 236, 120))
+            d.line([(x + (r + 6) * math.cos(a), y + (r + 6) * math.sin(a)), (x + (r + 14 + 3 * math.sin(t * 10)) * math.cos(a), y + (r + 14 + 3 * math.sin(t * 10)) * math.sin(a))], fill=YEL, width=3)
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 236, 120), outline=INK, width=3)
         d.rectangle([x - 8 * q, y + r - 2, x + 8 * q, y + r + 10 * q], fill=(170, 170, 180))
     elif kind == 'heart':
         yy = y - min(lt, 2) * 12
@@ -2054,7 +2024,7 @@ def draw_emote(d, kind, x, y, t, lt):
         for k in range(7):
             a = math.radians(-160 + k * 23)
             r1, r2 = 50, 50 + 22 * q
-            d.line([(x - 60 + r1 * math.cos(a), y + 70 + r1 * math.sin(a)), (x - 60 + r2 * math.cos(a), y + 70 + r2 * math.sin(a))], fill=CW, width=4)
+            d.line([(x - 60 + r1 * math.cos(a), y + 70 + r1 * math.sin(a)), (x - 60 + r2 * math.cos(a), y + 70 + r2 * math.sin(a))], fill=INK, width=4)
 
 
 def make_mcq(q_lines, opts, think_i, pick_i, picked, correct, reveal_i, explain='', pick_at=1.6, res_at=2.4):
@@ -2076,28 +2046,28 @@ def make_mcq(q_lines, opts, think_i, pick_i, picked, correct, reveal_i, explain=
             q = back(prog(T, t0, 0.3))
             cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
             hw, hh = (box[2] - box[0]) / 2 * q, (box[3] - box[1]) / 2 * q
-            fill = (55, 98, 76)
+            fill = (255, 240, 244)
             if T >= t_res and k == picked:
-                fill = (60, 150, 80) if picked == correct else (170, 55, 60)
+                fill = (205, 240, 215) if picked == correct else (255, 205, 212)
             if T >= t_rev and k == correct:
-                fill = (60, 150, 80)
-            d.rounded_rectangle([cx - hw, cy - hh, cx + hw, cy + hh], 14, fill=fill)
+                fill = (205, 240, 215)
+            d.rounded_rectangle([cx - hw, cy - hh, cx + hw, cy + hh], 18, fill=fill, outline=INK, width=3)
             if B[pick_i] + pick_at <= T and k == picked:
                 w = 4 + int(3 * abs(math.sin(T * 8))) if T < t_res else 5
                 d.rounded_rectangle([box[0] - 4, box[1] - 4, box[2] + 4, box[3] + 4], 16, outline=CY, width=w)
             if q >= 0.99:
-                dot(d, box[0] + 38, cy, 22, CW)
-                txt(d, box[0] + 38, cy - 15, 'ABCD'[k], 26, (40, 70, 55), 'm')
+                d.ellipse([box[0] + 16, cy - 22, box[0] + 60, cy + 22], fill=PINK, outline=INK, width=3)
+                txt(d, box[0] + 38, cy - 15, 'ABCD'[k], 26, (255, 255, 255), 'm')
                 txt(d, box[0] + 76, cy - 18, s, 34, CW)
                 if (T >= t_res and k == picked) or (T >= t_rev and k == correct):
                     if k == correct:
-                        check(d, box[2] - 52, cy - 16, 32, CW)
+                        check(d, box[2] - 52, cy - 16, 32, CG)
                     else:
-                        cross(d, box[2] - 50, cy - 15, 30, CW)
+                        cross(d, box[2] - 50, cy - 15, 30, CR)
         if B[think_i] <= T < B[think_i + 1]:
             lt = T - B[think_i]
             cx, cy = 465, top + 215
-            d.ellipse([cx - 32, cy - 32, cx + 32, cy + 32], outline=(70, 100, 85), width=7)
+            d.ellipse([cx - 32, cy - 32, cx + 32, cy + 32], outline=(248, 226, 234), width=7)
             d.arc([cx - 32, cy - 32, cx + 32, cy + 32], -90, -90 + 360 * (1 - clamp(lt / 5.0)), fill=CP, width=7)
             n = max(1, 5 - int(lt))
             txt(d, cx, cy - 20, str(n), 34, CW, 'm')
@@ -2108,45 +2078,47 @@ def make_mcq(q_lines, opts, think_i, pick_i, picked, correct, reveal_i, explain=
 
 def render_punch(sc, T):
     r = sc['region']
-    c1, c2 = REG[r][2]
-    img = Image.new('RGB', (W, H), mix(c1, (0, 0, 0), 0.1))
+    img = Image.new('RGB', (W, H), acc(r, 0.55))
     d = ImageDraw.Draw(img)
     rot = T * 18
     for k in range(18):
         a0 = math.radians(rot + k * 20)
         a1 = math.radians(rot + k * 20 + 10)
-        d.polygon([(640, 380), (640 + 1200 * math.cos(a0), 380 + 1200 * math.sin(a0)), (640 + 1200 * math.cos(a1), 380 + 1200 * math.sin(a1))], fill=mix(c2, (255, 255, 255), 0.12))
+        d.polygon([(640, 380), (640 + 1200 * math.cos(a0), 380 + 1200 * math.sin(a0)), (640 + 1200 * math.cos(a1), 380 + 1200 * math.sin(a1))], fill=acc(r, 0.75))
+    rnd = random.Random(r + 50)
+    for _ in range(16):
+        x, y = rnd.uniform(0, W), (rnd.uniform(0, H) - T * 30) % H
+        icon(d, 'heart', x, y, rnd.uniform(0.3, 0.6), color=(255, 255, 255))
     q = back(prog(T, 0.15, 0.45))
     if q > 0:
         hw, hh = 500 * q, 190 * q
-        d.rounded_rectangle([640 - hw + 10, 390 - hh + 12, 640 + hw + 10, 390 + hh + 12], 30, fill=(0, 0, 0))
-        d.rounded_rectangle([640 - hw, 390 - hh, 640 + hw, 390 + hh], 30, fill=(255, 251, 240), outline=(40, 40, 50), width=5)
+        d.rounded_rectangle([640 - hw + 10, 390 - hh + 12, 640 + hw + 10, 390 + hh + 12], 40, fill=acc(r, 0.2))
+        d.rounded_rectangle([640 - hw, 390 - hh, 640 + hw, 390 + hh], 40, fill=BOARD, outline=INK, width=6)
     if q >= 0.98:
         tp = back(prog(T, 0.5, 0.35))
         if tp > 0:
             x0 = 120
-            d.polygon([(x0, 155), (x0 + 300 * tp, 155), (x0 + 280 * tp, 225), (x0 - 20, 225)], fill=(225, 55, 70))
+            d.rounded_rectangle([x0, 160, x0 + 300 * tp, 222], 31, fill=CY, outline=INK, width=4)
             if tp > 0.9:
-                txt(d, x0 + 135, 166, sc.get('tag', '重點筆記！'), 40, (255, 255, 255), 'm')
+                txt(d, x0 + 150, 168, sc.get('tag', '重點筆記！'), 38, (255, 255, 255), 'm')
         icon(d, sc.get('icon', 'sticker'), 1048, 232 + 5 * math.sin(T * 4), 1.5)
         lines = sc['lines']
-        for k, s in enumerate(lines):
+        for k, s_ in enumerate(lines):
             t0 = 0.7 + k * 0.45
             if T < t0:
                 continue
             n = int((T - t0) * 40) + 1
             if k == 0:
-                txt(d, 640, 245, s[:n], 58, (200, 50, 80), 'm')
+                txt(d, 640, 245, s_[:n], 58, CY, 'm', stroke=0)
             else:
                 y = 330 + (k - 1) * 70
-                full = text_w(s, 40)
-                txt(d, 640 - full / 2, y, s[:n], 40, (40, 40, 60))
+                full = text_w(s_, 40)
+                txt(d, 640 - full / 2, y, s_[:n], 40, INK)
         for k in range(10):
             a = math.radians(k * 36 + T * 40)
             rr = 560 + 20 * math.sin(T * 3 + k)
             x, y = 640 + rr * math.cos(a), 390 + rr * 0.42 * math.sin(a)
-            s = 8 + 5 * math.sin(T * 9 + k)
-            d.polygon([(x, y - s * 1.6), (x + s * 0.4, y - s * 0.4), (x + s * 1.6, y), (x + s * 0.4, y + s * 0.4), (x, y + s * 1.6), (x - s * 0.4, y + s * 0.4), (x - s * 1.6, y), (x - s * 0.4, y - s * 0.4)], fill=CY)
+            star(d, x, y, 12 + 5 * math.sin(T * 9 + k), YEL, outline=INK, w=2)
     kid(d, 150, 620 - abs(math.sin(T * 6)) * 10, 0.62, T, False, 'wow')
     jiujiu(img, 1140, 712, 175, T, 'happy')
     draw_emote(d, 'sparkle', 200, 540, T, T)
@@ -2162,7 +2134,7 @@ def iris(img, T, dur):
         return img
     mask = Image.new('L', (W, H), 0)
     ImageDraw.Draw(mask).ellipse([640 - rad, 360 - rad, 640 + rad, 360 + rad], fill=255)
-    return Image.composite(img, Image.new('RGB', (W, H), (12, 10, 16)), mask)
+    return Image.composite(img, Image.new('RGB', (W, H), (255, 190, 206)), mask)
 
 
 # ---------------------------------------------------------------- timing
@@ -2213,17 +2185,16 @@ def topbar(d, sc, gT):
     lab = f'{g}・{nm}' if (r in (0, 7) or PART != 'all') else f'LEVEL {r}・{g}・{nm}'
     txt(d, 24, 12, lab, 26, CW)
     x0, x1 = 860, 1250
-    d.rounded_rectangle([x0, 20, x1, 36], 8, fill=(255, 255, 255, 60), outline=(200, 200, 200), width=1)
+    d.rounded_rectangle([x0, 17, x1, 39], 11, fill=(255, 240, 244), outline=INK, width=3)
     p = clamp(gT / TOTAL)
-    if p > 0.01:
-        d.rounded_rectangle([x0, 20, x0 + (x1 - x0) * p, 36], 8, fill=CY)
-    for i in range(1, 7):
-        x = x0 + (x1 - x0) * i / 7
-        dot(d, x, 28, 4, (90, 90, 90))
+    if p > 0.02:
+        d.rounded_rectangle([x0 + 3, 20, x0 + 3 + (x1 - x0 - 6) * p, 36], 8, fill=PINK)
+        icon(d, 'heart', x0 + 3 + (x1 - x0 - 6) * p, 26, 0.6, color=CY)
     txt(d, x0 - 10, 14, '進度', 20, CW, 'r')
     if True:
         ex = sum(a for t, a in EXP_EV if t <= gT)
-        txt(d, 620, 12, f'EXP {ex}', 26, CY)
+        d.rounded_rectangle([600, 10, 760, 44], 17, fill=CY)
+        txt(d, 680, 13, f'EXP {ex}', 24, (255, 255, 255), 'm')
 
 
 def render_talk(sc, T):
@@ -2231,7 +2202,9 @@ def render_talk(sc, T):
     img = base(r).copy()
     d = ImageDraw.Draw(img)
     topbar(d, sc, sc['start'] + T)
-    txt(d, 56, 84, sc['header'], 30, CY)
+    hw_ = text_w(sc['header'], 28)
+    d.rounded_rectangle([44, 80, 44 + hw_ + 36, 120], 20, fill=PINKL)
+    txt(d, 62, 85, sc['header'], 28, CW)
     B = sc['B']
     Bb = [B[j] for j in sc['bmap']] if sc.get('bmap') else B
     sc['board'](img, d, T, Bb)
@@ -2250,7 +2223,7 @@ def render_talk(sc, T):
     typing = n < len(text)
     sp = b['sp']
     c1 = REG[r][2][0]
-    glow = mix(mix(c1, (255, 255, 255), 0.12), (255, 255, 255), 0.25)
+    glow = (255, 226, 234)
     oy = 190 - (abs(math.sin(T * 7)) * 6 if sp == 'O' and typing else 0)
     ky = 425 - (abs(math.sin(T * 7)) * 8 if sp == 'K' and typing else 0)
     if sp == 'O' and T >= B[0]:
@@ -2272,16 +2245,16 @@ def render_talk(sc, T):
     for t_e, a in EXP_EV:
         if t_e <= gT < t_e + 1.4:
             p = prog(gT, t_e, 1.4)
-            txt(d, 1085, 300 - 60 * ease(p), f'+{a} EXP', 34, CY, 'm', stroke=3, sfill=(90, 60, 0))
+            txt(d, 1085, 300 - 60 * ease(p), f'+{a} EXP', 34, CY, 'm', stroke=3, sfill=(255, 255, 255))
     # dialog
     if sp in ('O', 'K'):
-        name, col = ('啾啾', (240, 90, 120)) if sp == 'O' else ('小宇', (60, 120, 220))
-        w = text_w(name, 26) + 36
-        d.rounded_rectangle([44, 532, 44 + w, 570], 12, fill=col)
-        txt(d, 44 + w / 2, 536, name, 26, (255, 255, 255), 'm')
-        tc = (40, 38, 48)
+        name, col = ('啾啾', CY) if sp == 'O' else ('小宇', (110, 165, 235))
+        w = text_w(name, 26) + 40
+        d.rounded_rectangle([44, 530, 44 + w, 570], 20, fill=col, outline=INK, width=3)
+        txt(d, 44 + w / 2, 535, name, 26, (255, 255, 255), 'm')
+        tc = INK
     else:
-        tc = (120, 110, 130)
+        tc = GRAY
     left = n
     for li, line in enumerate(lines[:3]):
         if left <= 0:
@@ -2289,7 +2262,7 @@ def render_talk(sc, T):
         txt(d, 62, 584 + li * 42, line[:left], 32, tc)
         left -= len(line)
     if not typing and T >= B[0] and int(T * 2) % 2 == 0 and i < len(B) - 1:
-        d.polygon([(1222, 680), (1238, 680), (1230, 690)], fill=(150, 140, 150))
+        icon(d, 'heart', 1230, 684, 0.45, color=PINK)
     fx_ = b.get('sfx')
     if fx_ in ('buzz', 'hit', 'ding'):
         at = b.get('sfx_at', 1.0 if fx_ == 'hit' else 0.1)
@@ -2306,16 +2279,24 @@ def render_talk(sc, T):
     return img
 
 
-def floaters(d, T, c, seed):
-    rnd = random.Random(seed)
-    syms = list('+−×÷=πx²√%∠△≤') + ['3', '7', '1/2', 'y', '0']
-    for _ in range(26):
-        s = rnd.choice(syms)
+def floaters(d, T, r):
+    rnd = random.Random(r)
+    syms = list('+−×÷=π√∠△') + ['x²', '1/2', 'y']
+    for k in range(30):
         x = rnd.uniform(0, W)
-        sp = rnd.uniform(20, 60)
-        sz = rnd.randint(24, 60)
-        y = (rnd.uniform(0, H + 100) - T * sp) % (H + 100) - 60
-        txt(d, x, y, s, sz, c)
+        sp = rnd.uniform(20, 55)
+        y = (rnd.uniform(0, H + 100) - T * sp) % (H + 100) - 50
+        kind = rnd.random()
+        if kind < 0.35:
+            icon(d, 'heart', x, y, rnd.uniform(0.4, 0.9), color=acc(r, 0.35))
+        elif kind < 0.55:
+            star(d, x, y, rnd.uniform(8, 16), (255, 255, 255))
+        else:
+            txt(d, x, y, rnd.choice(syms), rnd.randint(26, 54), acc(r, 0.25))
+
+
+def sticker_text(d, x, y, s, size, fill=None):
+    txt(d, x, y, s, size, fill or CY, 'm', stroke=max(3, size // 12), sfill=(255, 255, 255))
 
 
 def render_level(sc, T):
@@ -2323,36 +2304,45 @@ def render_level(sc, T):
     c1, c2 = REG[r][2]
     img = gradient(c1, c2)
     d = ImageDraw.Draw(img)
-    floaters(d, T, mix(c2, (255, 255, 255), 0.18), r)
+    floaters(d, T, r)
     p = ease(prog(T, 0.0, 0.7))
     x = 640 - (1 - p) * 1000
     if sc['kind'] == 'level':
-        txt(d, x, 150, f'LEVEL {r}', 110, (255, 255, 255), 'm', stroke=5, sfill=mix(c1, (0, 0, 0), 0.5))
+        sticker_text(d, x, 140, f'LEVEL {r}', 110, acc(r, -0.0))
         q = back(prog(T, 0.5, 0.6))
         if q > 0:
-            txt(d, 640, 300, f'{REG[r][0]}　「{REG[r][1]}」', max(8, int(72 * q)), CY, 'm', stroke=4, sfill=mix(c1, (0, 0, 0), 0.5))
+            sticker_text(d, 640, 290, f'{REG[r][0]}　「{REG[r][1]}」', max(8, int(72 * q)))
         n = int(max(0, T - 1.1) * 22)
-        txt(d, 640, 420, sc['topics'][:n], 32, CW, 'm')
-        jiujiu(img, 1130, 680 - abs(math.sin(T * 6)) * 14, 160, T, 'happy')
-        kid(d, 1010, 610 - abs(math.sin(T * 6 + 1)) * 14, 0.6, T, False, 'happy')
+        if n:
+            w_ = text_w(sc['topics'], 32) + 50
+            d.rounded_rectangle([640 - w_ / 2, 412, 640 + w_ / 2, 464], 26, fill=(255, 255, 255), outline=INK, width=3)
+        txt(d, 640, 420, sc['topics'][:n], 32, INK, 'm')
+        jiujiu(img, 1130, 690 - abs(math.sin(T * 6)) * 14, 170, T, 'happy')
+        kid(d, 990, 615 - abs(math.sin(T * 6 + 1)) * 14, 0.6, T, False, 'happy')
     elif sc['kind'] == 'title':
         q = back(prog(T, 0.1, 0.7))
-        txt(d, 640, 120, TITLE[0], max(8, int(110 * q)), CY, 'm', stroke=6, sfill=(40, 30, 70))
+        sticker_text(d, 640, 110, TITLE[0], max(8, int(100 * q)), acc(r) if r else CP)
         q2 = back(prog(T, 0.6, 0.7))
-        txt(d, 640, 270, TITLE[1], max(8, int(120 * q2)), (255, 255, 255), 'm', stroke=6, sfill=(40, 30, 70))
+        sticker_text(d, 640, 250, TITLE[1], max(8, int(120 * q2)))
         n = int(max(0, T - 1.3) * 18)
-        txt(d, 640, 440, TITLE[2][:n], 36, CC, 'm')
-        jiujiu(img, 360, 690 - abs(math.sin(T * 5)) * 12, 190, T, 'happy')
-        kid(d, 920, 600 - abs(math.sin(T * 5 + 1)) * 12, 0.7, T, False, 'happy')
+        if n:
+            w_ = text_w(TITLE[2], 34) + 50
+            d.rounded_rectangle([640 - w_ / 2, 425, 640 + w_ / 2, 480], 27, fill=(255, 255, 255), outline=INK, width=3)
+        txt(d, 640, 433, TITLE[2][:n], 34, INK, 'm')
+        jiujiu(img, 380, 700 - abs(math.sin(T * 5)) * 12, 200, T, 'happy')
+        kid(d, 910, 600 - abs(math.sin(T * 5 + 1)) * 12, 0.7, T, False, 'happy')
     else:
         q = back(prog(T, 0.2, 0.7))
-        txt(d, 640, 170, END[0], max(8, int(110 * q)), CY, 'm', stroke=6, sfill=(60, 20, 50))
+        sticker_text(d, 640, 150, END[0], max(8, int(110 * q)))
         n = int(max(0, T - 1.0) * 18)
-        txt(d, 640, 340, END[1][:n], 48, (255, 255, 255), 'm')
+        sticker_text(d, 640, 320, END[1][:n], 48, acc(r) if r else CP)
         n2 = int(max(0, T - 2.6) * 18)
-        txt(d, 640, 420, END[2][:n2], 30, CC, 'm')
-        jiujiu(img, 420, 700 - abs(math.sin(T * 5)) * 12, 190, T, 'love')
+        txt(d, 640, 410, END[2][:n2], 32, INK, 'm')
+        jiujiu(img, 420, 705 - abs(math.sin(T * 5)) * 12, 200, T, 'love')
         kid(d, 860, 610 - abs(math.sin(T * 5 + 1)) * 12, 0.7, T, False, 'happy')
+        for k in range(14):
+            a = k * 0.45 + T * 0.8
+            icon(d, 'heart', 640 + 560 * math.cos(a) * ((k % 3) * 0.15 + 0.7), 360 + 300 * math.sin(a * 1.3), 0.5, color=PINK)
     return img
 
 
