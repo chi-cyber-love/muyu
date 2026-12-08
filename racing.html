@@ -43,6 +43,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 #stand .g{margin-left:auto;color:var(--dim);font-size:12px}
 #hudC{position:absolute;left:50%;top:12px;transform:translateX(-50%);text-align:center;min-width:220px}
 #tTotal{font-size:26px;font-weight:800}
+#tDelta{font-size:15px;font-weight:800;display:none}
 .row{display:flex;justify-content:space-between;gap:16px;font-size:13px;color:var(--dim)}
 .row b{color:var(--ink)}
 #mini{position:absolute;right:12px;top:12px;width:200px;height:150px;padding:0}
@@ -153,7 +154,7 @@ tr.me td{background:rgba(255,204,51,.12);font-weight:800}
     <ul id="stand" class="box"></ul>
   </div>
   <div id="hudC" class="box">
-    <div id="tTotal" class="tnum">0:00.000</div>
+    <div id="tTotal" class="tnum">0:00.000</div><div id="tDelta" class="tnum"></div>
     <div class="row tnum"><span>本圈 <b id="tLap">0:00.000</b></span><span>最快 <b id="tBest">--</b></span></div>
   </div>
   <div id="mini" class="box"><canvas id="miniCv"></canvas></div>
@@ -290,7 +291,7 @@ if(!(CFG.cam>=0&&CFG.cam<CAMS.length))CFG.cam=0;
 if(!(CFG.q>=-1&&CFG.q<QUAL.length))CFG.q=-1;
 if(!(CFG.assist>=0&&CFG.assist<ASSISTS.length))CFG.assist=2;
 if(CFG.items!==0&&CFG.items!==1)CFG.items=1;
-if(CFG.mode!==0&&CFG.mode!==1)CFG.mode=0;
+if(!(CFG.mode>=0&&CFG.mode<=2))CFG.mode=0;
 let QL=CFG.q>=0?CFG.q:(matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4?1:0);
 
 /* ================= 賽道建構 ================= */
@@ -442,9 +443,12 @@ function newRace(){
   const T=G.track;
   if(R)clearDynamic();
   G.cars=[];G.parts=[];G.missiles=[];G.oils=[];G.time=0;G.finishedCount=0;G.resultT=0;G.dnfT=0;G.rank=0;G.rankT=0;G.boostV=0;G.fovKick=0;G.finalLap=false;G.fw=0;G.upHeld=0;G.incoming=false;
+  G.tt=CFG.mode===2&&!gp;G.items=!!CFG.items&&!G.tt;G.rec=[];
+  G.ghost=null;if(G.tt){try{G.ghost=JSON.parse(LS.get('race-ghost-'+G.ti)||'null')}catch(e){}}
   G.boxes=[];
-  if(CFG.items)T.boxRows.forEach(i=>{for(const k of[-1.5,-.5,.5,1.5]){const lat=k*T.hw*.42;G.boxes.push({x:T.x[i]+T.nx[i]*lat,y:T.y[i]+T.ny[i]*lat,z:T.hgt[i],t:0})}});
+  if(G.items)T.boxRows.forEach(i=>{for(const k of[-1.5,-.5,.5,1.5]){const lat=k*T.hw*.42;G.boxes.push({x:T.x[i]+T.nx[i]*lat,y:T.y[i]+T.ny[i]*lat,z:T.hgt[i],t:0})}});
   let ros=gp?gp.roster.slice():makeRoster();
+  if(G.tt)ros=ros.filter(d=>d.player);
   // 大獎賽：積分領先者排在後面發車
   if(gp&&gp.round>0)ros.sort((a,b)=>(gp.pts[a.name]||0)-(gp.pts[b.name]||0));
   ros.forEach((d,slot)=>{
@@ -459,10 +463,11 @@ function newRace(){
   G.state='countdown';G.cd=4.2;G.lastLight=-1;G.camH=G.player.h;G.camZ=G.player.z;
   $('#hud').classList.add('on');showOv(null);
   $('#lights').classList.add('on');[...$('#lights').children].forEach(e=>e.className='');
-  $('#itemBox').style.display=CFG.items?'':'none';
+  $('#itemBox').style.display=G.items?'':'none';
+  $('#stand').style.visibility=G.tt?'hidden':'';
   drawMiniBase();
   $('#touch').classList.toggle('on',matchMedia('(pointer:coarse)').matches);
-  $('#tI').style.display=CFG.items?'':'none';
+  $('#tI').style.display=G.items?'':'none';
   if(R)setupScene();
 }
 function showOv(id){['#menu','#pause','#result'].forEach(s=>$(s).classList.toggle('on',s==='#'+id))}
@@ -659,7 +664,7 @@ function aiDrive(c,dt){
   const T=G.track,N=T.N,ai=c.ai,sp=Math.max(0,c.vf);
   ai.laneT-=dt;if(ai.laneT<0){ai.laneT=2+Math.random()*3;
     const ahead=T.pads.find(p=>{const d=(p.i-c.idx+N)%N;return d>20&&d<90});
-    const boxAhead=CFG.items&&!c.item&&T.boxRows.some(i=>{const d=(i-c.idx+N)%N;return d>15&&d<90});
+    const boxAhead=G.items&&!c.item&&T.boxRows.some(i=>{const d=(i-c.idx+N)%N;return d>15&&d<90});
     ai.laneGoal=boxAhead?[-1.5,-.5,.5,1.5][Math.random()*4|0]*T.hw*.42:ahead&&Math.random()<.5?ahead.lat:(Math.random()*2-1)*T.hw*.35}
   const ja=(c.idx+Math.round((80+sp*.6)/T.step))%N,k=T.ks[ja];
   let goal=ai.laneGoal+Math.sign(k)*clamp(Math.abs(k)/.004,0,1)*T.hw*.4;
@@ -775,6 +780,7 @@ function update(h){
   }
   for(let i=0;i<cars.length;i++)for(let k=i+1;k<cars.length;k++)collideCars(cars[i],cars[k]);
   for(const c of cars){trackUpdate(c);effects(c,h)}
+  if(G.tt&&!p.finish)recordGhost(p);
   updateItems(h);
   G.rankT-=h;
   if(!p.finish&&G.time>1){const rk=rankCars().indexOf(p)+1;
@@ -822,10 +828,24 @@ function frame(now){
 /* ================= 事件與訊息 ================= */
 function message(html,dur=1.6){const m=$('#msg');m.innerHTML=html;m.classList.add('on');G.msgT=dur}
 function pop(text,color){const box=$('#pops');if(box.children.length>3)box.firstChild.remove();const d=document.createElement('div');d.className='pop';d.style.color=color;d.textContent=text;box.appendChild(d);setTimeout(()=>d.remove(),1250)}
+function recordGhost(p){
+  const k=Math.floor((G.time-p.lapStart)*30),L=G.track.L;
+  while(G.rec.length/5<=k&&G.rec.length<5*30*400)G.rec.push(Math.round(p.x),Math.round(p.y),Math.round(p.z),+p.h.toFixed(3),Math.round(p.total-p.lap*L));
+}
+function ghostAt(t){
+  const g=G.ghost;if(!g)return null;const f=g.f,n=f.length/5,u=t*30,i=Math.floor(u);if(i<0||i>=n-1)return null;const a=u-i,o=i*5,q=o+5;
+  return{x:f[o]+(f[q]-f[o])*a,y:f[o+1]+(f[q+1]-f[o+1])*a,z:f[o+2]+(f[q+2]-f[o+2])*a,h:f[o+3]+wrapA(f[q+3]-f[o+3])*a};
+}
+function ghostDelta(p){
+  const g=G.ghost;if(!g)return null;const f=g.f,n=f.length/5,d=p.total-p.lap*G.track.L;if(d<60)return null;
+  let lo=0,hi=n-1;if(f[hi*5+4]<d)return null;while(hi-lo>1){const m=(lo+hi)>>1;if(f[m*5+4]<d)lo=m;else hi=m}
+  const d0=f[lo*5+4],d1=f[hi*5+4],tg=(lo+(d1>d0?(d-d0)/(d1-d0):0))/30;return (G.time-p.lapStart)-tg;
+}
 function onPlayerLap(lt,isBest){
   const p=G.player;
+  if(G.tt){if(!G.ghost||lt<G.ghost.t){const old=G.ghost;G.ghost={t:lt,f:G.rec.slice()};LS.set('race-ghost-'+G.ti,JSON.stringify(G.ghost));if(old)pop('👻 打敗幽靈車 '+fmt(old.t-lt).replace('0:','-')+' 秒！','#7fdcff');else pop('👻 幽靈車已記錄','#7fdcff')}G.rec=[]}
   if(lt<G.recordBest){G.recordBest=lt;LS.set('race-best-'+G.ti,lt);p.newRecord=true}
-  if(p.finish){beep(660,.15);setTimeout(()=>beep(990,.4),150);message((p.place===1?'🏆 冠軍！':'完賽！')+'<small>第 '+p.place+' 名・'+fmt(p.finish)+'</small>',2.5);return}
+  if(p.finish){beep(660,.15);setTimeout(()=>beep(990,.4),150);message((G.tt?'⏱ 完成！':p.place===1?'🏆 冠軍！':'完賽！')+'<small>'+(G.tt?'':'第 '+p.place+' 名・')+fmt(p.finish)+'</small>',2.5);return}
   const left=G.laps-p.lap;
   if(left===1)G.finalLap=true;
   message((left===1?'最後一圈！':'第 '+(p.lap+1)+' 圈')+'<small>'+(isBest&&p.lap>1?'最快圈 ':'單圈 ')+fmt(lt)+'</small>',2);
@@ -1030,6 +1050,8 @@ function setupScene(){
   for(const o of R.carObjs)R.scene.remove(o.g);
   for(const b of R.boxObjs)R.scene.remove(b);
   R.carObjs=G.cars.map(c=>{const o=carMesh(c);R.scene.add(o.g);return o});
+  if(R.ghostObj){R.scene.remove(R.ghostObj.g);R.ghostObj=null}
+  if(G.tt){const o=carMesh({name:'👻 最佳圈',color:'#7fdcff'});o.g.traverse(m=>{if(m.material&&!m.isSprite){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.35;m.material.depthWrite=false}});o.sh.visible=false;o.g.visible=false;R.scene.add(o.g);R.ghostObj=o}
   R.boxObjs=G.boxes.map(b=>{const m=new THREE.Mesh(R.boxGeo,R.boxMat);m.position.set(b.x,b.z+14,b.y);R.scene.add(m);return m});
   const a=R.skid.geometry.attributes.position;a.array.fill(0);a.needsUpdate=true;R.skI=0;
   if(G.player.spot)G.player.spot.intensity=G.track.theme.night?1.6:0;
@@ -1044,6 +1066,7 @@ function sync3D(dt){
     const alt=c.z-c.roadZ;o.sh.position.y=1.9-alt;const ss=1/(1+alt/90);o.sh.scale.set(ss,1,ss);
     o.shield.visible=c.shieldT>0&&(c.shieldT>1.5||Math.sin(G.time*30)>0);if(o.shield.visible){const s=1+Math.sin(G.time*8)*.05;o.shield.scale.set(s,.6*s,.8*s)}
   });
+  if(R.ghostObj){const gs=G.state==='race'&&!G.player.finish?ghostAt(G.time-G.player.lapStart):null,o=R.ghostObj;o.g.visible=!!gs;if(gs){o.g.position.set(gs.x,gs.z,gs.y);o.g.rotation.y=-gs.h}}
   G.boxes.forEach((b,k)=>{const m=R.boxObjs[k];if(!m)return;m.visible=b.t<=0;m.rotation.set(.4,G.time*1.6+k,.3);m.position.y=b.z+14+Math.sin(G.time*3+k)*3});
   for(const m of G.missiles)if(m.mesh){m.mesh.position.set(m.x,m.z,m.y);m.mesh.rotation.set(Math.sin(G.time*40)*.2,-m.h,0)}
   if(G.track.padTex)G.track.padTex.offset.x-=dt*1.6;
@@ -1115,7 +1138,7 @@ function drawMiniBase(){
   miniBase=document.createElement('canvas');miniBase.width=W;miniBase.height=Hh;const g=miniBase.getContext('2d');
   g.setTransform(s,0,0,s,miniTf.ox,miniTf.oy);g.lineJoin='round';g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=T.hw*2+40;g.stroke(T.center);g.strokeStyle='#d8dde6';g.lineWidth=T.hw*1.1;g.stroke(T.center);
   g.setTransform(1,0,0,1,0,0);const dot=(i,col,sz)=>{g.fillStyle=col;g.fillRect(T.x[i]*s+miniTf.ox-sz*DPR,T.y[i]*s+miniTf.oy-sz*DPR,sz*2*DPR,sz*2*DPR)};
-  for(const p of T.pads)dot(p.i,'#3ad7ff',2);for(const j of T.jumps)dot(j.i,'#ffd000',2.5);if(CFG.items)for(const i of T.boxRows)dot(i,'#ff4df0',2);
+  for(const p of T.pads)dot(p.i,'#3ad7ff',2);for(const j of T.jumps)dot(j.i,'#ffd000',2.5);if(G.items)for(const i of T.boxRows)dot(i,'#ff4df0',2);
   dot(0,'#fff',3);
 }
 function drawMini(){
@@ -1130,7 +1153,8 @@ let hudFrame=0;const hudCache={};
 function setH(sel,v,html){if(hudCache[sel]===v)return;hudCache[sel]=v;const e=$(sel);html?e.innerHTML=v:e.textContent=v}
 function hud(){
   const p=G.player,T=G.track,rk=rankCars(),pos=rk.indexOf(p)+1;
-  setH('#pos',(p.finish?p.place:pos)+'<small>/'+G.cars.length+'</small>',1);
+  setH('#pos',G.tt?'⏱<small> 計時</small>':(p.finish?p.place:pos)+'<small>/'+G.cars.length+'</small>',1);
+  {const dl=G.tt&&G.state==='race'&&!p.finish?ghostDelta(p):null,e=$('#tDelta');e.style.display=dl==null?'none':'block';if(dl!=null){e.textContent=(dl>0?'+':'−')+Math.abs(dl).toFixed(2)+' 對比幽靈車';e.style.color=dl>0?'#ff6b6b':'#4dff9a'}}
   setH('#lapLine',(G.finalLap&&!p.finish?'最後一圈 ':'圈數 ')+Math.min(G.laps,Math.max(1,p.lap+1))+'/'+G.laps);
   $('#tTotal').textContent=fmt(G.state==='countdown'?0:(p.finish??G.time));
   $('#tLap').textContent=fmt(p.finish?p.laps[p.laps.length-1]:G.state==='countdown'?0:G.time-p.lapStart);
@@ -1138,7 +1162,7 @@ function hud(){
   setH('#spd',Math.round(Math.abs(p.vf)*.36)+'<small>km/h</small>',1);
   $('#gearbar i').style.width=clamp(Math.abs(p.vf)/(p.cfg.vmax*1.2)*100,0,100)+'%';
   $('#nosbar i').style.width=p.nitro*100+'%';$('#nosRow').classList.toggle('full',p.nitro>.98);
-  if(CFG.items){const ic=p.roll_>0?ITEMS[ITEM_KEYS[(G.time*14|0)%4]].icon:p.item?ITEMS[p.item].icon:'';setH('#itemIcon',ic);$('#itemBox').classList.toggle('has',!!p.item)}
+  if(G.items){const ic=p.roll_>0?ITEMS[ITEM_KEYS[(G.time*14|0)%4]].icon:p.item?ITEMS[p.item].icon:'';setH('#itemIcon',ic);$('#itemBox').classList.toggle('has',!!p.item)}
   const dm=$('#driftMeter'),dOn=p.driftT>.15;dm.classList.toggle('on',dOn);
   if(dOn)[...dm.children].forEach((e,i)=>e.className=p.tier>i?'t'+p.tier:'');
   $('#assist').classList.toggle('on',!!p.assisting&&!dOn);
@@ -1164,7 +1188,7 @@ function gpTable(){
 function renderResult(){
   awardPoints();
   const rk=rankCars(),p=G.player,allDone=G.cars.every(c=>c.finish!=null),gp=G.gp;
-  let title=(p.place===1?'🏆 冠軍！':'第 '+p.place+' 名'),sub=G.track.name+'・'+G.laps+' 圈・'+DIFFS[CFG.diff].name;
+  let title=G.tt?'⏱ 計時賽完成':(p.place===1?'🏆 冠軍！':'第 '+p.place+' 名'),sub=G.track.name+'・'+G.laps+' 圈・'+DIFFS[CFG.diff].name;
   if(gp){sub='大獎賽 第 '+(gp.round+1)+' 站・'+sub;
     if(gp.done){const order=gp.roster.slice().sort((a,b)=>(gp.pts[b.name]||0)-(gp.pts[a.name]||0)),me=order.findIndex(d=>d.player)+1;if(me===1&&!G.fwGp){G.fwGp=true;G.fw=5}title=me===1?'👑 大獎賽總冠軍！':'大獎賽總排名 第 '+me+' 名'}}
   $('#resTitle').innerHTML=title+'<small>'+sub+'</small>';
@@ -1172,7 +1196,7 @@ function renderResult(){
   $('#resBody').innerHTML=rk.map((c,i)=>`<tr class="${c.isPlayer?'me':''}"><td><span class="medal ${i<3?'m'+(i+1):''}">${i+1}</span></td><td><span class="dot" style="background:${c.color}"></span>${c.name}</td><td class="n tnum">${c.finish!=null?(c.est?'≈':'')+fmt(c.finish):'行駛中…'}</td><td class="n tnum">${fmt(c.best)}</td>${gp?`<td class="n tnum">+${GP_PTS[i]}</td>`:''}</tr>`).join('');
   const bi=p.laps.indexOf(p.best),st=p.stats;
   $('#myLaps').innerHTML='<div class="lapchips">'+p.laps.map((l,i)=>`<span class="tnum ${i===bi?'b':''}">第${i+1}圈 ${fmt(l)}</span>`).join('')+'</div>'
-    +`<div class="lapchips"><span class="s">最高時速 ${Math.round(st.top*.36)} km/h</span><span class="s">甩尾加速 ${st.mt} 次</span><span class="s">飛躍 ${st.air} 次</span>${CFG.items?`<span class="s">道具箱 ${st.boxes} 個</span><span class="s">命中對手 ${st.hits} 次</span>`:''}</div>`
+    +`<div class="lapchips"><span class="s">最高時速 ${Math.round(st.top*.36)} km/h</span><span class="s">甩尾加速 ${st.mt} 次</span><span class="s">飛躍 ${st.air} 次</span>${G.items?`<span class="s">道具箱 ${st.boxes} 個</span><span class="s">命中對手 ${st.hits} 次</span>`:''}</div>`
     +(gp&&G.awarded?gpTable():'');
   $('#resNote').textContent=(p.newRecord?'🎉 新的賽道最快圈紀錄！':'賽道最快圈紀錄：'+fmt(G.recordBest))+(allDone?'':'　（其他車手完賽中…）');
   $('#bAgain').textContent=!gp?'再跑一場':gp.done?'新的大獎賽':allDone?'下一站 ▶':'跳過等待 ▶';
@@ -1215,7 +1239,7 @@ function buildMenu(){
   sel(co,CFG.car);
   const cl=$('#colorOpts');cl.innerHTML='';
   COLORS.forEach((c,i)=>{const b=document.createElement('button');b.style.background=c;b.setAttribute('aria-label','顏色 '+(i+1));b.onclick=()=>{CFG.color=i;sel(cl,i);save()};cl.appendChild(b)});sel(cl,CFG.color);
-  segs('#modeOpts',['單場比賽','大獎賽'],'mode',()=>{$('#modeDesc').textContent=CFG.mode?'連跑三條賽道累積積分（10/7/5/3/1），從選擇的賽道開始':'挑一條賽道跑一場';$('#bStart').textContent=CFG.mode?'開始大獎賽 ▶':'開始比賽 ▶'});
+  segs('#modeOpts',['單場比賽','大獎賽','計時賽'],'mode',()=>{$('#modeDesc').textContent=['挑一條賽道跑一場','連跑三條賽道累積積分（10/7/5/3/1），從選擇的賽道開始','沒有對手和道具，挑戰自己最快圈的幽靈車'][CFG.mode];$('#bStart').textContent=['開始比賽 ▶','開始大獎賽 ▶','開始計時賽 ▶'][CFG.mode]});
   segs('#lapOpts',LAPS.map(n=>n+' 圈'),'laps');
   segs('#diffOpts',DIFFS.map(d=>d.name),'diff');
   segs('#itemOpts',['關閉','開啟'],'items');
