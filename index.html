@@ -32,6 +32,10 @@ button.pri{background:var(--glow);color:#1a0f06;border-color:transparent;font-we
 .bar{width:min(320px,70vw);height:6px;border-radius:9px;background:color-mix(in srgb,var(--ink) 12%,transparent);margin:10px auto 0;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--glow);transition:width .2s}
 .skinname{margin-top:6px;font-size:14px;color:var(--dim)}
+.sutra{margin-top:10px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(24px,5vw,30px);line-height:1;color:color-mix(in srgb,var(--ink) 70%,transparent)}
+.sutra i{font-style:normal;display:grid;place-items:center;width:1.6em;height:1.6em;border-radius:10px;background:color-mix(in srgb,var(--ink) 8%,transparent);transition:transform .15s,background .15s,color .15s}.sutra i.on{color:#1a0f06;background:var(--glow);transform:scale(1.15);box-shadow:0 0 18px var(--glow)}
+.sutra small{flex-basis:100%;display:block;font-family:"Noto Serif TC",serif;font-size:13px;letter-spacing:0;color:var(--dim);margin-top:2px}
+button[aria-pressed=true]{background:color-mix(in srgb,var(--glow) 28%,transparent);border-color:var(--glow)}
 .skinname em{font-style:normal;color:var(--ink);font-weight:900}
 .combo{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-weight:900;font-size:20px;color:var(--glow);opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:5}
 .combo.on{opacity:1}
@@ -89,6 +93,70 @@ button.card{font:inherit;color:var(--ink);cursor:pointer;min-height:auto}button.
 .book li button{min-height:36px;padding:0 12px;font-size:13px}
 .empty{color:var(--dim)}
 .lb{max-width:760px}
+.lbme b{color:var(--glow)}
+/* 錢包 */
+.wallet{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px;font-size:14px}
+.wallet span{padding:2px 12px;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+#coins{color:#ffd84a;font-weight:900}
+/* 傳說木槌 */
+.mallet.legend{filter:drop-shadow(0 0 10px #9d7bff) drop-shadow(0 0 22px #5affc8);animation:legend 3s linear infinite}
+@keyframes legend{50%{filter:drop-shadow(0 0 16px #ff5a8a) drop-shadow(0 0 30px #ffd84a)}}
+.orbit{animation:orbit 4s linear infinite}@keyframes orbit{to{transform:rotate(360deg)}}
+.pulse{animation:pulse 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pulse{50%{opacity:.1;transform:scale(1.25)}}
+.glowy{filter:drop-shadow(0 0 6px #22e6ff) drop-shadow(0 0 12px #ff3df2)}
+/* 商城 */
+.shop .shopscroll{overflow-y:auto;flex:1 1 auto;min-height:0;padding-right:4px}
+.shop h4{margin:14px 0 8px;font-size:17px;display:flex;gap:8px;align-items:baseline}.shop h4 small{font-size:13px;color:var(--dim);font-weight:500}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.sitem{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.sitem svg{width:90px;height:90px;overflow:visible}.sitem b{font-size:15px}.sitem small{font-size:12px;color:var(--dim);line-height:1.4;flex:1}
+.sitem.on{border-color:var(--glow);box-shadow:0 0 0 1px var(--glow) inset}
+.sitem.legend{background:linear-gradient(135deg,#ff5a8a33,#ffd84a22,#5affc833,#9d7bff44);border-color:#c9b8ff}
+.sitem.legend svg{filter:drop-shadow(0 0 8px #9d7bff)}
+.sitem button{min-height:40px;font-size:14px;width:100%;padding:0 8px}
+.badge{font-size:12px;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--ink) 10%,transparent)}.badge.plus{background:#ffd84a;color:#1a0f06;font-weight:900}
+.price{font-weight:900;color:#ffd84a;font-size:14px}
+/* 啾啾 */
+.jbox{position:relative;overflow:hidden}
+.jrow{display:flex;align-items:center;gap:10px;justify-content:center;margin:6px 0}
+.jbird{width:150px;height:150px;padding:0;border:0;background:none;border-radius:50%;flex:none;min-height:0}
+.jbird:hover{background:none}.jbird svg{width:100%;height:100%;overflow:visible}
+.jrow.small .jbird{width:96px;height:96px}
+.jsay{position:relative;background:#fff;color:#ff5c7a;font-weight:900;border-radius:16px;padding:8px 12px;margin:0;font-size:15px;max-width:180px;text-align:left}
+.jsay:before{content:"";position:absolute;left:-8px;top:50%;margin-top:-8px;border:8px solid transparent;border-left:0;border-right-color:#fff}
+.jtitle{font-size:20px;font-weight:900;margin:4px 0 0;color:var(--glow)}
+.jcoin{margin:2px 0 8px;font-size:18px}.jcoin b{font-size:30px;color:#ffd84a;font-variant-numeric:tabular-nums}
+.coinfall{position:absolute;top:-30px;font-size:22px;pointer-events:none;animation:cfall 1.6s ease-in forwards}
+@keyframes cfall{to{transform:translateY(560px) rotate(540deg);opacity:0}}
+/* 啾啾：姿勢與動畫（來自使用者的角色設定，動畫名稱加上 j 前綴避免衝突） */
+.juju .f{display:none}
+.juju[data-s=idle] .f-idle,.juju[data-s=happy] .f-happy,.juju[data-s=dance] .f-happy,.juju[data-s=gift] .f-happy,.juju[data-s=love] .f-love,.juju[data-s=shy] .f-shy,.juju[data-s=poke] .f-poke,.juju[data-s=wow] .f-wow{display:inline}
+.juju .bigheart{display:none}.juju[data-s=gift] .bigheart{display:inline}
+.juju .armL,.juju .armR{transform-box:fill-box;transform-origin:center;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.juju[data-s=shy] .armL{transform:translate(26px,8px) rotate(25deg)}.juju[data-s=shy] .armR{transform:translate(-26px,8px) rotate(-25deg)}
+.juju[data-s=shy] .cheek,.juju[data-s=love] .cheek{fill:#ff7a96}
+.juju[data-s=love] .armL,.juju[data-s=happy] .armL,.juju[data-s=dance] .armL,.juju[data-s=wow] .armL{transform:translate(-4px,-30px) rotate(-35deg)}
+.juju[data-s=love] .armR,.juju[data-s=happy] .armR,.juju[data-s=dance] .armR,.juju[data-s=wow] .armR{transform:translate(4px,-30px) rotate(35deg)}
+.juju[data-s=gift] .armL{transform:translate(48px,22px)}.juju[data-s=gift] .armR{transform:translate(-48px,22px)}
+.juju .squish{transform-origin:150px 262px;animation:jbreathe 2.6s ease-in-out infinite}@keyframes jbreathe{50%{transform:scale(1.045,.955)}}
+.juju .sway{transform-origin:150px 96px;animation:jsway 3s ease-in-out infinite}@keyframes jsway{50%{transform:rotate(-10deg)}}
+.juju .blink{transform-box:fill-box;transform-origin:center;animation:jblink 4s infinite}@keyframes jblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.juju .tail{transform-origin:236px 236px;animation:jwag 1.1s ease-in-out infinite}
+.juju:is([data-s=happy],[data-s=love],[data-s=dance],[data-s=gift]) .tail{animation-duration:.35s}@keyframes jwag{50%{transform:rotate(18deg)}}
+.juju[data-s=dance] .squish{animation:jdance .45s ease-in-out infinite alternate}@keyframes jdance{0%{transform:translateY(0) rotate(-8deg)}100%{transform:translateY(-24px) rotate(8deg)}}
+.juju[data-s=poke] .squish{animation:jsquish .5s cubic-bezier(.3,1.8,.5,1)}@keyframes jsquish{0%{transform:scale(1.3,.65)}100%{transform:scale(1)}}
+.juju .jump{transform-origin:150px 262px}.juju.hop .jump{animation:jhop .55s cubic-bezier(.3,.7,.4,1)}
+@keyframes jhop{0%{transform:scale(1.15,.85)}35%{transform:translateY(-46px) scale(.92,1.1)}70%{transform:translateY(0) scale(1.15,.85)}100%{transform:none}}
+.juju .beat,.juju[data-s=gift] .bigheart{transform-box:fill-box;transform-origin:center;animation:jbeat .8s ease-in-out infinite}@keyframes jbeat{30%{transform:scale(1.18)}60%{transform:scale(.95)}}
+@media(prefers-reduced-motion:reduce){.juju *,.coinfall,.mallet.legend,.orbit,.pulse{animation:none!important}}
+
+.box.wide{width:min(540px,100%);max-height:88svh;display:flex;flex-direction:column;text-align:left}
+.box.wide h3,.box.wide .sub{text-align:center}
+.box.wide .lbl{overflow-y:auto;min-height:120px;flex:1 1 auto;padding-right:4px}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:9;min-height:52px;padding:0 20px;font-size:16px;font-weight:900;color:#1a0f06;background:var(--glow);border:0;box-shadow:0 6px 24px rgba(0,0,0,.5),0 0 24px color-mix(in srgb,var(--glow) 60%,transparent)}
+body:has(.fab:not([hidden])) .hint{padding-bottom:84px}
+.fab:hover{background:var(--glow);filter:brightness(1.1)}
+#mT{font-family:"Noto Serif TC",serif;font-weight:900;font-size:30px}
 .lbme{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.lbme input{flex:1 1 200px;width:auto}
 .lbstat{color:var(--dim);font-size:14px;margin:0 0 12px}.lbstat b{color:var(--glow)}
 .lbl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -110,14 +178,20 @@ textarea{display:block;width:100%;max-width:760px;margin-top:10px;font:13px/1.4 
     <h1 class="brand">敲木魚<small>每 100 下變身＋留感想；每 1000 下，木魚送你一句土味情話</small></h1>
     <div class="btns">
       <button id="mute" type="button" aria-pressed="false">🔊 音效開</button>
+      <button id="bgm" type="button" aria-pressed="false">🎵 背景音樂</button>
+      <button id="chant" type="button" aria-pressed="false">🙏 念經模式</button>
       <button id="auto" type="button" aria-pressed="false">自動敲</button>
+      <button id="shopBtn" type="button">🛒 商城</button>
       <button id="share" type="button">炫耀功德</button>
+      <button id="me" type="button" aria-label="修改暱稱">👤 取暱稱</button>
     </div>
   </header>
   <div>
     <div class="count" aria-live="polite"><b id="num">0</b>
       <span class="rank" id="rank">路人甲</span>
+      <div class="wallet"><span id="coins">🪙 0</span><span id="bonus">原木槌</span></div>
       <div class="bar" title="距離下次變身"><i id="prog"></i></div>
+      <div class="sutra" id="sutra" hidden aria-hidden="true"></div>
       <div class="skinname">目前外觀：<em id="sname">古檀木魚</em>・再敲 <span id="left">100</span> 下變身・距離情話還有 <span id="loveleft">1000</span> 下</div>
     </div>
     <div class="play" id="play" tabindex="0" role="button" aria-label="敲木魚，可按空白鍵">
@@ -130,16 +204,8 @@ textarea{display:block;width:100%;max-width:760px;margin-top:10px;font:13px/1.4 
   </div>
   <p class="hint">點木魚或按空白鍵敲擊・連續快敲進入「心流」功德 +2・偶有暴擊 +10、錦鯉 +88</p>
 </main>
+<button type="button" class="fab" id="rankFab" hidden>🏆 排行榜</button>
 
-<section class="sec" id="lbsec">
-  <h2>全球功德排行榜</h2>
-  <p>取個名字加入排行榜，和全世界一起比功德。分數每 10 秒自動上傳。</p>
-  <div class="lb">
-    <div class="lbme"><input type="text" id="lbName" maxlength="12" placeholder="你的暱稱（最多 12 字）" autocomplete="off" aria-label="排行榜暱稱"><button type="button" class="pri" id="lbJoin">加入排行榜</button><button type="button" id="lbRef">重新整理</button></div>
-    <p class="lbstat" id="lbStat">載入中…</p>
-    <ol class="lbl" id="lbList"></ol>
-  </div>
-</section>
 <section class="sec">
   <h2>木魚圖鑑</h2>
   <p id="dexsub">每累積 100 功德隨機變身一次。</p>
@@ -163,8 +229,31 @@ textarea{display:block;width:100%;max-width:760px;margin-top:10px;font:13px/1.4 
 </section>
 <footer class="foot"><span>心平氣和，敲出好心情。</span><button id="reset" type="button">全部歸零</button></footer>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="jjm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd6e0"/><stop offset=".42" stop-color="#fff6f8"/><stop offset="1" stop-color="#fffaf7"/></linearGradient>
+  <path id="jjh" d="M0 10C-10 3-16-2-16-8c0-5 4-8 8-8 4 0 6 2 8 5 2-3 4-5 8-5 4 0 8 3 8 8 0 6-6 11-16 18z"/></defs></svg>
 <div class="toast" id="toast" role="status"><b id="tt">變身！</b><span id="ts"></span></div>
 
+<div class="dlg" id="dName" role="dialog" aria-modal="true" aria-labelledby="mT">
+  <div class="box">
+    <h3 id="mT">施主，請留名</h3>
+    <p class="sub" id="mSub">取一個暱稱，排行榜上就會用這個名字（之後隨時可以改）</p>
+    <input type="text" id="mIn" maxlength="12" placeholder="你的暱稱（1～12 字）" autocomplete="off" aria-label="暱稱">
+    <div class="chips" id="mChips" style="margin-top:10px"></div>
+    <p class="reply" id="mR"></p>
+    <div class="row"><button type="button" id="mCancel">取消</button><button type="button" class="pri" id="mOk">開始敲木魚</button></div>
+  </div>
+</div>
+<div class="dlg" id="dRank" role="dialog" aria-modal="true" aria-labelledby="rkT">
+  <div class="box wide">
+    <h3 id="rkT">全球功德排行榜</h3>
+    <p class="sub">分數每 10 秒自動上傳・改暱稱後立刻更新</p>
+    <div class="lbme"><span>你的暱稱：<b id="lbMe"></b></span><button type="button" id="lbJoin">修改暱稱</button><button type="button" id="lbRef">重新整理</button></div>
+    <p class="lbstat" id="lbStat">載入中…</p>
+    <ol class="lbl" id="lbList"></ol>
+    <div class="row"><button type="button" class="pri" id="rkClose">關閉，繼續敲</button></div>
+  </div>
+</div>
 <div class="dlg" id="dNote" role="dialog" aria-modal="true" aria-labelledby="nT">
   <div class="box">
     <h3 id="nT">百下感想</h3>
@@ -178,12 +267,38 @@ textarea{display:block;width:100%;max-width:760px;margin-top:10px;font:13px/1.4 
   </div>
 </div>
 
+<div class="dlg" id="dJiu" role="dialog" aria-modal="true" aria-labelledby="jT">
+  <div class="box jbox">
+    <h3 id="jT">啾啾來了！</h3>
+    <p class="sub" id="jSub"></p>
+    <p class="stageup" id="jStage" hidden></p>
+    <div class="jrow"><button type="button" class="jbird" id="jBird" aria-label="戳戳啾啾"></button><p class="jsay" id="jSay"></p></div>
+    <p class="jtitle" id="jTitle"></p>
+    <p class="jcoin">🪙 <b id="jCoin">0</b> 金幣</p>
+    <p class="sub">每敲 500 下，啾啾就會帶金幣來找你（1～10000 隨機）。點啾啾可以戳戳牠！</p>
+    <div class="row"><button type="button" id="jShop">🛒 去商城逛逛</button><button type="button" class="pri" id="jOk">收下，繼續敲</button></div>
+  </div>
+</div>
+<div class="dlg" id="dShop" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <div class="box wide shop">
+    <h3 id="shT">木槌商城</h3>
+    <p class="sub">你有 🪙 <b id="shopCoins">0</b> 金幣・每敲 500 下啾啾會送金幣來</p>
+    <div class="shopscroll">
+      <h4>造型木槌<small>只換外觀</small></h4><div class="sgrid" id="shopLook"></div>
+      <h4>功德加成木槌<small>換外觀，每敲一下還多加功德</small></h4><div class="sgrid" id="shopPower"></div>
+    </div>
+    <p class="reply" id="shopMsg"></p>
+    <div class="row"><button type="button" class="pri" id="shopClose">關閉，繼續敲</button></div>
+  </div>
+</div>
 <div class="dlg" id="dLove" role="dialog" aria-modal="true" aria-labelledby="lT">
   <div class="box">
     <h3 id="lT">千下情話</h3>
     <p class="sub" id="lSub">木魚被你敲出感情了，它想對你說：</p>
     <p class="stageup" id="lStage" hidden></p>
+    <div class="jrow small"><button type="button" class="jbird" id="lBird" aria-label="戳戳啾啾"></button><p class="jsay" id="lJiuSay">啾啾也有話想對你說…</p></div>
     <p class="quote love" id="lQ"></p>
+    <p class="jcoin">啾啾還帶來了 🪙 <b id="lCoin">0</b> 金幣</p>
     <p class="reply" id="lR"></p>
     <div class="row"><button type="button" id="lAgain">換一句</button><button type="button" id="lCopy">複製傳給喜歡的人</button><button type="button" class="pri" id="lOk">收下，繼續敲</button></div>
   </div>
@@ -244,15 +359,18 @@ const LOVE_R=['木魚：咳，說出來我自己都臉紅了。','木魚：傳�
 
 /* ===== 排行榜設定：填入你自己的 Supabase 專案網址與 anon public key（教學見 README）===== */
 const LB={url:'https://ovqzzkcrgwlkmsqpwzap.supabase.co',key:'sb_publishable_7ZQoDa83oWo0HUjz052vHQ_YAUWkGMt'};
-const KEY='muyu-v1';
+const KEY='muyu-v3';try{localStorage.removeItem('muyu-v1');localStorage.removeItem('muyu-v2')}catch(e){}
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let myRank=null;
-let st={n:0,skin:'wood',got:['wood'],mute:false,book:[]};
+let st={n:0,skin:'wood',got:['wood'],mute:false,book:[],bgm:false,chant:false,chants:0,syl:0,coins:0,sticks:['basic'],stick:'basic'};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s.n==='number')st={...st,...s};if(!Array.isArray(st.book))st.book=[]}catch(e){}
+const SKEY='muyu-sound';
+try{const v=JSON.parse(localStorage.getItem(SKEY)||'null');if(v)['mute','bgm','chant'].forEach(k=>{if(typeof v[k]==='boolean')st[k]=v[k]})}catch(e){}
+if(typeof st.coins!=='number'||st.coins<0)st.coins=0;if(!Array.isArray(st.sticks)||!st.sticks.includes('basic'))st.sticks=['basic'];if(!st.sticks.includes(st.stick))st.stick='basic';
 let canStore=true;
 if(typeof st.pid!=='string'||!UUID.test(st.pid))st.pid=(crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 if(typeof st.name!=='string')st.name='';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){canStore=false}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));localStorage.setItem(SKEY,JSON.stringify({mute:st.mute,bgm:st.bgm,chant:st.chant}))}catch(e){canStore=false}};
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -452,11 +570,6 @@ function fishSVG(s,u,all){
   ${all?MOODS.map(k=>`<g class="fc fc-${k}">${face(sh,s,k)}</g>`).join(''):face(sh,s,'normal')}
   ${sh.front?sh.front(s).replace(/id="lo"/,`id="${u}lo"`).replace(/#lo\)/,`#${u}lo)`):''}`;
 }
-function malletSVG(s){
-  return `<rect x="96" y="40" width="14" height="150" rx="7" fill="#8a5028" stroke="#3a1806" stroke-width="2" transform="rotate(-40 103 115)"/>
-  <ellipse cx="46" cy="58" rx="34" ry="26" fill="${s.b}" stroke="${s.c}" stroke-width="4" transform="rotate(-40 46 58)"/>
-  <ellipse cx="38" cy="48" rx="12" ry="7" fill="#fff" opacity=".35" transform="rotate(-40 38 48)"/>`;
-}
 
 /* ---------- 音效 ---------- */
 let ac=null;
@@ -478,6 +591,75 @@ function tok(s,lvl){
     if(lvl)tone(f*2,'sine',t+.06,.6,.28);
     if(lvl===2)[1.5,2.5,3].forEach((k,i)=>tone(f*k,'triangle',t+.12+i*.08,.5,.15));
   }catch(e){}
+}
+/* ---------- 背景音樂：寺廟低音 + 五聲音階琴音 + 頌缽 ---------- */
+const BGM={on:false,g:null,dl:null,timer:null,next:0,step:0,drones:[]};
+function bgmStart(){
+  if(BGM.on||!ctx())return;BGM.on=true;
+  const t=ac.currentTime;
+  BGM.g=ac.createGain();BGM.g.gain.setValueAtTime(0,t);BGM.g.gain.linearRampToValueAtTime(.32,t+3);BGM.g.connect(ac.destination);
+  // 簡易殘響：回授延遲
+  const d=ac.createDelay(),fb=ac.createGain(),lp=ac.createBiquadFilter();d.delayTime.value=.42;fb.gain.value=.38;lp.type='lowpass';lp.frequency.value=1800;
+  d.connect(lp).connect(fb).connect(d);lp.connect(BGM.g);BGM.dl=d;
+  // 持續低音（D 與 A），緩慢起伏
+  BGM.drones=[73.42,110,146.83].map((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();
+    o.type='sine';o.frequency.value=f;g.gain.value=[.16,.1,.05][i];l.frequency.value=.07+i*.03;lg.gain.value=[.05,.04,.02][i];
+    l.connect(lg).connect(g.gain);o.connect(g).connect(BGM.g);o.start();l.start();return [o,l]});
+  BGM.next=ac.currentTime+.5;BGM.step=0;
+  BGM.timer=setInterval(bgmTick,200);
+}
+const PENTA=[293.66,329.63,369.99,440,493.88,587.33,659.25,739.99];
+function pluck(f,t,v){const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),lp=ac.createBiquadFilter();
+  o.type='triangle';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2.01;lp.type='lowpass';lp.frequency.setValueAtTime(f*6,t);lp.frequency.exponentialRampToValueAtTime(f*1.5,t+1.2);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.001,t+2.2);
+  o.connect(lp);o2.connect(lp);lp.connect(g);g.connect(BGM.g);g.connect(BGM.dl);o.start(t);o2.start(t);o.stop(t+2.3);o2.stop(t+2.3)}
+function bowl(t){[[220,.12,7],[220*2.76,.05,4],[220*5.4,.02,2.5]].forEach(([f,v,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(BGM.g);g.connect(BGM.dl);o.start(t);o.stop(t+d+.1)})}
+let melIdx=3;
+function bgmTick(){
+  if(!BGM.on)return;
+  while(BGM.next<ac.currentTime+.6){
+    const t=BGM.next,k=BGM.step++;
+    if(k%16===0)bowl(t);
+    if(Math.random()<.62){melIdx=Math.max(0,Math.min(PENTA.length-1,melIdx+pick([-2,-1,-1,1,1,2,0])));pluck(PENTA[melIdx],t,.11+Math.random()*.05);
+      if(Math.random()<.2)pluck(PENTA[Math.max(0,melIdx-2)]/2,t+.02,.06)}
+    BGM.next+=pick([.9,.9,1.8,.45]);
+  }
+}
+function bgmStop(){
+  if(!BGM.on)return;BGM.on=false;clearInterval(BGM.timer);
+  const g=BGM.g,t=ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+1);
+  const dr=BGM.drones;setTimeout(()=>{dr.forEach(([o,l])=>{try{o.stop();l.stop()}catch(e){}});g.disconnect()},1200);
+}
+
+/* ---------- 念經模式：南無阿彌陀佛，一下一字 ---------- */
+const SUTRA='南無阿彌陀佛',VOW=['a','o','a','i','o','o'];
+const FORM={a:[800,1150,2900],o:[450,800,2830],i:[300,2200,3000]};
+let zhVoice=null,lastSpeech=null;
+function findVoice(){try{const v=speechSynthesis.getVoices();zhVoice=v.find(x=>/zh[-_]TW/i.test(x.lang))||v.find(x=>/zh[-_](CN|HK)|cmn|yue/i.test(x.lang))||v.find(x=>/^zh/i.test(x.lang))||null}catch(e){}}
+try{findVoice();speechSynthesis.onvoiceschanged=findVoice}catch(e){}
+function hum(i,t){
+  // 合成的低沉吟唱聲（每台裝置都一樣），當作底層
+  const f0=130.81,src=ac.createOscillator(),g=ac.createGain(),out=ac.createGain();src.type='sawtooth';src.frequency.setValueAtTime(f0*1.02,t);src.frequency.linearRampToValueAtTime(f0,t+.08);
+  const vib=ac.createOscillator(),vg=ac.createGain();vib.frequency.value=5;vg.gain.value=1.2;vib.connect(vg).connect(src.frequency);
+  FORM[VOW[i]].forEach((f,j)=>{const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=8;const fg=ac.createGain();fg.gain.value=[1,.5,.18][j];src.connect(bp).connect(fg).connect(g)});
+  const nasal=i<2||i===3;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(nasal?.25:.6,t+.05);g.gain.linearRampToValueAtTime(.6,t+.12);g.gain.exponentialRampToValueAtTime(.001,t+.75);
+  out.gain.value=zhVoice?.12:.9;g.connect(out).connect(ac.destination);if(BGM.on)out.connect(BGM.dl);
+  src.start(t);vib.start(t);src.stop(t+.8);vib.stop(t+.8);
+}
+function duck(){if(!BGM.on)return;const g=BGM.g.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(.1,t+.08);g.linearRampToValueAtTime(.32,t+1.2)}
+function chantStep(){
+  lastSpeech=null;const i=st.syl%6;st.syl=(st.syl+1)%6;if(i===5)st.chants=(st.chants||0)+1;
+  if(!st.mute&&ctx()){
+    try{hum(i,ac.currentTime)}catch(e){}
+    if(zhVoice){try{if(speechSynthesis.pending)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(SUTRA[i]);u.voice=zhVoice;u.lang=zhVoice.lang;u.rate=.85;u.pitch=.85;u.volume=1;lastSpeech=new Promise(res=>{u.onend=res;u.onerror=res});speechSynthesis.speak(u);duck()}catch(e){}}
+  }
+  renderSutra(i);
+  return SUTRA[i];
+}
+function renderSutra(on){
+  const el=$('sutra');el.hidden=!st.chant;if(!st.chant)return;
+  el.innerHTML=[...SUTRA].map((c,j)=>`<i class="${j===on?'on':''}">${c}</i>`).join('')+`<small>已念 ${(st.chants||0).toLocaleString()} 句・每敲一下念一字</small>`;
 }
 function chime(notes){if(st.mute||!ctx())return;const t=ac.currentTime;notes.forEach((f,i)=>tone(f,'triangle',t+i*.1,.9,.22))}
 
@@ -513,7 +695,7 @@ function changeSkin(){
   // 先把目前階段還沒收集的抽完（不重複），整個階段集滿才開下一階段；全部集滿後才在所有外觀中隨機
   const si=stageIdx();
   const pool=si<STAGES.length?STAGES[si].ids.filter(id=>!st.got.includes(id)):SKINS.map(x=>x.id).filter(id=>id!==st.skin);
-  const s=SKINS.find(x=>x.id===pick(pool)),isNew=!st.got.includes(s.id);
+  const pid=pick(pool),s=SKINS.find(x=>x.id===pid),isNew=!st.got.includes(s.id);
   st.skin=s.id;if(isNew)st.got.push(s.id);
   const after=stageIdx(),stageUp=after>si?after:null;
   applySkin();chime(stageUp!=null?[523,659,784,1047,1319,1568]:[523,659,784,1047]);
@@ -529,7 +711,7 @@ function stageMsg(info,el){
 /* ---------- 彈窗 ---------- */
 let modal=null;
 function openDlg(id){modal=id;$(id).classList.add('on');stopAuto()}
-function closeDlg(){if(modal)$(modal).classList.remove('on');modal=null;$('play').focus()}
+function closeDlg(){if(modal==='dName'&&!st.name)return;if(modal)$(modal).classList.remove('on');modal=null;$('play').focus()}
 function openNote(info){
   $('nSub').textContent=`累積 ${st.n.toLocaleString()} 功德・木魚變身成「${info.s.n}」${info.isNew?'（新解鎖！）':''}`;
   stageMsg(info,'nStage');$('nQ').textContent='「'+pick(THOUGHTS)+'」';
@@ -547,7 +729,8 @@ $('nSkip').onclick=closeDlg;
 $('nIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('nOk').click()}});
 let curLove='';
 function newLove(){let l;do{l=pick(LOVES)}while(l===curLove&&LOVES.length>1);curLove=l;$('lQ').textContent=l;$('lR').textContent=pick(LOVE_R)}
-function openLove(info){
+function openLove(info,c){
+  $('lCoin').textContent=(c||0).toLocaleString();const lb=$('lBird');$('lJiuSay').textContent='啾啾…（臉紅）這句是啾啾幫你選的！';setTimeout(()=>{jpose(lb,'love');jhop(lb);jsfx.happy()},300);setTimeout(kaching,900);
   $('lSub').textContent=`你敲滿了 ${st.n.toLocaleString()} 下！木魚變身成「${info.s.n}」，還被敲出了感情，它想對你說：`;
   stageMsg(info,'lStage');newLove();openDlg('dLove');chime([659,784,988,1319,1568]);
 }
@@ -557,6 +740,144 @@ $('lOk').onclick=()=>{st.book.unshift({t:'love',n:st.n.toLocaleString(),txt:curL
 document.querySelectorAll('.dlg').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)closeDlg()}));
 $('book').onclick=e=>{const i=e.target.dataset&&e.target.dataset.del;if(i!=null){st.book.splice(+i,1);save();renderBook()}};
 
+/* ---------- 木槌（商城商品） ---------- */
+// bonus：每敲一下額外增加的功德；price：金幣
+const STICKS=[
+ {id:'basic',n:'原木槌',d:'寺裡借來的老木槌',bonus:0,price:0},
+ {id:'bamboo',n:'竹節槌',d:'節節高升，清脆好聽',bonus:0,price:50},
+ {id:'tanghulu',n:'糖葫蘆',d:'敲完還可以吃（不行）',bonus:0,price:100},
+ {id:'sakura',n:'櫻花枝',d:'敲一下，花瓣飄一下',bonus:0,price:150},
+ {id:'neon',n:'霓虹螢光棒',d:'演唱會限定，閃閃發亮',bonus:0,price:200},
+ {id:'bread',n:'法國長棍',d:'硬到可以拿來敲木魚',bonus:0,price:250},
+ {id:'peach',n:'桃木槌',d:'桃木避邪，功德 +1',bonus:1,price:150},
+ {id:'bronze',n:'青銅鐘槌',d:'古寺青銅，功德 +2',bonus:2,price:300},
+ {id:'ruyi',n:'翡翠玉如意',d:'吉祥如意，功德 +3',bonus:3,price:45000},
+ {id:'vajra',n:'金剛杵',d:'降魔金剛，功德 +4',bonus:4,price:80000},
+ {id:'dragon',n:'九天星河龍槌',d:'傳說中的神器，星河繞身、七彩流光，功德 +5',bonus:5,price:150000}
+];
+const stick=()=>STICKS.find(x=>x.id===st.stick)||STICKS[0];
+// 以「直立」座標畫：槌頭中心 (100,45)，握柄 y=60～195，最後整組旋轉 -40 度
+function stickSVG(id,s,u){
+  const H=(fill,extra='')=>`<rect x="93" y="58" width="14" height="137" rx="7" fill="${fill}" stroke="#2a1206" stroke-width="2"/>${extra}`;
+  let g='';
+  switch(id){
+  case 'bamboo':g=`<rect x="92" y="58" width="16" height="137" rx="6" fill="#6fae3a" stroke="#2b5a12" stroke-width="2"/>${[90,125,160].map(y=>`<path d="M92 ${y}h16" stroke="#2b5a12" stroke-width="3"/>`).join('')}
+    <rect x="62" y="24" width="76" height="42" rx="14" fill="#8fd05a" stroke="#2b5a12" stroke-width="3"/><path d="M86 24v42M114 24v42" stroke="#2b5a12" stroke-width="3"/><rect x="68" y="29" width="60" height="7" rx="3" fill="#fff" opacity=".35"/>`;break;
+  case 'tanghulu':g=`<rect x="97" y="4" width="6" height="191" rx="3" fill="#e8c890" stroke="#8a6a3a" stroke-width="1.5"/>${[22,52,82].map(y=>`<circle cx="100" cy="${y}" r="17" fill="#e02b3a" stroke="#7a0a12" stroke-width="2.5"/><ellipse cx="93" cy="${y-6}" rx="6" ry="4" fill="#fff" opacity=".7"/>`).join('')}`;break;
+  case 'sakura':g=`<path d="M100 195C96 150 106 110 98 62" fill="none" stroke="#6a3e18" stroke-width="12" stroke-linecap="round"/><path d="M99 120q-18-8-26-22" fill="none" stroke="#6a3e18" stroke-width="5" stroke-linecap="round"/>
+    ${[[100,40,1],[76,52,.8],[124,52,.8],[88,22,.7],[114,24,.75],[72,96,.6]].map(([x,y,k])=>`<g transform="translate(${x} ${y}) scale(${k})">${[0,72,144,216,288].map(a=>`<ellipse cx="0" cy="-11" rx="8" ry="12" fill="#ffb3c7" stroke="#e0507e" stroke-width="1.5" transform="rotate(${a})"/>`).join('')}<circle r="5" fill="#ffd84a"/></g>`).join('')}`;break;
+  case 'neon':g=`<g class="glowy"><rect x="92" y="56" width="16" height="139" rx="8" fill="#22e6ff" stroke="#0a5a8a" stroke-width="2"/><rect x="96" y="62" width="5" height="128" rx="2" fill="#fff" opacity=".7"/>
+    <ellipse cx="100" cy="42" rx="34" ry="24" fill="#ff3df2" stroke="#7a0a6a" stroke-width="3"/><ellipse cx="90" cy="34" rx="12" ry="6" fill="#fff" opacity=".6"/></g>`;break;
+  case 'bread':g=`<defs><linearGradient id="${u}br" x1="0" x2="1"><stop offset="0" stop-color="#a8641e"/><stop offset=".5" stop-color="#f0b860"/><stop offset="1" stop-color="#a8641e"/></linearGradient></defs>
+    <rect x="80" y="8" width="40" height="187" rx="20" fill="url(#${u}br)" stroke="#6a3a0a" stroke-width="3"/>${[30,60,90,120,150].map(y=>`<path d="M88 ${y+12}l24-16" stroke="#fff3c8" stroke-width="5" stroke-linecap="round"/>`).join('')}`;break;
+  case 'peach':g=H('#b5523a')+`<path d="M100 72c-34 0-40-30-26-46c10-11 22-8 26 2c4-10 16-13 26-2c14 16 8 46-26 46z" fill="#ffa8b8" stroke="#b5304a" stroke-width="3"/><path d="M100 30q2 18 0 40" stroke="#e86a88" stroke-width="2" fill="none"/><path d="M100 26q10-16 26-14q-8 14-26 14z" fill="#5fae4a" stroke="#2b5a12" stroke-width="2"/><ellipse cx="84" cy="40" rx="7" ry="10" fill="#fff" opacity=".45"/>`;break;
+  case 'bronze':g=H('#8a6a3a',[95,130,165].map(y=>`<rect x="91" y="${y}" width="18" height="6" rx="3" fill="#c8a050"/>`).join(''))+`<rect x="60" y="20" width="80" height="48" rx="18" fill="#a8803a" stroke="#4a3010" stroke-width="3"/>${[72,88,104,120].map(x=>`<path d="M${x+4} 22v44" stroke="#4a3010" stroke-width="2.5" opacity=".6"/>`).join('')}<rect x="60" y="38" width="80" height="12" fill="#3a8a74" opacity=".55"/><rect x="66" y="25" width="66" height="6" rx="3" fill="#fff" opacity=".3"/>`;break;
+  case 'ruyi':g=`<rect x="94" y="60" width="12" height="135" rx="6" fill="#4fbf8a" stroke="#13563a" stroke-width="2"/>${[100,150].map(y=>`<rect x="91" y="${y}" width="18" height="7" rx="3" fill="#ffcf3f" stroke="#8a5a00" stroke-width="1"/>`).join('')}
+    <path d="M100 68c-10 0-16-6-14-12c-14 4-28-6-24-20c4-14 22-16 30-6c2-12 18-16 26-4c8-10 26-8 28 6c2 14-12 22-24 18c2 8-6 18-22 18z" fill="#6fe0a8" stroke="#13563a" stroke-width="3"/><path d="M80 38q20 16 40 0" fill="none" stroke="#13563a" stroke-width="2"/><circle cx="100" cy="44" r="6" fill="#ffcf3f" stroke="#8a5a00" stroke-width="1.5"/>`;break;
+  case 'vajra':g=`<defs><linearGradient id="${u}vg" x1="0" x2="1"><stop offset="0" stop-color="#a8741a"/><stop offset=".5" stop-color="#ffe680"/><stop offset="1" stop-color="#a8741a"/></linearGradient></defs>
+    <rect x="92" y="60" width="16" height="135" rx="7" fill="url(#${u}vg)" stroke="#6a4a00" stroke-width="2"/><ellipse cx="100" cy="128" rx="14" ry="10" fill="#ffe680" stroke="#6a4a00" stroke-width="2"/>
+    <g fill="url(#${u}vg)" stroke="#6a4a00" stroke-width="2.5"><path d="M100 4l8 26l-8 32l-8-32z"/><path d="M100 62c-30-6-36-34-22-50c-2 18 10 34 22 40z"/><path d="M100 62c30-6 36-34 22-50c2 18-10 34-22 40z"/><ellipse cx="100" cy="62" rx="18" ry="8"/></g><circle cx="100" cy="62" r="5" fill="#ff3a3a"/>`;break;
+  case 'dragon':g=`<defs><linearGradient id="${u}rb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a8a"/><stop offset=".25" stop-color="#ffd84a"/><stop offset=".5" stop-color="#5affc8"/><stop offset=".75" stop-color="#5a8aff"/><stop offset="1" stop-color="#c05aff"/></linearGradient>
+    <radialGradient id="${u}orb" cx="40%" cy="35%" r="65%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#c9b8ff"/><stop offset=".75" stop-color="#5b3fd1"/><stop offset="1" stop-color="#1a0a45"/></radialGradient></defs>
+    <rect x="92" y="62" width="16" height="133" rx="8" fill="url(#${u}rb)" stroke="#2a0a45" stroke-width="2"/>
+    <path d="M100 190c-22-10 22-22 0-34s22-22 0-34s22-22 0-34" fill="none" stroke="#ffcf3f" stroke-width="4" stroke-linecap="round"/><path d="M104 82l8-6l-2 9z" fill="#ffcf3f"/>
+    <circle cx="100" cy="40" r="34" fill="#9d7bff" opacity=".35" class="pulse"/><circle cx="100" cy="40" r="27" fill="url(#${u}orb)" stroke="#fff" stroke-width="2"/>
+    <g class="orbit" style="transform-origin:100px 40px">${[0,72,144,216,288].map((a,i)=>`<path transform="rotate(${a} 100 40) translate(100 2)" d="M0-5l1.6 3.4l3.4 1.6l-3.4 1.6l-1.6 3.4l-1.6-3.4l-3.4-1.6l3.4-1.6z" fill="${['#fff','#ffd84a','#5affc8','#ff9ec8','#9ad8ff'][i]}"/>`).join('')}</g>
+    <circle cx="92" cy="32" r="6" fill="#fff" opacity=".8"/>`;break;
+  default:g=H('#8a5028')+`<ellipse cx="100" cy="45" rx="36" ry="26" fill="${s.b}" stroke="${s.c}" stroke-width="4"/><ellipse cx="88" cy="36" rx="12" ry="7" fill="#fff" opacity=".35"/>`;
+  }
+  return `<g transform="rotate(-40 100 115)">${g}</g>`;
+}
+function malletSVG(s){return stickSVG(st.stick,s,'mm')}
+function renderStickInfo(){
+  const k=stick();$('coins').textContent=`🪙 ${(st.coins||0).toLocaleString()}`;
+  $('bonus').textContent=k.bonus?`${k.n}・每下 +${k.bonus}`:k.n;
+  $('mallet').classList.toggle('legend',k.id==='dragon');
+}
+
+/* ---------- 商城 ---------- */
+function renderShop(){
+  $('shopCoins').textContent=(st.coins||0).toLocaleString();
+  const card=k=>{
+    const own=st.sticks.includes(k.id),on=st.stick===k.id,lack=k.price-(st.coins||0);
+    const btn=on?`<button type="button" disabled>使用中</button>`:own?`<button type="button" data-eq="${k.id}">裝備</button>`
+      :lack>0?`<button type="button" disabled>還差 🪙${lack.toLocaleString()}</button>`:`<button type="button" class="pri" data-buy="${k.id}">購買 🪙${k.price.toLocaleString()}</button>`;
+    return `<div class="sitem${on?' on':''}${k.id==='dragon'?' legend':''}"><svg viewBox="0 0 200 200">${stickSVG(k.id,skin(),'s'+k.id)}</svg>
+      <b>${k.n}</b><span class="badge${k.bonus?' plus':''}">${k.bonus?`每下功德 +${k.bonus}`:'純造型'}</span><small>${k.d}</small>
+      <span class="price">${k.price?`🪙 ${k.price.toLocaleString()}`:'免費'}</span>${btn}</div>`;
+  };
+  $('shopLook').innerHTML=STICKS.filter(k=>!k.bonus).map(card).join('');
+  $('shopPower').innerHTML=STICKS.filter(k=>k.bonus).map(card).join('');
+}
+function kaching(){if(st.mute||!ctx())return;const t=ac.currentTime;[1319,1760,2637].forEach((f,i)=>tone(f,'triangle',t+i*.07,.35,.18))}
+$('shopBtn').onclick=()=>{renderShop();openDlg('dShop')};
+$('shopClose').onclick=closeDlg;
+$('dShop').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.buy){const k=STICKS.find(x=>x.id===b.dataset.buy);if(!k||st.sticks.includes(k.id)||(st.coins||0)<k.price)return;
+    st.coins-=k.price;st.sticks.push(k.id);st.stick=k.id;save();kaching();applySkin();renderStickInfo();renderShop();
+    $('shopMsg').textContent=`買到「${k.n}」並已裝備！${k.bonus?`之後每敲一下多 ${k.bonus} 功德。`:''}`}
+  if(b.dataset.eq){st.stick=b.dataset.eq;save();applySkin();renderStickInfo();renderShop();$('shopMsg').textContent=`已換上「${stick().n}」`}
+});
+
+/* ---------- 啾啾（使用者自己設計的角色） ---------- */
+const JUJU_FACES=`
+<g class="f f-idle"><g class="blink"><ellipse cx="122" cy="192" rx="11" ry="13.5" fill="#4a2c36"/><ellipse cx="178" cy="192" rx="11" ry="13.5" fill="#4a2c36"/><circle cx="126" cy="186" r="4.5" fill="#fff"/><circle cx="182" cy="186" r="4.5" fill="#fff"/><circle cx="118.5" cy="198" r="2" fill="#fff"/><circle cx="174.5" cy="198" r="2" fill="#fff"/></g><path d="M142 210q4 6 8 0q4 6 8 0" fill="none" stroke="#4a2c36" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g class="f f-wow"><ellipse cx="122" cy="190" rx="14" ry="16" fill="#4a2c36"/><ellipse cx="178" cy="190" rx="14" ry="16" fill="#4a2c36"/><circle cx="127" cy="183" r="6" fill="#fff"/><circle cx="183" cy="183" r="6" fill="#fff"/><circle cx="117" cy="197" r="3" fill="#fff"/><circle cx="173" cy="197" r="3" fill="#fff"/><ellipse cx="150" cy="214" rx="7" ry="8" fill="#4a2c36"/></g>
+<g class="f f-happy"><g fill="none" stroke="#4a2c36" stroke-width="5" stroke-linecap="round"><path d="M110 196q12 -16 24 0"/><path d="M166 196q12 -16 24 0"/></g><path d="M138 206q12 18 24 0z" fill="#4a2c36" stroke="#4a2c36" stroke-width="3" stroke-linejoin="round"/><path d="M144 214q6 -5 12 0q-6 5 -12 0z" fill="#ff7a96"/></g>
+<g class="f f-love"><use class="beat" href="#jjh" transform="translate(122 190) scale(1.05)" fill="#ff5c7a" stroke="#4a2c36" stroke-width="2.5"/><use class="beat" href="#jjh" transform="translate(178 190) scale(1.05)" fill="#ff5c7a" stroke="#4a2c36" stroke-width="2.5"/><path d="M140 208q10 16 20 0z" fill="#4a2c36" stroke="#4a2c36" stroke-width="3" stroke-linejoin="round"/><path d="M145 214q5 -4 10 0q-5 4 -10 0z" fill="#ff7a96"/></g>
+<g class="f f-shy"><g fill="none" stroke="#4a2c36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M112 186l14 7 -14 7"/><path d="M188 186l-14 7 14 7"/><path d="M144 210q6 5 12 0"/></g><g stroke="#ff5c7a" stroke-width="3" stroke-linecap="round"><path d="M88 200l-4 7M96 200l-4 7M104 200l-4 7M196 200l4 7M204 200l4 7M212 200l4 7"/></g></g>
+<g class="f f-poke"><g fill="none" stroke="#4a2c36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M110 182l18 10 -18 10"/><path d="M190 182l-18 10 18 10"/></g><ellipse cx="150" cy="212" rx="6" ry="7" fill="#4a2c36"/><g fill="#ffe08a" stroke="#6b4552" stroke-width="3" stroke-linejoin="round"><path d="M66 86l5 11 12 2-9 8 2 12-10-6-11 6 2-12-9-8 12-2z"/><path d="M238 80l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z"/></g></g>
+<g class="bigheart"><use href="#jjh" transform="translate(150 238) scale(1.75)" fill="#ff5c7a" stroke="#6b4552" stroke-width="2.4"/><ellipse cx="138" cy="226" rx="5" ry="3" fill="#fff" opacity=".9" transform="rotate(-30 138 226)"/></g>`;
+function jujuSVG(state){
+  return `<g class="juju" data-s="${state}">
+  <ellipse cx="150" cy="268" rx="74" ry="9" fill="#ff9fb5" opacity=".3"/>
+  <g class="jump"><g class="squish">
+    <g class="tail"><path d="M232 236q20 -2 26 -18" fill="none" stroke="#6b4552" stroke-width="5" stroke-linecap="round"/><use href="#jjh" transform="translate(262 210) rotate(28)" fill="#ff9fb5" stroke="#6b4552" stroke-width="4"/></g>
+    <ellipse cx="120" cy="258" rx="17" ry="11" fill="#fffaf7" stroke="#6b4552" stroke-width="5"/><ellipse cx="180" cy="258" rx="17" ry="11" fill="#fffaf7" stroke="#6b4552" stroke-width="5"/>
+    <path d="M150 96C210 96 250 142 252 194C254 238 212 258 150 258S46 238 48 194C50 142 90 96 150 96z" fill="url(#jjm)" stroke="#6b4552" stroke-width="5.5" stroke-linejoin="round"/>
+    <ellipse cx="102" cy="134" rx="20" ry="10" fill="#fff" opacity=".95" transform="rotate(-32 102 134)"/><circle cx="126" cy="118" r="5" fill="#fff"/>
+    <g class="sprout"><g class="sway">
+      <path d="M150 98q-5 -20 2 -36" fill="none" stroke="#6b4552" stroke-width="5" stroke-linecap="round"/>
+      <path d="M151 80q-24 -2 -32 -18q22 -4 32 18z" fill="#8fdca8" stroke="#6b4552" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M152 74q20 -8 30 -2q-14 14 -30 2z" fill="#8fdca8" stroke="#6b4552" stroke-width="4" stroke-linejoin="round"/>
+      <use href="#jjh" transform="translate(154 48) scale(1.35)" fill="#ff5c7a" stroke="#6b4552" stroke-width="3"/><ellipse cx="146" cy="40" rx="4" ry="2.6" fill="#fff" opacity=".9" transform="rotate(-30 146 40)"/>
+    </g></g>
+    <ellipse class="cheek" cx="98" cy="212" rx="17" ry="10" fill="#ff9fb5"/><ellipse class="cheek" cx="202" cy="212" rx="17" ry="10" fill="#ff9fb5"/>
+    <circle cx="92" cy="208" r="2.5" fill="#fff" opacity=".9"/><circle cx="196" cy="208" r="2.5" fill="#fff" opacity=".9"/>
+    <g class="look">${JUJU_FACES}</g>
+    <ellipse class="armL" cx="62" cy="218" rx="12" ry="15" fill="#fffaf7" stroke="#6b4552" stroke-width="5"/>
+    <ellipse class="armR" cx="238" cy="218" rx="12" ry="15" fill="#fffaf7" stroke="#6b4552" stroke-width="5"/>
+  </g></g></g>`;
+}
+// 啾啾的叫聲（照原作的音效設計）
+function jt(f1,f2,dur,type='sine',vol=.18,delay=0){if(st.mute||!ctx())return;try{const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
+const jsfx={chirp:()=>{jt(1200,2200,.12);jt(1500,2600,.1,'sine',.14,.13)},poke:()=>jt(900,1800,.09,'triangle',.2),
+  happy:()=>{jt(900,1600,.1);jt(1200,2000,.1,'sine',.16,.11);jt(1500,2500,.14,'sine',.14,.22)},boing:()=>jt(220,700,.25,'sine',.2)};
+function jpose(box,s,ms,back){const g=box.querySelector('.juju');g.dataset.s=s;clearTimeout(box._t);if(ms)box._t=setTimeout(()=>{g.dataset.s=back||'idle'},ms)}
+function jhop(box){const g=box.querySelector('.juju');g.classList.remove('hop');void g.getBoundingClientRect();g.classList.add('hop');setTimeout(()=>g.classList.remove('hop'),600)}
+const JIU_SAY=['啾啾！你好認真，送你金幣！','啾～陪你敲了 500 下了喔！','啾啾啾！功德滿滿，金幣也滿滿！','啾！今天的你也很棒！','啾啾～這些金幣拿去買新木槌吧！'];
+const JIU_POKE=[['poke','啾！不要戳我啦～',()=>jsfx.poke()],['wow','啾？！',()=>jsfx.boing()],['shy','啾…（害羞）',()=>jsfx.chirp()],['happy','啾啾～最喜歡你了',()=>jsfx.happy()],['dance','啾啾啾♪',()=>jsfx.happy()]];
+function rollCoins(){return 1+Math.floor(Math.random()*10000)}
+function coinTitle(c){return c>=9000?'🎉 超級大獎！':c>=5000?'大豐收！':c<100?'啾啾今天有點窮…':'金幣到手！'}
+function countUp(el,to){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/1200);el.textContent=Math.round(to*(1-(1-k)**3)).toLocaleString();if(k<1)requestAnimationFrame(f)})(t0)}
+function coinRain(box){for(let i=0;i<14;i++){const c=document.createElement('span');c.className='coinfall';c.textContent='🪙';c.style.left=Math.random()*100+'%';c.style.animationDelay=Math.random()*.6+'s';box.appendChild(c);setTimeout(()=>c.remove(),2200)}}
+function giveCoins(){const c=rollCoins();st.coins=(st.coins||0)+c;save();renderStickInfo();return c}
+function openJiu(info,c){
+  $('jSay').textContent=pick(JIU_SAY);$('jTitle').textContent=coinTitle(c);countUp($('jCoin'),c);
+  $('jSub').textContent=`累積 ${st.n.toLocaleString()} 功德・木魚變身成「${info.s.n}」${info.isNew?'（新解鎖！）':''}`;
+  stageMsg(info,'jStage');openDlg('dJiu');
+  const b=$('jBird');jpose(b,'gift');jhop(b);jsfx.chirp();
+  setTimeout(()=>{jpose(b,'dance',1600,'happy');jsfx.happy()},700);
+  coinRain($('dJiu').querySelector('.box'));setTimeout(kaching,1250);
+}
+function pokeJiu(box,sayEl){const [s,t,snd]=pick(JIU_POKE);jpose(box,s,1400,box===$('lBird')?'love':'happy');jhop(box);snd();if(sayEl)sayEl.textContent=t}
+$('jBird').innerHTML=`<svg viewBox="0 0 300 300">${jujuSVG('happy')}</svg>`;
+$('lBird').innerHTML=`<svg viewBox="0 0 300 300">${jujuSVG('love')}</svg>`;
+$('jBird').onclick=()=>pokeJiu($('jBird'),$('jSay'));
+$('lBird').onclick=()=>pokeJiu($('lBird'),$('lJiuSay'));
+$('jOk').onclick=closeDlg;$('jShop').onclick=()=>{closeDlg();renderShop();openDlg('dShop')};
+
 /* ---------- 敲擊 ---------- */
 const wrap=$('wrap'),fish=$('fish'),mal=$('mallet'),cb=$('combo');
 let last=0,combo=0,cbT=null;
@@ -564,10 +885,11 @@ function hit(x,y){
   if(modal)return;
   const now=performance.now();combo=now-last<450?combo+1:1;last=now;
   const s=skin(),r=Math.random();
-  let add=combo>=30?2:1,label=combo>=30?'心流 功德 +2':'功德 +1',lvl=0;
-  if(r<.005){add=88;label='🐟 錦鯉附身！功德 +88';lvl=2}
-  else if(r<.045){add=10;label='暴擊！功德 +10';lvl=1}
-  const before=st.n;st.n+=add;tok(s,lvl);lastAct=Date.now();
+  const bn=stick().bonus;let add=combo>=30?2:1,label=combo>=30?'心流':'',lvl=0;
+  if(r<.005){add=88;label='🐟 錦鯉附身！';lvl=2}
+  else if(r<.045){add=10;label='暴擊！';lvl=1}
+  add+=bn;label=(label?label+' ':'')+'功德 +'+add;
+  const before=st.n;st.n+=add;tok(s,lvl);const syl=st.chant?chantStep():'';if(syl)label=syl+'　'+label;lastAct=Date.now();
   setMood(lvl===2?'crit':lvl?'crit':combo>=30?'flow':pick(['squint','squint','wow','happy','ouch']),lvl===2?1200:lvl?700:combo>=30?400:260);
   fish.classList.remove('hit');mal.classList.remove('hit');void fish.offsetWidth;fish.classList.add('hit');mal.classList.add('hit');
   setTimeout(()=>{fish.classList.remove('hit');mal.classList.remove('hit')},90);
@@ -583,7 +905,8 @@ function hit(x,y){
   if(combo>=5){cb.textContent=combo>=30?`心流狀態 連擊 ×${combo}`:`連擊 ×${combo}`;cb.classList.add('on');clearTimeout(cbT);cbT=setTimeout(()=>cb.classList.remove('on'),600)}
   renderCount();
   const k100=Math.floor(st.n/100)>Math.floor(before/100),k1000=Math.floor(st.n/1000)>Math.floor(before/1000);
-  if(k100){const info=changeSkin();save();setTimeout(()=>k1000?openLove(info):openNote(info),250)}
+  const k500=Math.floor(st.n/500)>Math.floor(before/500);
+  if(k100){const info=changeSkin(),c=k500?giveCoins():0;save();setTimeout(()=>k1000?openLove(info,c):k500?openJiu(info,c):openNote(info),250)}
   else if(RANKS.some(rk=>rk[0]>before&&rk[0]<=st.n))toast('晉升！',`你現在是「${rankOf(st.n)}」`);
   save();
 }
@@ -596,22 +919,44 @@ addEventListener('keydown',e=>{
 
 /* ---------- 按鈕 ---------- */
 const mb=$('mute'),setMute=()=>{mb.textContent=st.mute?'🔇 音效關':'🔊 音效開';mb.setAttribute('aria-pressed',st.mute)};
-mb.onclick=()=>{st.mute=!st.mute;setMute();save()};
-let timer=null;const ab=$('auto');
-function stopAuto(){if(timer){clearInterval(timer);timer=null;ab.textContent='自動敲';ab.setAttribute('aria-pressed','false')}}
-ab.onclick=()=>{if(timer)stopAuto();else{ctx();timer=setInterval(()=>hit(),380);ab.textContent='停止自動';ab.setAttribute('aria-pressed','true')}};
+mb.onclick=()=>{st.mute=!st.mute;setMute();save();if(st.mute)try{speechSynthesis.cancel()}catch(e){}};
+const bb=$('bgm'),cb2=$('chant');
+const setSnd=()=>{bb.setAttribute('aria-pressed',!!st.bgm);bb.textContent=st.bgm?'🎵 背景音樂 開':'🎵 背景音樂';cb2.setAttribute('aria-pressed',!!st.chant);cb2.textContent=st.chant?'🙏 念經中':'🙏 念經模式';renderSutra(-1)};
+bb.onclick=()=>{st.bgm=!st.bgm;st.bgm?bgmStart():bgmStop();setSnd();save()};
+cb2.onclick=()=>{st.chant=!st.chant;if(st.chant)ctx();else try{speechSynthesis.cancel()}catch(e){};setSnd();save();toast(st.chant?'念經模式':'回到木魚聲',st.chant?'每敲一下念一個字：南無阿彌陀佛':'念經模式已關閉')};
+// 瀏覽器規定聲音要在使用者操作後才能播放：記得上次開著背景音樂，就在第一次點擊時接著播
+addEventListener('pointerdown',function first(){if(st.bgm)bgmStart();removeEventListener('pointerdown',first)},{once:true});
+addEventListener('keydown',function firstK(){if(st.bgm)bgmStart()},{once:true});
+document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden){if(BGM.on)ac.suspend()}else ac.resume()});
+setSnd();
+let timer=null,autoOn=false;const ab=$('auto');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function stopAuto(){if(!autoOn)return;autoOn=false;clearTimeout(timer);timer=null;ab.textContent='自動敲';ab.setAttribute('aria-pressed','false')}
+async function autoLoop(){
+  if(!autoOn)return;
+  hit();
+  if(st.chant){
+    // 念經模式：等這個字念完，停頓一下再敲下一下
+    if(lastSpeech){const t0=Date.now();await Promise.race([lastSpeech,sleep(3000)]);if(Date.now()-t0<300)await sleep(300-(Date.now()-t0));await sleep(280)}
+    else await sleep(900); // 沒有中文語音或靜音：配合吟唱聲長度
+  }else await sleep(380);
+  if(autoOn)timer=setTimeout(autoLoop,0);
+}
+ab.onclick=()=>{if(autoOn)stopAuto();else{ctx();autoOn=true;ab.textContent='停止自動';ab.setAttribute('aria-pressed','true');autoLoop()}};
 $('share').onclick=async()=>{const t=`我在敲木魚累積了 ${st.n.toLocaleString()} 功德，稱號「${rankOf(st.n)}」${myRank?`，全球第 ${myRank} 名`:''}，已收集 ${st.got.length}/${SKINS.length} 款木魚！${location.protocol.startsWith('http')?' '+location.href.split('#')[0]:''}`;
   try{await navigator.clipboard.writeText(t);toast('已複製！','貼給朋友，一起積功德')}catch(e){toast('炫耀文案',t)}};
 const rb=$('reset');let armed=false;
 rb.onclick=()=>{if(!armed){armed=true;rb.textContent='再按一次確認歸零';setTimeout(()=>{armed=false;rb.textContent='全部歸零'},2500);return}
   armed=false;rb.textContent='全部歸零';st={n:0,skin:'wood',got:['wood'],mute:st.mute,book:[],pid:st.pid,name:st.name};save();applySkin();renderCount();renderBook()};
 /* ---------- 存檔碼 ---------- */
-const enc=o=>'MUYU-'+btoa(unescape(encodeURIComponent(JSON.stringify({n:o.n,skin:o.skin,got:o.got,book:o.book,pid:o.pid,name:o.name}))));
+const enc=o=>'MUYU-'+btoa(unescape(encodeURIComponent(JSON.stringify({n:o.n,skin:o.skin,got:o.got,book:o.book,pid:o.pid,name:o.name,coins:o.coins,sticks:o.sticks,stick:o.stick}))));
 function dec(t){
   t=t.trim().replace(/^MUYU-/,'');const o=JSON.parse(decodeURIComponent(escape(atob(t))));
   if(typeof o.n!=='number'||o.n<0||!Array.isArray(o.got))throw 0;
   const ids=SKINS.map(s=>s.id),got=o.got.filter(g=>ids.includes(g));
   const extra={};if(typeof o.pid==='string'&&UUID.test(o.pid)){extra.pid=o.pid;extra.name=String(o.name||'').slice(0,12)}
+  const sids=STICKS.map(k=>k.id),sk=Array.isArray(o.sticks)?o.sticks.filter(k=>sids.includes(k)):[];if(!sk.includes('basic'))sk.unshift('basic');
+  extra.coins=Math.max(0,Math.floor(Number(o.coins)||0));extra.sticks=sk;extra.stick=sk.includes(o.stick)?o.stick:'basic';
   return {...extra,n:Math.floor(o.n),skin:ids.includes(o.skin)?o.skin:'wood',got:got.length?got:['wood'],
     book:Array.isArray(o.book)?o.book.slice(0,200).map(b=>({t:b.t==='love'?'love':'note',n:String(b.n),txt:String(b.txt).slice(0,120),d:String(b.d)})):[]};
 }
@@ -619,26 +964,51 @@ $('sCopy').onclick=async()=>{const c=enc(st),box=$('sBox');box.value=c;box.hidde
   try{await navigator.clipboard.writeText(c);$('sMsg').textContent=`已複製存檔碼（${st.n.toLocaleString()} 功德）。貼到記事本或傳給自己保存吧。`}
   catch(e){box.select();$('sMsg').textContent='無法自動複製，請手動複製下面框框裡的整串文字。'}};
 $('sLoad').onclick=()=>{
-  try{const o=dec($('sIn').value);st={...st,...o};save();applySkin();renderCount();renderBook();
+  try{const o=dec($('sIn').value);st={...st,...o};save();applySkin();renderCount();renderBook();renderStickInfo();
     $('sIn').value='';$('sMsg').textContent=`讀檔成功！回到 ${st.n.toLocaleString()} 功德、${st.got.length} 款外觀。`;toast('讀檔成功',`從 ${st.n.toLocaleString()} 功德繼續敲`)}
   catch(e){$('sMsg').textContent='存檔碼看起來不完整，請確認整串都有貼上（以 MUYU- 開頭）。'}};
 save();$('saved').textContent=canStore?'（自動存檔：已開啟）':'（這個瀏覽器不允許自動存檔，請記得用存檔碼保存）';
 /* ---------- 全球排行榜（Supabase） ---------- */
+/* ---------- 暱稱 ---------- */
+let lbSync=null;
+const NAME_IDEAS=['敲魚小僧','功德無量','木魚達人','佛系少年','禪心一片','電子和尚','叩叩叩','今天也要敲'];
+function renderName(){$('me').textContent=st.name?'👤 '+st.name:'👤 取暱稱';const m=$('lbMe');if(m)m.textContent=st.name||'（尚未取名）'}
+function openName(first){
+  $('mT').textContent=first?'施主，請留名':'修改暱稱';
+  $('mSub').textContent=first?'取一個暱稱，排行榜上就會用這個名字（之後隨時可以改）':'排行榜上的名字會立刻換成新暱稱，功德不會受影響';
+  $('mOk').textContent=first?'開始敲木魚':'確定修改';$('mCancel').hidden=first;
+  $('mIn').value=st.name||'';$('mR').textContent='';
+  $('mChips').innerHTML=NAME_IDEAS.map(c=>`<button type="button">${c}</button>`).join('');
+  openDlg('dName');setTimeout(()=>$('mIn').focus(),50);
+}
+$('mChips').onclick=e=>{if(e.target.tagName==='BUTTON')$('mIn').value=e.target.textContent};
+$('mOk').onclick=async()=>{
+  const n=$('mIn').value.replace(/\s+/g,' ').trim().slice(0,12);
+  if(!n){$('mR').textContent='請輸入 1～12 個字的暱稱。';$('mIn').focus();return}
+  const first=!st.name,old=st.name;st.name=n;save();renderName();closeDlg();
+  if(first)toast('歡迎，'+n,'敲下第一聲木魚吧！');else if(old!==n)toast('暱稱已更新',`排行榜上的名字已改成「${n}」`);
+  if(lbSync)lbSync();
+};
+$('mCancel').onclick=closeDlg;
+$('mIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('mOk').click()}});
+$('me').onclick=()=>openName(false);
+$('lbJoin').onclick=()=>{closeDlg();openName(false)};
+renderName();
 function lbInit(){
-  const on=LB.url&&LB.key&&location.protocol.startsWith('http');
-  if(!on){$('lbsec').hidden=true;return}
+  const on=LB.url&&LB.key&&location.protocol.startsWith('http')&&!/claude|anthropic/i.test(location.hostname);
+  if(!on)return;
+  const fab=$('rankFab');fab.hidden=false;
   const H={apikey:LB.key,'Content-Type':'application/json'};if(LB.key.startsWith('eyJ'))H.Authorization='Bearer '+LB.key;
   const api=LB.url.replace(/\/$/,'')+'/rest/v1/';
   let sent=-1,busy=false;
-  $('lbName').value=st.name||'';$('lbJoin').textContent=st.name?'更新暱稱':'加入排行榜';
   async function load(){
     try{
       const res=await fetch(api+'leaderboard?select=id,name,score&order=score.desc,updated_at.asc&limit=50',{headers:H});
       if(!res.ok)throw 0;const rows=await res.json(),me=st.name?st.pid:null;
       $('lbList').innerHTML=rows.length?rows.map((r,i)=>`<li class="${r.id===me?'me':''}"><span class="no">${i+1}</span><span class="nm">${esc(r.name)}</span><span class="sc">${esc(Number(r.score).toLocaleString())}</span></li>`).join(''):'<li class="empty">還沒有人上榜，快來當第一名！</li>';
       if(me){const c=await fetch(api+'leaderboard?select=id&score=gt.'+Math.max(sent,0),{headers:{...H,Prefer:'count=exact',Range:'0-0'}});
-        const tot=(c.headers.get('content-range')||'').split('/')[1];myRank=tot&&tot!=='*'?+tot+1:null}
-      $('lbStat').innerHTML=st.name?`你是「${esc(st.name)}」・已上傳 <b>${esc(Math.max(sent,0).toLocaleString())}</b> 功德${myRank?`・全球第 <b>${myRank}</b> 名`:''}`:'輸入暱稱後才會上榜；不加入也能照常玩。';
+        const tot=(c.headers.get('content-range')||'').split('/')[1];myRank=tot&&tot!=='*'?+tot+1:null;fab.textContent=myRank?`🏆 排行榜・第 ${myRank} 名`:'🏆 排行榜'}
+      $('lbStat').innerHTML=st.name?`你是「${esc(st.name)}」・已上傳 <b>${esc(Math.max(sent,0).toLocaleString())}</b> 功德${myRank?`・全球第 <b>${myRank}</b> 名`:''}`:'取好暱稱後就會上榜。';
     }catch(e){$('lbStat').textContent='排行榜暫時連不上，稍後會自動再試。'}
   }
   async function push(keep){
@@ -647,13 +1017,12 @@ function lbInit(){
       if(res.ok){const v=await res.json();sent=typeof v==='number'?v:st.n}}catch(e){}
     busy=false;
   }
-  $('lbJoin').onclick=async()=>{const n=$('lbName').value.trim().slice(0,12);
-    if(!n){$('lbStat').textContent='請先輸入暱稱。';return}
-    st.name=n;save();sent=-1;$('lbJoin').textContent='更新暱稱';await push();load();toast('已加入排行榜',`「${n}」開始衝榜！`)};
-  $('lbName').addEventListener('keydown',e=>{if(e.key==='Enter')$('lbJoin').click()});
+  lbSync=async()=>{sent=-1;await push();load()};
   $('lbRef').onclick=async()=>{await push();load()};
   setInterval(()=>{if(!document.hidden)push()},10000);
   setInterval(()=>{if(!document.hidden)load()},30000);
+  fab.onclick=()=>{openDlg('dRank');$('lbStat').textContent='載入中…';push().then(load)};
+  $('rkClose').onclick=closeDlg;
   document.addEventListener('visibilitychange',()=>{if(document.hidden)push(true)});
   push().then(load);
 }
@@ -664,8 +1033,9 @@ function lbInit(){
   setTimeout(idle,2200+Math.random()*2500);
 })();
 lbInit();
-if(st.n>0)setTimeout(()=>toast('歡迎回來',`從 ${st.n.toLocaleString()} 功德繼續`),400);
-setMute();applySkin();renderCount();renderBook();
+if(!st.name)setTimeout(()=>openName(true),300);
+else if(st.n>0)setTimeout(()=>toast('歡迎回來，'+st.name,`從 ${st.n.toLocaleString()} 功德繼續`),400);
+setMute();applySkin();renderCount();renderBook();renderStickInfo();
 }
 </script>
 </body>
