@@ -2254,9 +2254,29 @@ def iris(img, T, dur):
 # ---------------------------------------------------------------- timing
 
 
+VOICE = os.environ.get('VOICE', '1') == '1'
+
+
+def voice_prep():
+    if not VOICE:
+        return
+    import vo
+    for sc in SCENES:
+        if sc['kind'] == 'talk':
+            for b in sc['beats']:
+                b['vo'] = vo.clip(b['sp'], b['text'])
+                b['vo_len'] = vo.length(b['vo'])
+        elif sc['kind'] == 'punch':
+            sc['vo'] = vo.clip('O', sc['lines'][0] + '，' + sc['tag'])
+            sc['vo_len'] = vo.length(sc['vo'])
+            sc['dur'] = max(sc['dur'], 0.9 + sc['vo_len'] + 0.9)
+
+
 def beat_dur(b):
     if 'dur' in b:
-        return b['dur']
+        return max(b['dur'], b.get('vo_len', 0) + 0.8)
+    if 'vo_len' in b:
+        return max(0.9 + len(b['text']) / 22, 0.15 + b['vo_len'] + 0.55)
     return 1.0 + len(b['text']) / 8.5
 
 
@@ -2287,6 +2307,7 @@ def layout():
 
 
 build(PART)
+voice_prep()
 TOTAL = layout()
 
 # ---------------------------------------------------------------- frame rendering
@@ -2336,21 +2357,22 @@ def render_talk(sc, T):
     n = int(lt * 22) + 1 if T >= B[0] else 0
     typing = n < len(text)
     sp = b['sp']
+    talking = (0.15 <= lt < 0.15 + b['vo_len']) if b.get('vo_len') and sp != 'N' else typing
     c1 = REG[r][2][0]
     glow = (255, 226, 234)
-    oy = 190 - (abs(math.sin(T * 7)) * 6 if sp == 'O' and typing else 0)
-    ky = 425 - (abs(math.sin(T * 7)) * 8 if sp == 'K' and typing else 0)
+    oy = 190 - (abs(math.sin(T * 7)) * 6 if sp == 'O' and talking else 0)
+    ky = 425 - (abs(math.sin(T * 7)) * 8 if sp == 'K' and talking else 0)
     if sp == 'O' and T >= B[0]:
         d.ellipse([1085 - 130, 180 - 115, 1085 + 130, 180 + 115], fill=glow)
     if sp == 'K':
         d.ellipse([1085 - 115, 425 - 105, 1085 + 115, 425 + 105], fill=glow)
     jst = b.get('jj') or {'anger': 'poke', 'shock': 'poke', 'sweat': 'shy'}.get(b.get('emo_o'), 'idle')
-    if sp == 'O' and jst == 'idle' and not typing:
+    if sp == 'O' and jst == 'idle' and not talking:
         jst = 'point'
-    jiujiu(img, 1085, oy + 118, 235, T, jst, sp == 'O' and typing and jst == 'idle')
+    jiujiu(img, 1085, oy + 118, 235, T, jst, sp == 'O' and talking and jst == 'idle')
     mood = b.get('mood', 'normal') if sp in ('K', 'N') else ('happy' if i > 0 and sc['beats'][i - 1]['sp'] == 'K' else 'normal')
     mood = b.get('kid_mood', mood)
-    kid(d, 1085, ky, 0.95, T + 1.3, sp == 'K' and typing, mood)
+    kid(d, 1085, ky, 0.95, T + 1.3, sp == 'K' and talking, mood)
     if b.get('emo') and T >= B[0]:
         draw_emote(d, b['emo'], 1150, ky - 70, T, lt)
     if b.get('emo_o') and T >= B[0]:
@@ -2604,6 +2626,7 @@ def build_audio(path):
     mus = np.zeros(N)
     fx = np.zeros(N)
     loops = {}
+    vo_ev = []
     for sc in SCENES:
         r = sc['region']
         mk = sc.get('music') or r
@@ -2627,6 +2650,8 @@ def build_audio(path):
         if sc['kind'] == 'punch':
             events.append((0.0, 'whoosh'))
             events.append((0.3, 'impact'))
+            if sc.get('vo'):
+                vo_ev.append((sc['start'] + 0.9, sc['vo']))
         if sc['kind'] == 'talk':
             for b, t0 in zip(sc['beats'], sc['B']):
                 events.append((t0, 'pop'))
@@ -2637,7 +2662,9 @@ def build_audio(path):
                     events.append((t0 + 1.0, 'hit'))
                 elif b.get('sfx'):
                     events.append((t0 + b.get('sfx_at', 0.6 if b['sfx'] == 'fanfare' else 0.1), b['sfx']))
-                if b['sp'] in ('O', 'K'):
+                if b.get('vo'):
+                    vo_ev.append((sc['start'] + t0 + 0.15, b['vo']))
+                elif b['sp'] in ('O', 'K'):
                     base_f = 1050 if b['sp'] == 'O' else 760
                     for k in range(0, len(b['text']), 2):
                         if b['text'][k] not in '，。！？、…（）「」 ':
@@ -2656,8 +2683,21 @@ def build_audio(path):
             s = sfx(nm)
             j = int((sc['start'] + t0) * SR)
             fx[j:j + len(s)] += s[:max(0, N - j)]
-    # duck music under think beats (ticks)
-    mix_ = mus * 0.9 + fx
+    voc = np.zeros(N)
+    env = np.zeros(N)
+    if vo_ev:
+        import vo
+        for t0, pth in vo_ev:
+            a = vo.load(pth)
+            j = int(t0 * SR)
+            a = a[:max(0, N - j)]
+            voc[j:j + len(a)] += a * 0.95
+            env[max(0, j - SR // 8):j + len(a) + SR // 6] = 1
+        k = int(0.12 * SR)
+        env = np.convolve(env, np.ones(k) / k, 'same')
+        mus *= 1 - 0.55 * env
+        fx *= 1 - 0.3 * env
+    mix_ = mus * 0.9 + fx + voc
     mix_ = np.tanh(mix_ * 1.2) / 1.2
     pcm = (np.clip(mix_, -1, 1) * 32000).astype(np.int16)
     with wave.open(path, 'wb') as w:
