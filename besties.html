@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>啾啾＆芋芋・閨蜜日常</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;900&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#5f4560;--dim:#9a7f98;--pink:#ff9fb5;--red:#ff5c7a;--lav:#a98be0;--purple:#7b5cc4}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:16px/1.7 "Noto Sans TC",sans-serif;-webkit-tap-highlight-color:transparent;
+  background:radial-gradient(50% 45% at 25% 20%,#ffe1ea,transparent 70%),radial-gradient(50% 45% at 80% 25%,#ece2ff,transparent 70%),#fff7f9}
+main{max-width:1000px;margin:auto;padding:26px 18px 60px}
+h1{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-size:clamp(34px,7vw,58px);margin:0;line-height:1.15}
+h1 .j{color:var(--red)}h1 .y{color:var(--purple)}h1 .amp{color:#e3b6c9;font-size:.7em}
+h1 small{display:block;font-size:15px;color:var(--dim);font-weight:500;margin-top:6px}
+h2{font-size:22px;margin:42px 0 6px}
+h2+p{margin:0 0 14px;color:var(--dim)}
+.card{background:#fff;border-radius:22px;padding:18px 20px;box-shadow:0 6px 24px #b48ad022}
+button{font:inherit;font-weight:900;color:var(--ink);background:#fff;border:2px solid #e9d6f2;border-radius:999px;min-height:44px;padding:0 15px;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:var(--lav)}
+button:active{transform:scale(.95)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+
+/* 舞台 */
+.stage{position:relative;margin-top:18px;padding:64px 10px 10px;overflow:hidden;user-select:none;-webkit-user-select:none}
+.stage svg.duo{display:block;width:100%;height:auto;overflow:visible}
+.say{position:absolute;top:12px;transform:translateX(-50%) scale(.85);opacity:0;background:#fff;border-radius:16px;padding:7px 14px;font-weight:900;
+  font-size:clamp(14px,3.6vw,18px);white-space:nowrap;box-shadow:0 4px 16px #0000001a;transition:.25s cubic-bezier(.3,1.5,.5,1);pointer-events:none;z-index:3;max-width:48%}
+.say:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
+.say.on{opacity:1;transform:translateX(-50%) scale(1)}
+#sayJ{left:27%;color:var(--red);border:2px solid #ffd0dc}
+#sayY{left:73%;color:var(--purple);border:2px solid #e2d3fa}
+.fx{position:absolute;pointer-events:none;font-size:24px;z-index:4;animation:fx 1.3s ease-out forwards}
+@keyframes fx{0%{opacity:0;transform:translate(-50%,0) scale(.4)}20%{opacity:1;transform:translate(calc(-50% + var(--x)),-26px) scale(1.15)}100%{opacity:0;transform:translate(calc(-50% + var(--x)*1.6),-130px)}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
+.flash.on{animation:flash .6s ease-out}
+@keyframes flash{0%{opacity:.95}100%{opacity:0}}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.hint{text-align:center;color:var(--dim);font-size:13px;margin:8px 0 0}
+
+/* 合照 */
+.album{display:flex;gap:14px;flex-wrap:wrap}
+.album:empty:before{content:"還沒有合照，按「閨蜜自拍」拍一張吧！";color:var(--dim)}
+.polaroid{background:#fff;padding:8px 8px 6px;border-radius:6px;box-shadow:0 6px 18px #0002;width:min(230px,44vw);transform:rotate(var(--r));animation:drop .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes drop{from{transform:translateY(-30px) rotate(0) scale(.8);opacity:0}}
+.polaroid .ph{background:linear-gradient(135deg,#ffe8ef,#efe6ff);border-radius:3px}
+.polaroid svg{display:block;width:100%;height:auto}
+.polaroid p{margin:4px 0 0;text-align:center;font-size:13px;font-weight:900;color:var(--dim)}
+
+/* 資料卡 */
+.duoGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.prof h3{margin:0 0 6px;font-size:22px}
+.prof ul{padding-left:1.2em;margin:0}
+.prof.j h3{color:var(--red)}.prof.y h3{color:var(--purple)}
+.face{text-align:center}.face svg{width:100%;max-width:140px;overflow:visible}
+.face b{display:block}.face span{color:var(--dim);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw div{flex:1 1 110px;border-radius:16px;padding:54px 12px 10px;font-size:13px;font-weight:900}
+.foot{text-align:center;margin-top:30px;font-size:14px}.foot a{color:var(--dim);margin:0 8px}
+@media (max-width:680px){.duoGrid{grid-template-columns:1fr}}
+
+/* ===== 角色共用：手、道具 ===== */
+.ch .f,.ch .item{display:none}
+.ch .armL,.ch .armR{transform-box:fill-box;transform-origin:center;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.ch[data-a=up] .armL{transform:translate(-4px,-30px) rotate(-35deg)}
+.ch[data-a=up] .armR{transform:translate(4px,-30px) rotate(35deg)}
+.ch[data-a=cheeks] .armL{transform:translate(26px,8px) rotate(25deg)}
+.ch[data-a=cheeks] .armR{transform:translate(-26px,8px) rotate(-25deg)}
+.ch[data-a=cross] .armL{transform:translate(64px,28px) rotate(60deg)}
+.ch[data-a=cross] .armR{transform:translate(-64px,32px) rotate(-60deg)}
+.juju[data-a=five] .armR{transform:translate(30px,-84px) rotate(25deg)}
+.yuyu[data-a=five] .armL{transform:translate(-30px,-84px) rotate(-25deg)}
+.juju[data-a=hug] .armR{transform:translate(30px,-10px)}
+.juju[data-a=hug] .armL{transform:translate(8px,-18px) rotate(-20deg)}
+.yuyu[data-a=hug] .armL{transform:translate(-30px,-10px)}
+.yuyu[data-a=hug] .armR{transform:translate(-8px,-18px) rotate(20deg)}
+.yuyu[data-a=mouth] .armL{transform:translate(52px,-8px) rotate(30deg)}
+.yuyu[data-a=phone] .armR{transform:translate(4px,-40px) rotate(35deg)}
+.yuyu[data-a=phone] .armL{transform:translate(-4px,-30px) rotate(-35deg)}
+.yuyu[data-a=phone] .item-phone{display:inline}
+.juju[data-a=give] .armR{transform:translate(30px,-14px)}
+.juju[data-a=give] .item-berry{display:inline}
+.ch:is([data-f=shy],[data-f=love]) .cheek{fill:#ff7a96}
+.yuyu:is([data-f=shy],[data-f=star]) .cheek{fill:#f27fc0}
+
+/* ===== 動畫 ===== */
+.pos{transform-box:fill-box;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.ch .squish{transform-origin:150px 262px;animation:breathe 2.6s ease-in-out infinite}
+.yuyu .squish{animation-delay:-1.3s}
+@keyframes breathe{50%{transform:scale(1.045,.955)}}
+.ch .sway{transform-origin:150px 96px;animation:sway 3s ease-in-out infinite}
+.yuyu .sway{transform-origin:152px 92px;animation-duration:2.2s}
+@keyframes sway{50%{transform:rotate(-10deg)}}
+.ch .blink{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+.yuyu .blink{animation-delay:-1.7s}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.ch .tail{transform-origin:236px 236px;animation:wag 1.1s ease-in-out infinite}
+.ch:is([data-f=happy],[data-f=love]) .tail{animation-duration:.35s}
+@keyframes wag{50%{transform:rotate(18deg)}}
+.ch .clip{transform-box:fill-box;transform-origin:center;animation:twinkle 2.4s ease-in-out infinite}
+@keyframes twinkle{50%{transform:rotate(18deg) scale(1.12)}}
+.ch[data-m=dance] .squish{animation:dance .42s ease-in-out infinite alternate}
+.yuyu[data-m=dance] .squish{animation-direction:alternate-reverse}
+@keyframes dance{0%{transform:translateY(0) rotate(-8deg)}100%{transform:translateY(-22px) rotate(8deg)}}
+.ch[data-f=sleep] .squish{animation:breathe 4s ease-in-out infinite}
+.ch[data-f=sleep] .sway{animation:none;transform:rotate(30deg)}
+.ch .jump{transform-origin:150px 262px}
+.hop .jump{animation:hop .55s cubic-bezier(.3,.7,.4,1)}
+@keyframes hop{0%{transform:scale(1.15,.85)}35%{transform:translateY(-40px) scale(.92,1.1)}70%{transform:translateY(0) scale(1.15,.85)}100%{transform:none}}
+.ch .zz{animation:zz 2s ease-in infinite;opacity:0}
+@keyframes zz{20%{opacity:1}100%{opacity:0;transform:translate(14px,-28px)}}
+.ch .snot{transform-box:fill-box;transform-origin:0 100%;animation:snot 2.4s ease-in-out infinite}
+@keyframes snot{50%{transform:scale(1.7)}}
+.ch .tear{animation:tear 1s ease-in infinite}
+@keyframes tear{0%{transform:translateY(-6px);opacity:0}30%{opacity:1}100%{transform:translateY(18px);opacity:0}}
+.ch .beat{transform-box:fill-box;transform-origin:center;animation:beat .8s ease-in-out infinite}
+@keyframes beat{30%{transform:scale(1.2)}60%{transform:scale(.94)}}
+.ch .spin{transform-box:fill-box;transform-origin:center;animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ch *,.fx,.polaroid,.pos{animation:none!important;transition:none!important}}
+</style>
+<style id="faceCss"></style>
+</head>
+<body>
+<main>
+<h1><span class="j">啾啾</span> <span class="amp">&amp;</span> <span class="y">芋芋</span><small>草莓大福 × 芋圓，一碗甜湯裡長大的好閨蜜</small></h1>
+
+<div class="stage card" id="stage">
+  <div class="say" id="sayJ" aria-live="polite"></div>
+  <div class="say" id="sayY" aria-live="polite"></div>
+  <svg class="duo" viewBox="0 0 640 300" role="img" aria-label="啾啾和芋芋並肩站著">
+    <g transform="translate(14 0)"><g class="pos" id="pJ"></g></g>
+    <g transform="translate(326 0)"><g class="pos" id="pY"></g></g>
+  </svg>
+  <div class="flash" id="flash"></div>
+  <div class="acts" id="acts">
+    <button data-do="five">閨蜜擊掌</button>
+    <button data-do="hug">抱抱</button>
+    <button data-do="whisper">說悄悄話</button>
+    <button data-do="selfie">閨蜜自拍</button>
+    <button data-do="dance">一起跳舞</button>
+    <button data-do="share">分享草莓</button>
+    <button data-do="fight">吵架又和好</button>
+  </div>
+  <p class="hint">也可以直接點啾啾或芋芋；放著不管，她們會自己聊天，聊久了還會靠在一起睡著。</p>
+</div>
+
+<h2>閨蜜合照</h2>
+<p>每按一次「閨蜜自拍」就會洗出一張拍立得。</p>
+<div class="album" id="album"></div>
+
+<h2>新角色：芋芋 Yuyu</h2>
+<div class="duoGrid">
+  <div class="card prof y">
+    <h3>芋芋（Yuyu）</h3>
+    <ul>
+      <li><b>是什麼：</b>從芋圓誕生的小糰子，薰衣草紫的身體上有芋頭的紫色小斑點。</li>
+      <li><b>特徵：</b>頭頂一撮翹起來的呆毛，戴著<b style="color:#d9a400">星星髮夾</b>；超興奮時會變成星星眼。</li>
+      <li><b>個性：</b>開朗、行動派、嘴硬心軟；嘴上叫啾啾「笨蛋」，其實最護著她。</li>
+      <li><b>專長：</b>戀愛軍師、自拍（手機永遠是她拿）、搶著吃草莓。</li>
+      <li><b>口頭禪：</b>「交給我！」「笨蛋～（溫柔版）」</li>
+    </ul>
+  </div>
+  <div class="card prof j">
+    <h3>她們的閨蜜設定</h3>
+    <ul>
+      <li><b>怎麼認識：</b>在同一碗紅豆湯裡相遇，草莓大福滾到芋圓旁邊，從此形影不離。</li>
+      <li><b>互補：</b>啾啾害羞、芋芋大膽；啾啾負責心動，芋芋負責推她一把。</li>
+      <li><b>閨蜜記號：</b>啾啾頭上的<b style="color:#ff5c7a">愛心</b> ＋ 芋芋頭上的<b style="color:#d9a400">星星</b>，合起來是「星星點燈，愛心滿滿」。</li>
+      <li><b>日常：</b>擊掌、說悄悄話、自拍、分草莓；偶爾為了誰多吃一口吵架，十秒就和好。</li>
+    </ul>
+  </div>
+</div>
+
+<h2>芋芋的表情</h2>
+<div class="grid" id="yfaces"></div>
+
+<h2>芋芋的配色</h2>
+<div class="sw">
+  <div style="background:#f7f2ff;border:2px solid #e9dff7">芋泥白 #F7F2FF</div>
+  <div style="background:#d9c8ff">芋圓紫 #D9C8FF</div>
+  <div style="background:#b8a0e8;color:#fff">芋頭斑點 #B8A0E8</div>
+  <div style="background:#f9a8d4">腮紅莓 #F9A8D4</div>
+  <div style="background:#ffd76a">星星黃 #FFD76A</div>
+  <div style="background:#5b4570;color:#fff">輪廓葡萄 #5B4570</div>
+</div>
+
+<div class="foot"><a href="juju.html">和啾啾單獨玩</a><a href="mascot.html">啾啾設定稿</a></div>
+</main>
+
+<!-- 共用圖形 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <linearGradient id="gJ" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd6e0"/><stop offset=".42" stop-color="#fff6f8"/><stop offset="1" stop-color="#fffaf7"/></linearGradient>
+  <linearGradient id="gY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9c8ff"/><stop offset=".5" stop-color="#efe6ff"/><stop offset="1" stop-color="#f7f2ff"/></linearGradient>
+  <path id="hrt" d="M0 10C-10 3-16-2-16-8c0-5 4-8 8-8 4 0 6 2 8 5 2-3 4-5 8-5 4 0 8 3 8 8 0 6-6 11-16 18z"/>
+  <path id="star" d="M0-15 4.4-5.5 14.3-4.6 6.9 2.3 8.8 12.1 0 7-8.8 12.1-6.9 2.3-14.3-4.6-4.4-5.5z"/>
+</defs>
+</svg>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- 角色圖形 ---------- */
+const OJ='#6b4552',EJ='#4a2c36',OY='#5b4570',EY='#3d2a4d';
+const arms=(fill,o)=>`<ellipse class="armL" cx="62" cy="218" rx="12" ry="15" fill="${fill}" stroke="${o}" stroke-width="5"/><ellipse class="armR" cx="238" cy="218" rx="12" ry="15" fill="${fill}" stroke="${o}" stroke-width="5"/>`;
+const closed=(e)=>`<g fill="none" stroke="${e}" stroke-width="5" stroke-linecap="round"><path d="M110 190q12 10 24 0"/><path d="M166 190q12 10 24 0"/></g>`;
+const happyEyes=(e)=>`<g fill="none" stroke="${e}" stroke-width="5" stroke-linecap="round"><path d="M110 196q12 -16 24 0"/><path d="M166 196q12 -16 24 0"/></g>`;
+const openMouth=(e)=>`<path d="M138 206q12 18 24 0z" fill="${e}" stroke="${e}" stroke-width="3" stroke-linejoin="round"/><path d="M144 214q6 -5 12 0q-6 5 -12 0z" fill="#ff7a96"/>`;
+const wowFace=(e)=>`<ellipse cx="122" cy="190" rx="14" ry="16" fill="${e}"/><ellipse cx="178" cy="190" rx="14" ry="16" fill="${e}"/><circle cx="127" cy="183" r="6" fill="#fff"/><circle cx="183" cy="183" r="6" fill="#fff"/><circle cx="117" cy="197" r="3" fill="#fff"/><circle cx="173" cy="197" r="3" fill="#fff"/><ellipse cx="150" cy="214" rx="7" ry="8" fill="${e}"/>`;
+const shyFace=(e,c)=>`<g fill="none" stroke="${e}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M112 186l14 7 -14 7"/><path d="M188 186l-14 7 14 7"/><path d="M144 210q6 5 12 0"/></g><g stroke="${c}" stroke-width="3" stroke-linecap="round"><path d="M88 200l-4 7M96 200l-4 7M104 200l-4 7M196 200l4 7M204 200l4 7M212 200l4 7"/></g>`;
+const sleepFace=(e)=>closed(e)+`<path d="M144 210q6 5 12 0" fill="none" stroke="${e}" stroke-width="3.8" stroke-linecap="round"/><circle class="snot" cx="168" cy="206" r="9" fill="#d8f0ff" stroke="#8fd3ff" stroke-width="2.5" opacity=".9"/><g font-family="sans-serif" font-weight="900" fill="#c7a6e8"><text class="zz" x="214" y="112" font-size="28">z</text><text class="zz" x="232" y="90" font-size="21" style="animation-delay:.7s">z</text></g>`;
+const poutFace=(e)=>`<g stroke="${e}" stroke-width="5" stroke-linecap="round"><path d="M106 172l22 8"/><path d="M194 172l-22 8"/></g><ellipse cx="122" cy="194" rx="9" ry="10" fill="${e}"/><ellipse cx="178" cy="194" rx="9" ry="10" fill="${e}"/><circle cx="125" cy="190" r="3" fill="#fff"/><circle cx="181" cy="190" r="3" fill="#fff"/><path d="M142 214q8 -8 16 0" fill="none" stroke="${e}" stroke-width="4" stroke-linecap="round"/>`;
+
+function JUJU(){return `<g class="ch juju" data-f="idle" data-a="none"><ellipse cx="150" cy="268" rx="74" ry="9" fill="#ff9fb5" opacity=".3"/>
+<g class="jump"><g class="squish">
+ <g class="tail"><path d="M232 236q20 -2 26 -18" fill="none" stroke="${OJ}" stroke-width="5" stroke-linecap="round"/><use href="#hrt" transform="translate(262 210) rotate(28)" fill="#ff9fb5" stroke="${OJ}" stroke-width="4"/></g>
+ <ellipse cx="120" cy="258" rx="17" ry="11" fill="#fffaf7" stroke="${OJ}" stroke-width="5"/><ellipse cx="180" cy="258" rx="17" ry="11" fill="#fffaf7" stroke="${OJ}" stroke-width="5"/>
+ <path d="M150 96C210 96 250 142 252 194C254 238 212 258 150 258S46 238 48 194C50 142 90 96 150 96z" fill="url(#gJ)" stroke="${OJ}" stroke-width="5.5" stroke-linejoin="round"/>
+ <ellipse cx="102" cy="134" rx="20" ry="10" fill="#fff" opacity=".95" transform="rotate(-32 102 134)"/><circle cx="126" cy="118" r="5" fill="#fff"/>
+ <g class="sway"><path d="M150 98q-5 -20 2 -36" fill="none" stroke="${OJ}" stroke-width="5" stroke-linecap="round"/>
+  <path d="M151 80q-24 -2 -32 -18q22 -4 32 18z" fill="#8fdca8" stroke="${OJ}" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M152 74q20 -8 30 -2q-14 14 -30 2z" fill="#8fdca8" stroke="${OJ}" stroke-width="4" stroke-linejoin="round"/>
+  <use href="#hrt" transform="translate(154 48) scale(1.35)" fill="#ff5c7a" stroke="${OJ}" stroke-width="3"/><ellipse cx="146" cy="40" rx="4" ry="2.6" fill="#fff" opacity=".9" transform="rotate(-30 146 40)"/></g>
+ <ellipse class="cheek" cx="98" cy="212" rx="17" ry="10" fill="#ff9fb5"/><ellipse class="cheek" cx="202" cy="212" rx="17" ry="10" fill="#ff9fb5"/>
+ <circle cx="92" cy="208" r="2.5" fill="#fff" opacity=".9"/><circle cx="196" cy="208" r="2.5" fill="#fff" opacity=".9"/>
+ <g class="f f-idle"><g class="blink"><ellipse cx="122" cy="192" rx="11" ry="13.5" fill="${EJ}"/><ellipse cx="178" cy="192" rx="11" ry="13.5" fill="${EJ}"/><circle cx="126" cy="186" r="4.5" fill="#fff"/><circle cx="182" cy="186" r="4.5" fill="#fff"/><circle cx="118.5" cy="198" r="2" fill="#fff"/><circle cx="174.5" cy="198" r="2" fill="#fff"/></g>
+  <path d="M142 210q4 6 8 0q4 6 8 0" fill="none" stroke="${EJ}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+ <g class="f f-happy">${happyEyes(EJ)}${openMouth(EJ)}</g>
+ <g class="f f-love"><g class="beat"><use href="#hrt" transform="translate(122 190) scale(1.05)" fill="#ff5c7a" stroke="${EJ}" stroke-width="2.5"/></g><g class="beat"><use href="#hrt" transform="translate(178 190) scale(1.05)" fill="#ff5c7a" stroke="${EJ}" stroke-width="2.5"/></g>
+  <path d="M140 208q10 16 20 0z" fill="${EJ}" stroke="${EJ}" stroke-width="3" stroke-linejoin="round"/></g>
+ <g class="f f-shy">${shyFace(EJ,'#ff5c7a')}</g>
+ <g class="f f-wow">${wowFace(EJ)}</g>
+ <g class="f f-sleep">${sleepFace(EJ)}</g>
+ <g class="f f-pout">${poutFace(EJ)}</g>
+ <g class="f f-cry"><ellipse cx="122" cy="192" rx="12" ry="14" fill="${EJ}"/><ellipse cx="178" cy="192" rx="12" ry="14" fill="${EJ}"/><circle cx="126" cy="186" r="5" fill="#fff"/><circle cx="182" cy="186" r="5" fill="#fff"/><circle cx="118" cy="197" r="3" fill="#fff"/><circle cx="174" cy="197" r="3" fill="#fff"/>
+  <g class="tear" fill="#8fd3ff" stroke="#5aa8d8" stroke-width="2"><path d="M112 206q-6 10 0 14q6 -4 0 -14z"/><path d="M188 206q-6 10 0 14q6 -4 0 -14z"/></g>
+  <path d="M140 214q5 -6 10 0q5 -6 10 0" fill="none" stroke="${EJ}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+ <g class="item item-berry" transform="translate(270 176)">
+  <path d="M0 6c12 0 18 7 16 17-2 10-9 16-16 16S-14 33-16 23C-18 13-12 6 0 6z" fill="#ff5c7a" stroke="${OJ}" stroke-width="3.5"/>
+  <g fill="#ffe08a"><circle cx="-6" cy="16" r="1.8"/><circle cx="5" cy="15" r="1.8"/><circle cx="-2" cy="26" r="1.8"/><circle cx="8" cy="27" r="1.8"/></g>
+  <path d="M0 8l-9-6 7 0-2-7 4 6 4-6-2 7 7 0z" fill="#8fdca8" stroke="${OJ}" stroke-width="2.5" stroke-linejoin="round"/></g>
+ ${arms('#fffaf7',OJ)}
+</g></g></g>`;}
+
+function YUYU(){
+ const specks=[[96,166,3.2],[206,150,2.6],[216,214,3],[86,230,2.4],[184,240,2.8],[118,138,2.2],[226,182,2.2],[70,196,2],[160,128,2]]
+   .map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.75}" fill="#b8a0e8" opacity=".85"/>`).join('');
+ const lashes=`<g stroke="${EY}" stroke-width="3.5" stroke-linecap="round"><path d="M111 184l-7 -5"/><path d="M189 184l7 -5"/></g>`;
+ return `<g class="ch yuyu" data-f="idle" data-a="none"><ellipse cx="150" cy="268" rx="70" ry="9" fill="#b8a0e8" opacity=".3"/>
+<g class="jump"><g class="squish">
+ <ellipse cx="124" cy="258" rx="16" ry="10.5" fill="#f7f2ff" stroke="${OY}" stroke-width="5"/><ellipse cx="176" cy="258" rx="16" ry="10.5" fill="#f7f2ff" stroke="${OY}" stroke-width="5"/>
+ <path d="M150 92C210 92 246 136 246 184C246 234 208 258 150 258S54 234 54 184C54 136 90 92 150 92z" fill="url(#gY)" stroke="${OY}" stroke-width="5.5" stroke-linejoin="round"/>
+ ${specks}
+ <ellipse cx="104" cy="128" rx="18" ry="9" fill="#fff" opacity=".9" transform="rotate(-32 104 128)"/><circle cx="126" cy="114" r="4.5" fill="#fff"/>
+ <g class="sway"><path d="M150 94q-8 -26 12 -34q16 -4 14 10q-3 10 -12 4" fill="none" stroke="${OY}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>
+ <g transform="translate(204 112)"><g class="clip"><use href="#star" transform="scale(1.25)" fill="#ffd76a" stroke="${OY}" stroke-width="2.6" stroke-linejoin="round"/><circle cx="-4" cy="-6" r="2.2" fill="#fff"/></g></g>
+ <ellipse class="cheek" cx="98" cy="212" rx="16" ry="9.5" fill="#f9a8d4"/><ellipse class="cheek" cx="202" cy="212" rx="16" ry="9.5" fill="#f9a8d4"/>
+ <circle cx="92" cy="208" r="2.4" fill="#fff" opacity=".9"/><circle cx="196" cy="208" r="2.4" fill="#fff" opacity=".9"/>
+ <g class="f f-idle"><g class="blink"><ellipse cx="122" cy="192" rx="10.5" ry="13" fill="${EY}"/><ellipse cx="178" cy="192" rx="10.5" ry="13" fill="${EY}"/><circle cx="126" cy="186" r="4.2" fill="#fff"/><circle cx="182" cy="186" r="4.2" fill="#fff"/><circle cx="118.5" cy="198" r="2" fill="#fff"/><circle cx="174.5" cy="198" r="2" fill="#fff"/>${lashes}</g>
+  <path d="M141 207q9 11 18 0z" fill="${EY}" stroke="${EY}" stroke-width="2.5" stroke-linejoin="round"/><path d="M146 212q4 -3 8 0q-4 3 -8 0z" fill="#ff8fb8"/></g>
+ <g class="f f-happy">${happyEyes(EY)}${openMouth(EY)}</g>
+ <g class="f f-star"><g class="beat"><use href="#star" transform="translate(122 192) scale(1.05)" fill="#ffd76a" stroke="${EY}" stroke-width="2.4" stroke-linejoin="round"/></g><g class="beat"><use href="#star" transform="translate(178 192) scale(1.05)" fill="#ffd76a" stroke="${EY}" stroke-width="2.4" stroke-linejoin="round"/></g>${openMouth(EY)}</g>
+ <g class="f f-wink"><ellipse cx="122" cy="192" rx="10.5" ry="13" fill="${EY}"/><circle cx="126" cy="186" r="4.2" fill="#fff"/><circle cx="118.5" cy="198" r="2" fill="#fff"/><path d="M111 184l-7 -5" stroke="${EY}" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M166 194q12 -12 24 0" fill="none" stroke="${EY}" stroke-width="5" stroke-linecap="round"/><path d="M168 198l-6 4" stroke="${EY}" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M141 208q9 7 18 0" fill="none" stroke="${EY}" stroke-width="4" stroke-linecap="round"/><path d="M148 210q0 9 6 9q6 0 5 -9z" fill="#ff8fb8" stroke="${EY}" stroke-width="2.5"/></g>
+ <g class="f f-whisper"><path d="M110 188a12 12 0 0 0 24 0z" fill="${EY}"/><path d="M166 188a12 12 0 0 0 24 0z" fill="${EY}"/><circle cx="116" cy="193" r="3" fill="#fff"/><circle cx="172" cy="193" r="3" fill="#fff"/>
+  <g stroke="${EY}" stroke-width="4" stroke-linecap="round"><path d="M108 188h28"/><path d="M164 188h28"/></g><ellipse cx="140" cy="212" rx="4.5" ry="5.5" fill="${EY}"/></g>
+ <g class="f f-shy">${shyFace(EY,'#e2569f')}</g>
+ <g class="f f-wow">${wowFace(EY)}</g>
+ <g class="f f-sleep">${sleepFace(EY)}</g>
+ <g class="f f-pout">${poutFace(EY)}<ellipse cx="206" cy="210" rx="20" ry="12" fill="#f9a8d4" opacity=".9"/></g>
+ <g class="item item-phone"><g transform="translate(250 136) rotate(12)"><rect x="-13" y="-22" width="26" height="42" rx="6" fill="#8ec9ff" stroke="${OY}" stroke-width="3.5"/><circle cx="0" cy="-14" r="3" fill="${OY}"/><path d="M-6 4l4 4 8-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity="0"/></g></g>
+ ${arms('#f7f2ff',OY)}
+</g></g></g>`;}
+
+/* 表情 CSS（每個表情一條規則） */
+const FACES=['idle','happy','love','shy','wow','sleep','cry','pout','star','wink','whisper'];
+$('faceCss').textContent=FACES.map(f=>`.ch[data-f=${f}] .f-${f}{display:inline}`).join('');
+
+const pJ=$('pJ'),pY=$('pY');pJ.innerHTML=JUJU();pY.innerHTML=YUYU();
+const C={J:{pos:pJ,ch:pJ.firstElementChild,say:$('sayJ')},Y:{pos:pY,ch:pY.firstElementChild,say:$('sayY')}};
+
+/* ---------- 小工具 ---------- */
+function set(w,{f,a,m}={}){const c=C[w].ch;if(f)c.dataset.f=f;if(a)c.dataset.a=a;if(m!==undefined)c.dataset.m=m;}
+function pos(w,dx=0,rot=0){C[w].pos.style.transform=dx||rot?`translate(${dx}px,0) rotate(${rot}deg)`:'';}
+const sT={};
+function say(w,t,ms=2200){const e=C[w].say;e.textContent=t;e.classList.add('on');clearTimeout(sT[w]);sT[w]=setTimeout(()=>e.classList.remove('on'),ms);}
+function hop(w){const s=C[w].ch.closest('g.pos');s.classList.remove('hop');void s.getBBox();s.classList.add('hop');setTimeout(()=>s.classList.remove('hop'),600);}
+function fx(n,chars,where=50,color='#ff5c7a'){const st=$('stage');for(let i=0;i<n;i++){const h=document.createElement('span');h.className='fx';h.textContent=rnd(chars);
+  h.style.left=(where+(Math.random()*14-7))+'%';h.style.top='42%';h.style.color=Array.isArray(color)?rnd(color):color;h.style.setProperty('--x',(Math.random()*80-40)+'px');
+  h.style.animationDelay=(i*.1)+'s';st.appendChild(h);setTimeout(()=>h.remove(),1500+i*100);}}
+function reset(){['J','Y'].forEach(w=>{set(w,{f:'idle',a:'none',m:''});pos(w)});}
+
+/* ---------- 動作劇本 ---------- */
+let busy=false,lastAct=Date.now(),asleep=false;
+const btns=[...document.querySelectorAll('#acts button')];
+async function run(fn){if(busy)return;busy=true;asleep=false;lastAct=Date.now();btns.forEach(b=>b.disabled=true);
+  try{await fn()}finally{reset();busy=false;lastAct=Date.now();btns.forEach(b=>b.disabled=false);}}
+
+const SHOW={
+  async five(){set('J',{f:'happy'});set('Y',{f:'happy'});say('Y','閨蜜擊掌！');await wait(500);
+    pos('J',22);pos('Y',-22);set('J',{a:'five'});set('Y',{a:'five'});await wait(450);
+    fx(10,['✦','★','✧'],50,['#ffd76a','#ff9fb5','#b8a0e8']);hop('J');hop('Y');say('J','耶～！');await wait(1300);},
+  async hug(){pos('J',72,6);pos('Y',-72,-6);set('J',{f:'love',a:'hug'});set('Y',{f:'happy',a:'hug'});fx(7,['♥','♡']);
+    say('J','最喜歡芋芋了～');await wait(1300);say('Y','我也是啦，笨蛋～');fx(4,['♥']);await wait(1700);},
+  async whisper(){pos('Y',-56,-8);set('Y',{f:'whisper',a:'mouth'});say('Y','噓…我跟你說喔…',1800);await wait(1700);
+    set('J',{f:'wow'});hop('J');say('J','欸！？真的假的！？');await wait(1100);
+    set('J',{f:'shy',a:'cheeks'});pos('Y',-18);set('Y',{f:'wink',a:'none'});say('Y','嘿嘿～這是秘密喔');fx(4,['♡','♥'],27);await wait(1900);},
+  async selfie(){pos('J',46,5);pos('Y',-46,-5);set('Y',{f:'wink',a:'phone'});set('J',{f:'happy',a:'up'});say('Y','來～閨蜜自拍！',900);await wait(900);
+    for(const n of ['3','2','1','笑～！']){say('Y',n,600);await wait(520);}
+    const fl=$('flash');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');snap();
+    await wait(400);say('J','拍得好可愛！');set('J',{f:'love'});await wait(1500);},
+  async dance(){['J','Y'].forEach(w=>set(w,{f:'happy',a:'up',m:'dance'}));say('J','一起跳～♪');say('Y','啾啾跟上！');
+    for(let i=0;i<5;i++){fx(1,['♪','♫'],rnd([30,50,70]),['#ff9fb5','#b8a0e8']);await wait(600);}},
+  async share(){pos('J',30);set('J',{f:'happy',a:'give'});say('J','芋芋，這個給你！');await wait(1100);
+    set('Y',{f:'star',a:'up'});hop('Y');say('Y','哇！草莓！最愛你了！');fx(5,['♥','✦'],70);await wait(1400);
+    set('J',{a:'none'});pos('J');set('Y',{f:'happy',a:'none'});say('Y','一人一半～');set('J',{f:'love'});say('J','嘿嘿～');await wait(1600);},
+  async fight(){['J','Y'].forEach(w=>set(w,{f:'pout',a:'cross'}));pos('J',-26,-6);pos('Y',26,6);say('J','哼！最後一顆草莓是我的！');await wait(900);
+    say('Y','哼哼！明明是我先看到的！');await wait(1700);
+    pos('Y',8);set('Y',{f:'shy',a:'none'});say('Y','…好啦，對不起啦');await wait(1400);
+    pos('J');set('J',{f:'cry',a:'none'});say('J','嗚…我也是…');await wait(1300);
+    pos('J',72,6);pos('Y',-72,-6);set('J',{f:'love',a:'hug'});set('Y',{f:'happy',a:'hug'});fx(8,['♥','♡']);say('J','和好～');say('Y','和好！');await wait(1800);},
+};
+document.getElementById('acts').addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)run(SHOW[b.dataset.do]);});
+
+/* ---------- 點角色 ---------- */
+const TAP={
+  J:[{f:'happy',a:'up',t:'芋芋你看我！'},{f:'shy',a:'cheeks',t:'不、不要一直戳我啦…'},{f:'love',t:'啾～♡'},{f:'wow',t:'啾！？'}],
+  Y:[{f:'wink',t:'交給我！'},{f:'star',a:'up',t:'今天的我也很閃亮！'},{f:'pout',a:'cross',t:'幹嘛啦～'},{f:'happy',t:'嘿嘿，找我？'}],
+};
+const REPLY={J:['芋芋又在耍帥了','嘻嘻','我也要！'],Y:['啾啾好可愛～','笨蛋，臉紅了喔','嘖嘖，戀愛中的人']};
+['J','Y'].forEach(w=>C[w].pos.addEventListener('click',async()=>{
+  if(busy)return;if(asleep){wakeUp();return}
+  busy=true;lastAct=Date.now();const r=rnd(TAP[w]);set(w,{f:r.f,a:r.a||'none'});say(w,r.t);hop(w);
+  const o=w==='J'?'Y':'J';if(Math.random()<.6){await wait(800);say(o,rnd(REPLY[o]));}
+  await wait(1100);set(w,{f:'idle',a:'none'});busy=false;}));
+[pJ,pY].forEach(p=>{p.style.cursor='pointer'});
+
+/* ---------- 自己聊天、睡覺 ---------- */
+const CHATS=[
+  [['J','idle','芋芋，今天要吃什麼？'],['Y','star','芋圓配草莓！絕配～']],
+  [['Y','whisper','啾啾，你的芽又轉向誰了？'],['J','shy','才、才沒有！']],
+  [['J','love','我們會一直是閨蜜嗎？'],['Y','happy','廢話，到變成老麻糬都是！']],
+  [['Y','wink','今天的我也很可愛吧？'],['J','happy','超級可愛！']],
+  [['J','wow','欸，你的星星髮夾好亮！'],['Y','star','你的愛心芽也是～']],
+  [['Y','pout','啾啾！你偷吃我的芋泥！'],['J','shy','只、只有一口…']],
+];
+let chatI=0;
+async function chat(){busy=true;const c=CHATS[chatI++%CHATS.length];
+  for(const [w,f,t] of c){set(w,{f});say(w,t,2400);if(f==='star'||f==='wow')hop(w);await wait(1700);}
+  await wait(700);reset();busy=false;}
+function sleepTogether(){asleep=true;pos('J',30,7);pos('Y',-30,-7);set('J',{f:'sleep',a:'none'});set('Y',{f:'sleep',a:'none'});say('Y','（靠在一起睡著了）',3000);}
+function wakeUp(){asleep=false;lastAct=Date.now();reset();set('J',{f:'wow'});set('Y',{f:'wow'});hop('J');hop('Y');say('J','我、我沒睡！');say('Y','…她睡了，我沒有');setTimeout(()=>{if(!busy&&!asleep)reset()},1500);}
+setInterval(()=>{if(busy||asleep||document.hidden)return;const q=Date.now()-lastAct;
+  if(q>45000){sleepTogether();return}
+  if(q>8000&&Math.random()<.5)chat();},4000);
+
+/* ---------- 合照 ---------- */
+let snaps=0;
+function snap(){const svg=document.querySelector('svg.duo').cloneNode(true);svg.removeAttribute('class');svg.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+  svg.setAttribute('viewBox','-10 0 660 300');svg.setAttribute('aria-hidden','true');
+  const d=new Date(),cap=rnd(['永遠的閨蜜♡','草莓＋芋圓＝最強','今天也好可愛','一碗甜湯的緣分','啾啾＆芋芋']);
+  const p=document.createElement('figure');p.className='polaroid';p.style.setProperty('--r',(Math.random()*8-4).toFixed(1)+'deg');p.style.margin='0';
+  p.innerHTML=`<div class="ph"></div><p>${cap}・${d.getMonth()+1}/${d.getDate()}</p>`;p.querySelector('.ph').appendChild(svg);
+  const al=$('album');al.prepend(p);while(al.children.length>8)al.lastChild.remove();snaps++;}
+
+/* ---------- 芋芋表情表 ---------- */
+const YF=[['idle','none','平常','長睫毛＋開心小嘴'],['star','up','超興奮','招牌星星眼'],['wink','none','眨眼','吐舌頭耍可愛'],['whisper','mouth','說悄悄話','瞇眼偷偷講'],
+  ['happy','up','開心','笑到瞇眼'],['shy','cheeks','害羞','難得被誇'],['pout','cross','生氣','鼓起臉頰'],['sleep','none','睡覺','吹泡泡']];
+$('yfaces').innerHTML=YF.map(([f,a,n,d])=>`<div class="face card"><svg viewBox="0 0 300 300" aria-hidden="true">${YUYU().replace('data-f="idle" data-a="none"',`data-f="${f}" data-a="${a}"`)}</svg><b>${n}</b><span>${d}</span></div>`).join('');
+
+/* 開場 */
+setTimeout(async()=>{busy=true;set('J',{f:'happy'});say('J','我是啾啾！');hop('J');await wait(1000);set('Y',{f:'wink'});say('Y','我是芋芋！她的閨蜜～');hop('Y');await wait(1800);reset();busy=false;},500);
+})();
+</script>
+</body>
+</html>
