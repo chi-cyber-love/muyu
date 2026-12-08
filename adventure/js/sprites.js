@@ -112,6 +112,7 @@ const SPR = (() => {
     cave:   { a: '#c4b2ff', b: '#9480e0', c: '#6652a8', d: '#4c3e72', e: '#30264f', f: '#6c5c94', l: '#9a86d8', r: '#7462b4', x: '#3a2c66' },
     desert: { a: '#fff0b8', b: '#f8d888', c: '#dcaa58', d: '#e2a65a', e: '#b67836', f: '#f4c680', l: '#f6cc84', r: '#dea660', x: '#9a6a2a' },
     snow:   { a: '#ffffff', b: '#e6f4ff', c: '#b6d8f2', d: '#84acd4', e: '#5a84b2', f: '#aacaea', l: '#e0f4ff', r: '#acd8f6', x: '#5a92c6' },
+    sky:    { a: '#ffffff', b: '#f2ecff', c: '#d8ccf6', d: '#b9a8e8', e: '#9a86d4', f: '#cbbcf0', l: '#ffe9a8', r: '#e8c060', x: '#a8802a' },
     castle: { a: '#b29a96', b: '#927876', c: '#6e5654', d: '#564240', e: '#3a2a2a', f: '#705a56', l: '#946058', r: '#744840', x: '#3a2220' },
   };
   const GROUND_TOP = ['aaaaaaaaaaaaaaaa', 'abaaaabaaaaabaaa', 'bbabbbbbabbbbbab', 'bcbbcbbbbcbbbcbb', 'cdccdcdccdccdccd', 'ddcdddddcddddcdd', 'dddddfdddddddddd', 'ddeddddddddeddfd', 'dddddddedddddddd', 'dfdddddddddfdddd', 'ddddeddddddddedd', 'dddddddddfdddddd', 'ddfdddeddddddddd', 'dddddddddddeddfd', 'deddddddfddddddd', 'dddddddddddddddd'];

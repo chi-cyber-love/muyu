@@ -35,6 +35,7 @@ resize();
 // ═══════════════ 存檔 ═══════════════
 let save = { unlocked: 1, best: 0, hi: 0, cleared: false };
 try { Object.assign(save, JSON.parse(localStorage.getItem('adv5_save') || '{}')); } catch (e) {}
+if (save.cleared) save.unlocked = Math.max(save.unlocked, 6);
 const writeSave = () => { try { localStorage.setItem('adv5_save', JSON.stringify(save)); } catch (e) {} };
 
 // ═══════════════ 輸入 ═══════════════
@@ -156,6 +157,7 @@ const THEMES = {
   desert: { plank: '#b07a40', spike: '#5b8a3a' },
   snow:   { plank: '#9fc0d8', spike: '#e6f6ff' },
   castle: { plank: '#7a5232', spike: '#b0a8a8' },
+  sky:    { plank: '#e8c060', spike: '#d8d0f0' },
 };
 
 const isSolid = c => c === '#' || c === '=' || c === 'K' || c === 'G' || c === 'B' || c === '%' || c === 'Q' || c === 'U' || c === 'b';
@@ -171,7 +173,7 @@ function loadLevel(i) {
     time: 0, frame: 0, camX: 0, camY: 0, shake: 0, flash: 0, coinPulse: 0,
     boss: null, bossActive: false, bossDone: !lv.arena, banner: null,
     respawn: { x: 2 * T, y: 13 * T - 30 }, levelCoins: 0, clearing: 0,
-    ready: 75, go: 0, music: null, timeLimit: D.time * 60, hurried: false, timeUp: false,
+    ready: 75, go: 0, music: null, timeLimit: (D.time + (lv.def.extraTime || 0)) * 60, hurried: false, timeUp: false,
     timeStop: 0, boomer: null, magCoins: [],
   };
   for (const s of lv.ents) {
@@ -182,7 +184,7 @@ function loadLevel(i) {
   }
   player = makePlayer(W.respawn.x, W.respawn.y);
   W.camX = 0;
-  banner(`第 ${i + 1} 關・${lv.def.name}`, lv.def.ice ? '小心！冰面很滑' : `打倒魔王「${lv.def.boss}」`, 110);
+  banner(lv.def.final ? `最終關・${lv.def.name}` : `第 ${i + 1} 關・${lv.def.name}`, lv.def.ice ? '小心！冰面很滑' : `打倒魔王「${lv.def.boss}」`, 110);
   levelStartCoins = totalCoins; levelStartScore = score;
   freeze = 0;
   Sound.play('ready');
@@ -194,7 +196,7 @@ function loadLevel(i) {
 // 依目前狀況選擇背景音樂：無敵星星 > 魔王戰 > 關卡曲
 function syncMusic() {
   if (!W || player.dead || W.clearing) return;
-  const want = player.star > 0 ? 'star' : W.bossActive ? (W.boss.phase === 2 || W.boss.st === 'phase' ? 'boss2' : 'boss') : W.def.music;
+  const want = player.star > 0 ? 'star' : W.bossActive ? (W.boss.kind === 'king' ? 'final' : W.boss.phase >= 2 || W.boss.st === 'phase' ? 'boss2' : 'boss') : W.def.music;
   if (W.music !== want) { W.music = want; Sound.music(want); }
 }
 
@@ -233,6 +235,7 @@ const BOSS_DEF = {
   golem:  { name: '沙岩巨像', w: 64, h: 78, hp: 5 },
   wizard: { name: '冰霜巫師', w: 42, h: 64, hp: 5 },
   dragon: { name: '熔岩炎龍', w: 104, h: 74, hp: 7 },
+  king:   { name: '暗黑魔王', w: 56, h: 84, hp: 7 },
 };
 function makeBoss(kind, x, bottom) {
   const d = BOSS_DEF[kind];
@@ -673,7 +676,7 @@ function bumpFromBelow(ty) {
     W.grid[ty][tx] = ' ';
     Sound.play('brick');
     W.shake = 4; freeze = 2;
-    const pal = { grass: '#cc6c3a', cave: '#7462b4', desert: '#dea660', snow: '#acd8f6', castle: '#744840' }[W.def.theme];
+    const pal = { grass: '#cc6c3a', cave: '#7462b4', desert: '#dea660', snow: '#acd8f6', castle: '#744840', sky: '#e8c060' }[W.def.theme];
     for (const [dx, dy, vx, vy] of [[0, 0, -2.5, -9], [16, 0, 2.5, -9], [0, 16, -2, -6], [16, 16, 2, -6]])
       W.parts.push({ x: tx * T + dx + 8, y: ty * T + dy + 8, vx, vy, g: 0.45, life: 70, max: 70, color: pal, size: 12, chunk: true });
     addScore(50, tx * T + 4, ty * T);
@@ -1088,7 +1091,8 @@ function startBoss() {
   const k = 1 + (has('boomer') ? 0.25 : 0) + (has('fire') ? 0.3 : 0);
   if (!b.scaled) { b.scaled = true; b.maxHp = Math.round(b.maxHp * k); b.hp = b.maxHp; }
   b.st = 'intro'; b.t = 0;
-  banner(`⚠ ${b.name} ⚠`, has('boomer') ? '踩頭、丟回力鏢或星星攻擊它！' : '踩頭或丟星星攻擊它！', 120);
+  banner(`⚠ ${b.name} ⚠`, b.kind === 'king' ? '最終決戰！用上你學會的所有技能！' : has('boomer') ? '踩頭、丟回力鏢或星星攻擊它！' : '踩頭或丟星星攻擊它！', b.kind === 'king' ? 160 : 120);
+  if (b.kind === 'king') Sound.play('roar');
   W.shake = 10;
 }
 function hitBoss(b, dmg) {
@@ -1107,12 +1111,15 @@ function hitBoss(b, dmg) {
     freeze = 30;
     Sound.play('boom');
   }
-  else if (b.phase !== 2 && b.st !== 'phase' && b.hp <= b.maxHp / 2) {
-    // 進入第二階段：清空彈幕、無敵變身
-    b.st = 'phase'; b.t = 0; b.inv = 999; b.vx = 0; b.ghost = false; b.alpha = 1;
+  else if (b.st !== 'phase' && (b.phase || 1) < (b.kind === 'king' ? 3 : 2) &&
+           b.hp <= b.maxHp * (b.kind === 'king' ? ((b.phase || 1) === 1 ? 2 / 3 : 1 / 3) : 1 / 2)) {
+    // 進入下一階段：清空彈幕、無敵變身
+    b.toPhase = (b.phase || 1) + 1;
+    b.st = 'phase'; b.t = 0; b.inv = 999; b.vx = 0; b.vy = 0; b.ghost = false; b.alpha = 1; b.marks = [];
     W.projs.length = 0;
     for (const e of W.ents) if (e.type === 'wclone') e.dead = true;
-    banner(`${b.name} 暴怒了！`, '第二階段開始！', 120);
+    if (b.toPhase === 3) { banner(`${b.name} 釋放了全部力量！`, '最終階段！小心黑洞的吸力！', 140); Sound.setTempo(1.15); }
+    else banner(`${b.name} 暴怒了！`, b.kind === 'king' ? '第二階段：魔王飛上天空了！' : '第二階段開始！', 120);
     W.music = null; syncMusic();
   }
   else if (dmg >= 3 && b.kind === 'golem' && b.st !== 'stun') { b.st = 'walk'; b.t = 0; }
@@ -1143,7 +1150,7 @@ function updateBoss(b) {
   const px = p.x + p.w / 2, bx = b.x + b.w / 2;
   const groundY = 13 * T;
   const left = (W.arena.x0 + 1) * T, right = W.arena.x1 * T;
-  const rage = b.phase === 2;   // 第二階段
+  const rage = b.phase >= 2;   // 第二階段（暗黑魔王有第三階段）
   if (b.inv > 0) b.inv--;
   if (b.hurtFlash > 0) b.hurtFlash--;
   b.t++;
@@ -1158,7 +1165,7 @@ function updateBoss(b) {
     if (b.t > 90) { burst(bx, b.y + b.h / 2, '#ffe066', 40, 6); W.flash = 8; bossDefeated(b); }
     return;
   }
-  const firstState = { slime: 'idle', bat: 'hover', golem: 'walk', wizard: 'cast', dragon: 'walk' }[b.kind];
+  const firstState = { slime: 'idle', bat: 'hover', golem: 'walk', wizard: 'cast', dragon: 'walk', king: 'idle' }[b.kind];
   if (b.st === 'intro') {
     if (!b.fly) grav();
     b.face = Math.sign(px - bx) || -1;
@@ -1175,7 +1182,7 @@ function updateBoss(b) {
       ring(bx, b.y + b.h / 2, '#ff5a5a'); ring(bx, b.y + b.h / 2, '#ffe066');
       if (b.kind === 'slime') { const cx = bx, bot = b.y + b.h; b.w = 96; b.h = 72; b.x = cx - b.w / 2; b.y = bot - b.h; }
     }
-    if (b.t > 110) { b.phase = 2; b.st = firstState; b.t = 0; b.inv = 20; b.cycle = 0; }
+    if (b.t > 110) { b.phase = b.toPhase || 2; b.st = firstState; b.t = 0; b.inv = 20; b.cycle = 0; }
     return;
   }
   if (rage && W.frame % 6 === 0) W.parts.push({ x: b.x + rnd(0, b.w), y: b.y + rnd(0, b.h), vx: 0, vy: -1.5, g: 0, life: 22, max: 22, color: '#ff5a2a', size: 5 });
@@ -1315,6 +1322,78 @@ function updateBoss(b) {
       break;
     }
     // ── 熔岩炎龍：噴火、跳躍震波、衝撞；第二階段會飛上天降下流星火雨，再俯衝砸地
+    // ── 暗黑魔王（最終魔王，三個階段）
+    //   第一階段：暗黑彈、闇之劍衝刺、地面暗柱
+    //   第二階段：飛上天空撒下彈幕與流星，再重重砸地（利用平台與蹬牆跳去踩它）
+    //   最終階段：黑洞把勇者往身邊吸（用衝刺逃開），所有招式更快
+    case 'king': {
+      const ph = b.phase || 1, sp = ph === 3 ? 1.3 : ph === 2 ? 1.12 : 1;
+      b.marks = b.marks || [];
+      for (const m of b.marks) {
+        if (--m.t === 0) {
+          for (let i = 0; i < 5; i++) W.projs.push({ x: m.x, y: groundY - 10 - i * 30, vx: 0, vy: -7 - i * 0.6, g: 0.05, r: 11, kind: 'dark', life: 90 });
+          burst(m.x, groundY, '#9b7bff', 12, 4); Sound.play('fire'); W.shake = 5;
+        }
+      }
+      b.marks = b.marks.filter(m => m.t > 0);
+      const flying = b.st === 'sky';
+      if (!flying) b.vy = Math.min(b.vy + 0.5, 12);
+      if (b.st === 'idle') {
+        b.face = Math.sign(px - bx) || b.face;
+        b.vx = b.face * 1.2 * sp;
+        const list = ph === 1 ? ['orbs', 'sword', 'pillar'] : ph === 2 ? ['sky', 'orbs', 'sword', 'pillar'] : ['hole', 'sky', 'sword', 'orbs', 'pillar'];
+        if (b.t > 60 / sp) { b.st = list[b.cycle++ % list.length]; b.t = 0; b.vx = 0; }
+      } else if (b.st === 'orbs') {
+        b.vx = 0; b.face = Math.sign(px - bx) || b.face;
+        if (b.t % 24 === 12 && b.t < 80) {
+          const sprs = ph === 1 ? [0, 0.25, -0.25] : [0, 0.2, -0.2, 0.45, -0.45];
+          for (const a of sprs) shootAt(bx + b.face * 30, b.y + 30, 4.2 * sp, 'dark', a, 9);
+          Sound.play('shoot');
+        }
+        if (b.t > 100) { b.st = 'idle'; b.t = 0; }
+      } else if (b.st === 'sword') {
+        if (b.t < 36) { b.vx = 0; b.face = Math.sign(px - bx) || b.face; if (b.t % 6 === 0) burst(bx, b.y + b.h / 2, '#c9a6ff', 3, 2); }
+        else b.vx = b.face * 8 * sp;
+        if (b.t > 140) { b.st = 'idle'; b.t = 0; }
+      } else if (b.st === 'pillar') {
+        b.vx = 0;
+        if (b.t % 32 === 1 && b.t < 32 * (ph === 3 ? 4 : 3)) { b.marks.push({ x: clamp(px, left + 20, right - 20), t: 40 }); Sound.play('crack'); }
+        if (b.t > 150) { b.st = 'idle'; b.t = 0; }
+      } else if (b.st === 'sky') {
+        b.vx = 0;
+        if (b.t < 45) { b.y += (2 * T - b.y) * 0.08; b.vy = 0; }
+        else {
+          b.x += clamp(px - bx, -2.2 * sp, 2.2 * sp); b.face = Math.sign(px - bx) || b.face;
+          b.y = 2 * T + Math.sin(b.t * 0.08) * 10;
+          if (b.t % 50 === 20) { ringShot(ph === 3 ? 12 : 9, 2.8, 'dark', 9); Sound.play('shoot'); }
+          if (b.t % 30 === 0) W.projs.push({ x: rnd(left + 30, right - 30), y: T, vx: rnd(-0.6, 0.6), vy: 1, g: 0.14, r: 10, kind: 'meteor', life: 300 });
+          if (b.t > 220) { b.st = 'slam'; b.t = 0; b.vy = 4; }
+        }
+      } else if (b.st === 'slam') {
+        b.vy = Math.min(b.vy + 1, 15);
+        if (b.onGround && b.t > 3) { W.shake = 22; W.flash = 3; Sound.play('thud'); wave(bx, 5 * sp, 'darkwave'); b.st = 'stun'; b.t = 0; }
+      } else if (b.st === 'hole') {
+        b.vx = 0;
+        if (b.t > 30 && b.t < 190 && !p.dead) {
+          const d = bx - px;
+          if (Math.abs(d) > 10) p.x += Math.sign(d) * Math.min(2.3, 300 / (Math.abs(d) + 60));
+          if (W.frame % 2 === 0) { const a = rnd(0, 7), r = rnd(80, 160); W.parts.push({ x: bx + Math.cos(a) * r, y: b.y + b.h / 2 + Math.sin(a) * r * 0.6, vx: -Math.cos(a) * 4, vy: -Math.sin(a) * 2.4, g: 0, life: 22, max: 22, color: ['#5a2aa8', '#c9a6ff', '#1a0a2a'][W.frame % 3], size: 5 }); }
+          if (b.t % 45 === 0) { ringShot(8, 2.4, 'dark', 8); Sound.play('shoot'); }
+        }
+        if (b.t === 190) { ringShot(14, 3.4, 'dark', 9); W.shake = 12; Sound.play('boom'); }
+        if (b.t > 220) { b.st = 'idle'; b.t = 0; }
+      } else if (b.st === 'stun') {
+        b.vx = 0;
+        if (b.t > 60) { b.st = 'idle'; b.t = 0; }
+      }
+      const hit = moveX(b);
+      if (hit && b.st === 'sword' && b.t >= 36) {
+        b.st = 'stun'; b.t = 0; W.shake = 14; Sound.play('thud');
+        if (ph >= 2) wave(bx, 4.5 * sp, 'darkwave');
+      }
+      if (!flying) moveY(b);
+      break;
+    }
     case 'dragon': {
       const sp = rage ? 1.3 : 1;
       if (b.st !== 'fly') b.vy = Math.min(b.vy + 0.5, 12);
@@ -1486,6 +1565,28 @@ function drawBG(th, cx, t) {
       for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(x - 22 + k * 4, y - k * 20); ctx.lineTo(x, y - 36 - k * 20); ctx.lineTo(x + 22 - k * 4, y - k * 20); ctx.fill(); }
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x - 8, y - 66); ctx.lineTo(x, y - 76); ctx.lineTo(x + 8, y - 66); ctx.fill();
     }
+  } else if (th === 'sky') {
+    sky.addColorStop(0, '#1a0f40'); sky.addColorStop(0.55, '#6a3a9a'); sky.addColorStop(1, '#ffb0c8');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
+    for (let i = 0; i < 40; i++) {
+      const x = mod(srand(i) * 2400 - cx * 0.05, VW), y = srand(i + 30) * 260;
+      ctx.globalAlpha = 0.4 + 0.5 * Math.abs(Math.sin(t * 0.03 + i)); ctx.fillStyle = '#fff'; ctx.fillRect(x, y, 3, 3);
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#fff4d8'; ctx.beginPath(); ctx.arc(760 - cx * 0.02, 110, 54, 0, 7); ctx.fill();
+    ctx.fillStyle = '#6a3a9a'; ctx.beginPath(); ctx.arc(738 - cx * 0.02, 96, 48, 0, 7); ctx.fill();
+    // 漂浮的神殿島
+    for (let i = 0; i < 6; i++) {
+      const x = mod(i * 420 - cx * 0.2, 2520) - 200, y = 200 + srand(i) * 120 + Math.sin(t * 0.02 + i) * 6, s2 = 0.7 + srand(i + 5) * 0.5;
+      ctx.fillStyle = '#4a2a6a'; ctx.beginPath(); ctx.moveTo(x - 70 * s2, y); ctx.lineTo(x + 70 * s2, y); ctx.lineTo(x, y + 70 * s2); ctx.fill();
+      ctx.fillStyle = '#d8ccf6'; ctx.fillRect(x - 70 * s2, y - 8, 140 * s2, 10);
+      for (let k = -2; k <= 2; k++) ctx.fillRect(x + k * 26 * s2 - 4, y - 50 * s2, 8, 44 * s2);
+      ctx.beginPath(); ctx.moveTo(x - 70 * s2, y - 50 * s2); ctx.lineTo(x, y - 80 * s2); ctx.lineTo(x + 70 * s2, y - 50 * s2); ctx.fill();
+    }
+    for (let i = 0; i < 8; i++) {
+      const x = mod(i * 300 - cx * 0.35 - t * 0.2, 2400) - 200, y = 380 + srand(i + 2) * 120;
+      ctx.globalAlpha = 0.7; cloud(x, y, 1.1 + srand(i) * 0.6); ctx.globalAlpha = 1;
+    }
   } else {
     sky.addColorStop(0, '#16040a'); sky.addColorStop(0.7, '#4a0f0a'); sky.addColorStop(1, '#a3260c');
     ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
@@ -1521,6 +1622,11 @@ function drawWeather(th, cx, t) {
     for (let i = 0; i < 40; i++) {
       const x = mod(srand(i) * VW + Math.sin(t * 0.02 + i) * 20 - cx * 0.4, VW), y = mod(srand(i + 70) * VH - t * (0.5 + srand(i + 3)), VH);
       ctx.fillStyle = i % 2 ? '#ffb34799' : '#ff5a2a99'; ctx.fillRect(x, y, 4, 4);
+    }
+  } else if (th === 'sky') {
+    for (let i = 0; i < 30; i++) {
+      const x = mod(srand(i) * VW + Math.sin(t * 0.02 + i) * 30 - cx * 0.5, VW), y = mod(srand(i + 70) * VH - t * (0.3 + srand(i + 3) * 0.5), VH);
+      ctx.fillStyle = i % 3 ? '#fff4d899' : '#c9a6ff99'; ctx.fillRect(x, y, 3, 3);
     }
   } else if (th === 'desert') {
     ctx.fillStyle = '#fff3d055';
@@ -1846,12 +1952,17 @@ function drawCorpse(c) {
 
 function drawBoss(b) {
   if (b.dead) return;
+  if (b.marks) for (const m of b.marks) {
+    const a = 0.25 + 0.25 * Math.sin(W.frame * 0.6);
+    ctx.fillStyle = `rgba(155,123,255,${a})`; ctx.fillRect(m.x - 14, 0, 28, 13 * T);
+    ctx.fillStyle = '#c9a6ff'; ctx.fillRect(m.x - 18, 13 * T - 6, 36, 6);
+  }
   const t = W.frame, x = b.x, y = b.y, w = b.w, h = b.h;
   if (b.st !== 'phase' && b.inv > 10 && Math.floor(b.inv / 4) % 2 === 0) return;
   ctx.save();
   ctx.globalAlpha = clamp(b.alpha, 0, 1);
   // 第二階段：腳下與身後的紅色氣場
-  if (b.type === 'boss' && (b.phase === 2 || b.st === 'phase')) {
+  if (b.type === 'boss' && (b.phase >= 2 || b.st === 'phase')) {
     const k = b.st === 'phase' ? Math.min(1, b.t / 40) : 1;
     const g = ctx.createRadialGradient(x + w / 2, y + h / 2, 4, x + w / 2, y + h / 2, Math.max(w, h) * (0.9 + 0.08 * Math.sin(t * 0.2)));
     g.addColorStop(0, `rgba(255,60,40,${0.45 * k})`); g.addColorStop(1, 'rgba(255,60,40,0)');
@@ -1910,8 +2021,54 @@ function drawBoss(b) {
         ctx.fillStyle = '#bfefff'; ctx.beginPath(); ctx.arc(sx, y + 8, 7, 0, 7); ctx.fill();
         break;
       }
+      case 'king': {
+        const ph = b.phase || 1;
+        // 黑洞
+        if (b.st === 'hole' && b.t > 20) {
+          const r = 50 + Math.sin(t * 0.3) * 6;
+          const gr = ctx.createRadialGradient(x + w / 2, y + h / 2, 4, x + w / 2, y + h / 2, r * 2);
+          gr.addColorStop(0, '#000000ee'); gr.addColorStop(0.5, '#3a1a6a88'); gr.addColorStop(1, '#3a1a6a00');
+          ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, r * 2, 0, 7); ctx.fill();
+        }
+        ctx.save(); ctx.translate(x + w / 2, y); ctx.scale(f, 1);
+        const cw = Math.sin(t * 0.1) * 4;
+        // 披風
+        ctx.fillStyle = ph >= 3 ? '#8a0a2a' : '#4a1a7a';
+        ctx.beginPath(); ctx.moveTo(-12, 22); ctx.lineTo(-34 - cw, h); ctx.lineTo(20, h); ctx.lineTo(12, 22); ctx.fill();
+        ctx.fillStyle = '#1a0a2a';
+        ctx.beginPath(); ctx.moveTo(-6, 22); ctx.lineTo(-26 - cw, h - 4); ctx.lineTo(10, h - 4); ctx.fill();
+        // 身體（盔甲）
+        ctx.fillStyle = '#2a2238'; ctx.fillRect(-16, 26, 32, h - 40);
+        ctx.fillStyle = '#4a3e60'; ctx.fillRect(-16, 26, 32, 6); ctx.fillRect(-4, 32, 8, h - 46);
+        ctx.fillStyle = '#c9a6ff'; ctx.beginPath(); ctx.arc(0, 44, 5, 0, 7); ctx.fill();
+        ctx.fillStyle = '#1a1424'; ctx.fillRect(-14, h - 14, 11, 14); ctx.fillRect(4, h - 14, 11, 14);
+        // 肩甲
+        ctx.fillStyle = '#5a4a78'; ctx.beginPath(); ctx.arc(-15, 28, 9, 0, 7); ctx.arc(15, 28, 9, 0, 7); ctx.fill();
+        // 頭盔與王冠
+        ctx.fillStyle = '#2a2238'; ctx.beginPath(); ctx.arc(0, 14, 14, 0, 7); ctx.fill();
+        ctx.fillStyle = '#ffd23f';
+        ctx.beginPath(); ctx.moveTo(-13, 4); ctx.lineTo(-13, -10); ctx.lineTo(-6, -2); ctx.lineTo(0, -14); ctx.lineTo(6, -2); ctx.lineTo(13, -10); ctx.lineTo(13, 4); ctx.fill();
+        ctx.fillStyle = '#ff3b5a'; ctx.beginPath(); ctx.arc(0, -2, 2.5, 0, 7); ctx.fill();
+        // 角
+        ctx.fillStyle = '#e8e0f0';
+        ctx.beginPath(); ctx.moveTo(-12, 10); ctx.quadraticCurveTo(-26, 4, -24, -10); ctx.lineTo(-16, 4); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(12, 10); ctx.quadraticCurveTo(26, 4, 24, -10); ctx.lineTo(16, 4); ctx.fill();
+        // 發光的眼睛
+        const ec = ph >= 3 ? '#ffffff' : '#ff3b3b';
+        ctx.fillStyle = ec; ctx.fillRect(1, 11, 9, 4); ctx.fillRect(-8, 11, 6, 4);
+        // 闇之劍
+        const sw = b.st === 'sword' && b.t >= 36;
+        ctx.save(); ctx.translate(18, 46); ctx.rotate(sw ? Math.PI / 2 : b.st === 'sword' ? -0.9 : 0.35);
+        ctx.fillStyle = '#ffd23f'; ctx.fillRect(-7, -3, 14, 5);
+        ctx.fillStyle = '#c9a6ff'; ctx.fillRect(-3, -48, 6, 46);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(-1, -46, 2, 40);
+        ctx.restore();
+        if (sw) { ctx.fillStyle = '#c9a6ff55'; ctx.fillRect(10, 30, 60, 30); }
+        ctx.restore();
+        break;
+      }
       case 'dragon': {
-        const rage = b.phase === 2;
+        const rage = b.phase >= 2;
         const body = rage ? '#d12a1a' : '#b83a1a', belly = '#ffb347';
         ctx.save(); ctx.translate(x + w / 2, y); ctx.scale(f, 1); ctx.translate(-w / 2, 0);
         ctx.fillStyle = body; ctx.beginPath(); ctx.moveTo(10, h - 30); ctx.quadraticCurveTo(-30, h - 20 + Math.sin(t * 0.1) * 6, -26, h - 50); ctx.lineTo(16, h - 44); ctx.fill();
@@ -2124,8 +2281,8 @@ function drawHUD() {
   if (b && W.bossActive && !b.dead) {
     const bw = 360, bx = VW / 2 - bw / 2, by = 56;
     ctx.fillStyle = '#2a1a3acc'; roundRect(bx - 8, by - 6, bw + 16, 38, 8); ctx.fill();
-    const p2 = b.phase === 2 || b.st === 'phase';
-    hudText(p2 ? `${b.name}・第二階段` : b.name, VW / 2, by + 6, 14, p2 ? '#ff9a9a' : '#fff', 'center');
+    const p2 = b.phase >= 2 || b.st === 'phase';
+    hudText(b.phase >= 3 ? `${b.name}・最終階段` : p2 ? `${b.name}・第二階段` : b.name, VW / 2, by + 6, 14, p2 ? '#ff9a9a' : '#fff', 'center');
     ctx.fillStyle = '#4a1010'; ctx.fillRect(bx, by + 16, bw, 10);
     ctx.fillStyle = p2 ? (W.frame % 20 < 10 ? '#ff2a5a' : '#c03aff') : '#ff9a2a'; ctx.fillRect(bx, by + 16, bw * Math.max(0, b.hp) / b.maxHp, 10);
     if (!p2) { ctx.fillStyle = '#ffffffaa'; ctx.fillRect(bx + bw / 2 - 1, by + 13, 2, 16); }
@@ -2220,10 +2377,10 @@ function drawWorld() {
 
 // 標題畫面：五個世界輪流出現，勇者在前面奔跑
 let titleT = 0;
-const TITLE_THEMES = ['grass', 'cave', 'desert', 'snow', 'castle'];
+const TITLE_THEMES = ['grass', 'cave', 'desert', 'snow', 'castle', 'sky'];
 function drawTitleScene() {
   titleT++;
-  const idx = Math.floor(titleT / 300) % 5, th = TITLE_THEMES[idx];
+  const idx = Math.floor(titleT / 300) % TITLE_THEMES.length, th = TITLE_THEMES[idx];
   const cam = titleT * 3;
   drawBG(th, cam, titleT);
   const gy = 13 * T - 20;
