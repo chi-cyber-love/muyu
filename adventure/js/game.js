@@ -1084,8 +1084,11 @@ function startBoss() {
   Sound.play('gate');
   syncMusic();
   const b = W.boss;
+  // 新技能讓攻擊變強：學會回力鏢、火焰強化後，魔王血量也跟著增加
+  const k = 1 + (has('boomer') ? 0.25 : 0) + (has('fire') ? 0.3 : 0);
+  if (!b.scaled) { b.scaled = true; b.maxHp = Math.round(b.maxHp * k); b.hp = b.maxHp; }
   b.st = 'intro'; b.t = 0;
-  banner(`⚠ ${b.name} ⚠`, '踩頭或丟星星攻擊它！', 120);
+  banner(`⚠ ${b.name} ⚠`, has('boomer') ? '踩頭、丟回力鏢或星星攻擊它！' : '踩頭或丟星星攻擊它！', 120);
   W.shake = 10;
 }
 function hitBoss(b, dmg) {
