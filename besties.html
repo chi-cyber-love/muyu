@@ -125,6 +125,33 @@ button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
 .pri{background:linear-gradient(90deg,#ff7a96,#a98be0);color:#fff;border:0}
 .gshake{animation:gshake .35s}
 @keyframes gshake{25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
+/* 衣櫃 */
+.juju{--acc:#ff9fb5;--acc2:#ff5c7a}.yuyu{--acc:#c9b2f5;--acc2:#8f6fd0}
+.ch .acc{display:none}
+.wdBtn{background:#fff;color:var(--purple);border:2px solid var(--lav);box-shadow:0 6px 18px #a98be033}
+.btnRow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.btnRow .gameBtn{margin:0}
+.wd{position:fixed;inset:0;z-index:42;background:#3a2440cc;display:grid;place-items:center;padding:10px;overflow:auto}
+.wd[hidden]{display:none}
+.wdbox{width:min(620px,100%);background:#fff;border-radius:22px;padding:14px 16px 16px;box-shadow:0 20px 60px #0005}
+.wdtop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wdtop h3{margin:0;font-size:22px}
+.wdprev{position:relative;border-radius:16px;background:linear-gradient(135deg,#ffeef3,#efe6ff);margin:10px 0;padding:46px 6px 4px}
+.wdprev svg{display:block;width:100%;height:auto;overflow:visible}
+.wdprev .say{top:8px}
+#wdSayJ{left:30%;color:var(--red);border:2px solid #ffd0dc}#wdSayY{left:70%;color:var(--purple);border:2px solid #e2d3fa}
+.tabs{display:flex;gap:6px;justify-content:center;margin-bottom:8px}
+.tabs button[aria-pressed=true]{background:var(--lav);color:#fff;border-color:var(--lav)}
+.cat{margin:8px 0 4px;font-size:13px;font-weight:900;color:var(--dim)}
+.items{display:flex;flex-wrap:wrap;gap:6px}
+.items button{min-height:40px;font-size:14px;padding:0 12px}
+.items button[aria-pressed=true]{background:#fff0f5;border-color:var(--red);color:var(--red)}
+.items button.locked{opacity:.55;border-style:dashed}
+.items button small{font-weight:500;color:var(--dim);margin-left:4px}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.sets button{min-height:auto;padding:8px 12px;border-radius:14px;text-align:left;line-height:1.4}
+.sets button small{display:block;font-weight:500;color:var(--dim);font-size:12px}
+.wd .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 /* 下載分享 */
 .polaroid,.mc:not(.lock){cursor:pointer}
 .polaroid:hover,.mc:not(.lock):hover{box-shadow:0 10px 26px #a98be055}
@@ -271,7 +298,7 @@ button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
     <button data-do="rain">下雨了</button>
     <button data-do="nap">睡午覺</button>
   </div>
-  <button class="gameBtn" id="gameOpen">🍓 小遊戲：接草莓</button>
+  <div class="btnRow"><button class="gameBtn" id="gameOpen">🍓 小遊戲：接草莓</button><button class="gameBtn wdBtn" id="wdOpen">👗 閨蜜衣櫃</button></div>
   <p class="group">把點心拖給其中一個（也可以直接點）</p>
   <div class="tray" id="tray">
     <button class="food" data-food="berry"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#ico-berry"/></svg>草莓</button>
@@ -359,6 +386,16 @@ button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
   </div>
 </div>
 
+<div class="wd" id="wd" hidden role="dialog" aria-modal="true" aria-labelledby="wdT">
+  <div class="wdbox">
+    <div class="wdtop"><h3 id="wdT">👗 閨蜜衣櫃</h3><button class="pri" id="wdClose">穿好了！</button></div>
+    <div class="wdprev"><div class="say" id="wdSayJ" aria-live="polite"></div><div class="say" id="wdSayY" aria-live="polite"></div><svg id="wdSvg" viewBox="0 0 640 300" role="img" aria-label="換裝預覽"></svg></div>
+    <div class="tabs" id="wdTabs"><button data-who="J" aria-pressed="true">啾啾</button><button data-who="Y" aria-pressed="false">芋芋</button><button data-who="set" aria-pressed="false">閨蜜套裝</button></div>
+    <div id="wdList"></div>
+    <div class="row"><button id="wdNone">兩個都換回原樣</button><button id="wdSnap">穿這套拍合照</button></div>
+  </div>
+</div>
+
 <div class="sh" id="share" hidden role="dialog" aria-modal="true" aria-labelledby="shT">
   <div class="shbox">
     <h3 id="shT">下載／分享</h3>
@@ -423,12 +460,40 @@ const shyFace=(e,c)=>`<g fill="none" stroke="${e}" stroke-width="5" stroke-linec
 const sleepFace=(e)=>closed(e)+`<path d="M144 210q6 5 12 0" fill="none" stroke="${e}" stroke-width="3.8" stroke-linecap="round"/><circle class="snot" cx="168" cy="206" r="9" fill="#d8f0ff" stroke="#8fd3ff" stroke-width="2.5" opacity=".9"/><g font-family="sans-serif" font-weight="900" fill="#c7a6e8"><text class="zz" x="214" y="112" font-size="28">z</text><text class="zz" x="232" y="90" font-size="21" style="animation-delay:.7s">z</text></g>`;
 const poutFace=(e)=>`<g stroke="${e}" stroke-width="5" stroke-linecap="round"><path d="M106 172l22 8"/><path d="M194 172l-22 8"/></g><ellipse cx="122" cy="194" rx="9" ry="10" fill="${e}"/><ellipse cx="178" cy="194" rx="9" ry="10" fill="${e}"/><circle cx="125" cy="190" r="3" fill="#fff"/><circle cx="181" cy="190" r="3" fill="#fff"/><path d="M142 214q8 -8 16 0" fill="none" stroke="${e}" stroke-width="4" stroke-linecap="round"/>`;
 
+/* 配件（頭飾畫在芽／呆毛下面，臉部配件跟著眼睛走，頸部配件在手下面） */
+function flowerAt(x,y,c){return `<g transform="translate(${x} ${y})">${[0,72,144,216,288].map(a=>`<circle cx="${(Math.cos(a*Math.PI/180)*5.5).toFixed(1)}" cy="${(Math.sin(a*Math.PI/180)*5.5).toFixed(1)}" r="5" fill="${c}" stroke="#6b4552" stroke-width="1.6"/>`).join('')}<circle r="3.5" fill="#ffd76a"/></g>`}
+function ACC_HEAD(O){return `
+ <g class="acc acc-head-beret"><path d="M78 128c-4-26 26-44 62-44 34 0 58 12 56 26-2 10-16 14-34 16-30 4-60 6-84 2z" style="fill:var(--acc)" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/><path d="M132 84q2-10 8-12" stroke="${O}" stroke-width="4" stroke-linecap="round" fill="none"/></g>
+ <g class="acc acc-head-bow"><g transform="translate(96 118) rotate(-20)"><path d="M0 0C-10-14-30-16-30-2S-10 10 0 0z" style="fill:var(--acc2)" stroke="${O}" stroke-width="3.5"/><path d="M0 0C10-14 30-16 30-2S10 10 0 0z" style="fill:var(--acc2)" stroke="${O}" stroke-width="3.5"/><circle r="6" fill="#fff" stroke="${O}" stroke-width="3.5"/></g></g>
+ <g class="acc acc-head-flower"><g fill="#8fdca8" stroke="#6b4552" stroke-width="1.5"><ellipse cx="93" cy="125" rx="6" ry="3" transform="rotate(-50 93 125)"/><ellipse cx="109" cy="111" rx="6" ry="3" transform="rotate(-30 109 111)"/><ellipse cx="191" cy="111" rx="6" ry="3" transform="rotate(30 191 111)"/><ellipse cx="207" cy="125" rx="6" ry="3" transform="rotate(50 207 125)"/></g>
+  ${flowerAt(84,136,'#ff9fb5')}${flowerAt(100,118,'#fff')}${flowerAt(120,105,'#ffd76a')}${flowerAt(180,105,'#ff9fb5')}${flowerAt(200,118,'#fff')}${flowerAt(216,136,'#c9b2f5')}</g>
+ <g class="acc acc-head-party"><path d="M86 126L134 110L102 56z" style="fill:var(--acc)" stroke="${O}" stroke-width="4" stroke-linejoin="round"/><g fill="#fff"><circle cx="104" cy="96" r="3.5"/><circle cx="116" cy="108" r="3.5"/><circle cx="102" cy="76" r="3"/><circle cx="96" cy="112" r="3"/></g><circle cx="102" cy="54" r="7" fill="#ffd76a" stroke="${O}" stroke-width="3"/></g>
+ <g class="acc acc-head-bunny"><g transform="rotate(-14 112 96)"><ellipse cx="112" cy="62" rx="13" ry="34" fill="#fff" stroke="${O}" stroke-width="4"/><ellipse cx="112" cy="66" rx="6" ry="22" style="fill:var(--acc)"/></g><g transform="rotate(14 188 96)"><ellipse cx="188" cy="62" rx="13" ry="34" fill="#fff" stroke="${O}" stroke-width="4"/><ellipse cx="188" cy="66" rx="6" ry="22" style="fill:var(--acc)"/></g>
+  <path d="M80 142Q150 66 220 142" fill="none" stroke="${O}" stroke-width="10" stroke-linecap="round"/><path d="M80 142Q150 66 220 142" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>
+ <g class="acc acc-head-crown"><g transform="translate(104 104) rotate(-18)"><path d="M-22 10L-24-14L-11-2L0-20L11-2L24-14L22 10z" fill="#ffd76a" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/><circle cx="0" cy="2" r="3.5" fill="#ff5c7a"/><circle cx="-13" cy="4" r="2.5" fill="#8fd3ff"/><circle cx="13" cy="4" r="2.5" fill="#8fdca8"/></g></g>
+ <g class="acc acc-head-santa"><path d="M86 126L136 110Q130 70 104 58Q86 52 78 66" fill="#ff4d6d" stroke="${O}" stroke-width="4" stroke-linejoin="round"/><path d="M82 128L138 110" stroke="${O}" stroke-width="17" stroke-linecap="round"/><path d="M82 128L138 110" stroke="#fff" stroke-width="11" stroke-linecap="round"/><circle cx="78" cy="68" r="8" fill="#fff" stroke="${O}" stroke-width="3"/></g>
+ <g class="acc acc-head-night"><path d="M84 126Q90 74 138 76Q178 80 198 118Q172 98 152 102Q138 106 138 112z" style="fill:var(--acc)" stroke="${O}" stroke-width="4" stroke-linejoin="round"/><g fill="#fff" opacity=".85"><circle cx="112" cy="96" r="3"/><circle cx="140" cy="88" r="2.5"/><circle cx="166" cy="94" r="3"/><circle cx="120" cy="114" r="2.5"/></g><circle cx="200" cy="122" r="8" fill="#ffd76a" stroke="${O}" stroke-width="3"/></g>`}
+function ACC_FACE(O){return `
+ <g class="acc acc-face-glasses"><g fill="#ffffff55" stroke="${O}" stroke-width="4"><circle cx="122" cy="192" r="18"/><circle cx="178" cy="192" r="18"/></g><path d="M140 190q10-6 20 0" fill="none" stroke="${O}" stroke-width="4"/><path d="M104 188l-14-4M196 188l14-4" stroke="${O}" stroke-width="4" stroke-linecap="round"/></g>
+ <g class="acc acc-face-heartglasses"><g style="fill:var(--acc2)" stroke="${O}" stroke-width="2.2" opacity=".93"><use href="#hrt" transform="translate(122 194) scale(1.55)"/><use href="#hrt" transform="translate(178 194) scale(1.55)"/></g><path d="M140 186q10-6 20 0" fill="none" stroke="${O}" stroke-width="3.5"/><g fill="#fff" opacity=".8"><ellipse cx="113" cy="183" rx="5" ry="3" transform="rotate(-30 113 183)"/><ellipse cx="169" cy="183" rx="5" ry="3" transform="rotate(-30 169 183)"/></g></g>
+ <g class="acc acc-face-stickers"><use href="#star" transform="translate(84 226) scale(.6) rotate(-12)" fill="#ffd76a" stroke="${O}" stroke-width="2.4"/><use href="#star" transform="translate(216 226) scale(.6) rotate(12)" fill="#ffd76a" stroke="${O}" stroke-width="2.4"/><use href="#hrt" transform="translate(104 232) scale(.45)" fill="#ff9fb5"/></g>
+ <g class="acc acc-face-mustache"><path d="M150 205c-6-8-18-10-26-2-4 4 2 8 6 4 6-6 14-2 20 2 6-4 14-8 20-2 4 4 10 0 6-4-8-8-20-6-26 2z" fill="${O}"/></g>`}
+function ACC_NECK(O,half){return `
+ <g class="acc acc-neck-scarf"><path d="M64 222Q150 258 236 222L240 238Q150 278 60 238z" style="fill:var(--acc2)" stroke="${O}" stroke-width="4" stroke-linejoin="round"/><path d="M190 248l4 30 18-3-6-30z" style="fill:var(--acc2)" stroke="${O}" stroke-width="4" stroke-linejoin="round"/><path d="M193 262l15-2M194 270l15-2" stroke="#fff" stroke-width="2.5" opacity=".8"/><path d="M84 236Q150 262 216 236" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 6" opacity=".7"/></g>
+ <g class="acc acc-neck-bowtie"><g transform="translate(150 240)"><path d="M0 0L-20-11L-20 11z" style="fill:var(--acc2)" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/><path d="M0 0L20-11L20 11z" style="fill:var(--acc2)" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/><circle r="5" style="fill:var(--acc2)" stroke="${O}" stroke-width="3.5"/></g></g>
+ <g class="acc acc-neck-halfheart"><path d="M92 222Q150 252 208 222" fill="none" stroke="#d9a400" stroke-width="3" stroke-dasharray="1 5" stroke-linecap="round"/>
+  ${half==='L'?`<path d="M150 236C146 230 140 228 136 228C130 228 126 232 126 238C126 246 136 254 150 262z" fill="#ff5c7a" stroke="${O}" stroke-width="3" stroke-linejoin="round"/><path d="M150 236l-4 6 4 6-4 6 4 8" fill="none" stroke="${O}" stroke-width="2"/>`
+   :`<path d="M150 236C154 230 160 228 164 228C170 228 174 232 174 238C174 246 164 254 150 262z" fill="#ff5c7a" stroke="${O}" stroke-width="3" stroke-linejoin="round"/><path d="M150 236l4 6-4 6 4 6-4 8" fill="none" stroke="${O}" stroke-width="2"/>`}
+  <ellipse cx="${half==='L'?135:165}" cy="235" rx="3" ry="2" fill="#fff" opacity=".85"/></g>
+ <g class="acc acc-neck-bell"><path d="M68 226Q150 260 232 226" fill="none" stroke="${O}" stroke-width="11" stroke-linecap="round"/><path d="M68 226Q150 260 232 226" fill="none" style="stroke:var(--acc2)" stroke-width="6" stroke-linecap="round"/><circle cx="150" cy="250" r="10" fill="#ffd76a" stroke="${O}" stroke-width="3"/><path d="M141 250h18" stroke="${O}" stroke-width="2"/><circle cx="150" cy="255" r="2" fill="${O}"/></g>`}
+
 function JUJU(){return `<g class="ch juju" data-f="idle" data-a="none"><ellipse cx="150" cy="268" rx="74" ry="9" fill="#ff9fb5" opacity=".3"/>
 <g class="jump"><g class="squish">
  <g class="tail"><path d="M232 236q20 -2 26 -18" fill="none" stroke="${OJ}" stroke-width="5" stroke-linecap="round"/><use href="#hrt" transform="translate(262 210) rotate(28)" fill="#ff9fb5" stroke="${OJ}" stroke-width="4"/></g>
  <ellipse cx="120" cy="258" rx="17" ry="11" fill="#fffaf7" stroke="${OJ}" stroke-width="5"/><ellipse cx="180" cy="258" rx="17" ry="11" fill="#fffaf7" stroke="${OJ}" stroke-width="5"/>
  <path d="M150 96C210 96 250 142 252 194C254 238 212 258 150 258S46 238 48 194C50 142 90 96 150 96z" fill="url(#gJ)" stroke="${OJ}" stroke-width="5.5" stroke-linejoin="round"/>
  <ellipse cx="102" cy="134" rx="20" ry="10" fill="#fff" opacity=".95" transform="rotate(-32 102 134)"/><circle cx="126" cy="118" r="5" fill="#fff"/>
+ ${ACC_HEAD(OJ)}
  <g class="sway"><path d="M150 98q-5 -20 2 -36" fill="none" stroke="${OJ}" stroke-width="5" stroke-linecap="round"/>
   <path d="M151 80q-24 -2 -32 -18q22 -4 32 18z" fill="#8fdca8" stroke="${OJ}" stroke-width="4" stroke-linejoin="round"/>
   <path d="M152 74q20 -8 30 -2q-14 14 -30 2z" fill="#8fdca8" stroke="${OJ}" stroke-width="4" stroke-linejoin="round"/>
@@ -447,11 +512,11 @@ function JUJU(){return `<g class="ch juju" data-f="idle" data-a="none"><ellipse 
  <g class="f f-cry"><ellipse cx="122" cy="192" rx="12" ry="14" fill="${EJ}"/><ellipse cx="178" cy="192" rx="12" ry="14" fill="${EJ}"/><circle cx="126" cy="186" r="5" fill="#fff"/><circle cx="182" cy="186" r="5" fill="#fff"/><circle cx="118" cy="197" r="3" fill="#fff"/><circle cx="174" cy="197" r="3" fill="#fff"/>
   <g class="tear" fill="#8fd3ff" stroke="#5aa8d8" stroke-width="2"><path d="M112 206q-6 10 0 14q6 -4 0 -14z"/><path d="M188 206q-6 10 0 14q6 -4 0 -14z"/></g>
   <path d="M140 214q5 -6 10 0q5 -6 10 0" fill="none" stroke="${EJ}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></g>
- </g><g class="item item-berry" transform="translate(270 176)">
+ ${ACC_FACE(OJ)}</g><g class="item item-berry" transform="translate(270 176)">
   <path d="M0 6c12 0 18 7 16 17-2 10-9 16-16 16S-14 33-16 23C-18 13-12 6 0 6z" fill="#ff5c7a" stroke="${OJ}" stroke-width="3.5"/>
   <g fill="#ffe08a"><circle cx="-6" cy="16" r="1.8"/><circle cx="5" cy="15" r="1.8"/><circle cx="-2" cy="26" r="1.8"/><circle cx="8" cy="27" r="1.8"/></g>
   <path d="M0 8l-9-6 7 0-2-7 4 6 4-6-2 7 7 0z" fill="#8fdca8" stroke="${OJ}" stroke-width="2.5" stroke-linejoin="round"/></g>
- ${arms('#fffaf7',OJ)}
+ ${ACC_NECK(OJ,'L')}${arms('#fffaf7',OJ)}
 </g></g></g>`;}
 
 function YUYU(){
@@ -464,6 +529,7 @@ function YUYU(){
  <path d="M150 92C210 92 246 136 246 184C246 234 208 258 150 258S54 234 54 184C54 136 90 92 150 92z" fill="url(#gY)" stroke="${OY}" stroke-width="5.5" stroke-linejoin="round"/>
  ${specks}
  <ellipse cx="104" cy="128" rx="18" ry="9" fill="#fff" opacity=".9" transform="rotate(-32 104 128)"/><circle cx="126" cy="114" r="4.5" fill="#fff"/>
+ ${ACC_HEAD(OY)}
  <g class="sway"><path d="M150 94q-8 -26 12 -34q16 -4 14 10q-3 10 -12 4" fill="none" stroke="${OY}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>
  <g transform="translate(204 112)"><g class="clip"><use href="#star" transform="scale(1.25)" fill="#ffd76a" stroke="${OY}" stroke-width="2.6" stroke-linejoin="round"/><circle cx="-4" cy="-6" r="2.2" fill="#fff"/></g></g>
  <ellipse class="cheek" cx="98" cy="212" rx="16" ry="9.5" fill="#f9a8d4"/><ellipse class="cheek" cx="202" cy="212" rx="16" ry="9.5" fill="#f9a8d4"/>
@@ -481,16 +547,20 @@ function YUYU(){
  <g class="f f-wow">${wowFace(EY)}</g>
  <g class="f f-sleep">${sleepFace(EY)}</g>
  <g class="f f-pout">${poutFace(EY)}<ellipse cx="206" cy="210" rx="20" ry="12" fill="#f9a8d4" opacity=".9"/></g>
- </g><g class="item item-umbrella"><path d="M60 184q0 10 -8 10" fill="none" stroke="${OY}" stroke-width="4" stroke-linecap="round"/><path d="M60 40V184" stroke="${OY}" stroke-width="4"/>
+ ${ACC_FACE(OY)}</g><g class="item item-umbrella"><path d="M60 184q0 10 -8 10" fill="none" stroke="${OY}" stroke-width="4" stroke-linecap="round"/><path d="M60 40V184" stroke="${OY}" stroke-width="4"/>
   <path d="M-80 46Q60 -60 200 46q-17 -12 -35 0q-17 -12 -35 0q-17 -12 -35 0q-17 -12 -35 0q-17 -12 -35 0q-17 -12 -35 0q-17 -12 -35 0q-18 -12 -35 0z" fill="#ffd0dc" stroke="${OY}" stroke-width="4" stroke-linejoin="round"/>
   <path d="M60 -7Q30 10 25 46M60 -7Q90 10 95 46" fill="none" stroke="#ff9fb5" stroke-width="3"/><circle cx="60" cy="-8" r="4" fill="${OY}"/></g>
  <g class="item item-phone"><g transform="translate(250 136) rotate(12)"><rect x="-13" y="-22" width="26" height="42" rx="6" fill="#8ec9ff" stroke="${OY}" stroke-width="3.5"/><circle cx="0" cy="-14" r="3" fill="${OY}"/><path d="M-6 4l4 4 8-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity="0"/></g></g>
- ${arms('#f7f2ff',OY)}
+ ${ACC_NECK(OY,'R')}${arms('#f7f2ff',OY)}
 </g></g></g>`;}
 
 /* 表情 CSS（每個表情一條規則） */
 const FACES=['idle','happy','love','shy','wow','sleep','cry','pout','star','wink','whisper'];
-$('faceCss').textContent=FACES.map(f=>`.ch[data-f=${f}] .f-${f}{display:inline}`).join('');
+const ACC={head:[['beret','貝雷帽','🎨',0],['bow','大蝴蝶結','🎀',0],['flower','花圈','🌸',{lv:1}],['party','派對帽','🎉',{lv:1}],['bunny','兔耳髮箍','🐰',{lv:2}],['crown','小皇冠','👑',{lv:3}],['santa','聖誕帽','🎅',{month:12}],['night','睡帽','🌙',{mem:10}]],
+  face:[['glasses','圓眼鏡','👓',0],['stickers','星星貼紙','⭐',0],['heartglasses','愛心墨鏡','😎',{lv:3}],['mustache','小鬍子','🥸',{mem:10}]],
+  neck:[['scarf','圍巾','🧣',0],['bowtie','領結','🎩',0],['halfheart','閨蜜項鍊','💞',{lv:2}],['bell','鈴鐺','🔔',{mem:10}]]};
+$('faceCss').textContent=FACES.map(f=>`.ch[data-f=${f}] .f-${f}{display:inline}`).join('')+
+  Object.entries(ACC).map(([slot,list])=>list.map(([id])=>`.ch[data-${slot}=${id}] .acc-${slot}-${id}{display:inline}`).join('')).join('');
 
 const pJ=$('pJ'),pY=$('pY');pJ.innerHTML=JUJU();pY.innerHTML=YUYU();
 const C={J:{pos:pJ,ch:pJ.firstElementChild,say:$('sayJ')},Y:{pos:pY,ch:pY.firstElementChild,say:$('sayY')}};
@@ -777,6 +847,8 @@ const MEM=[
  ['allhappy','最開心的一天','肚子飽飽、玩得好開心、睡得好飽，還被抱得滿滿。','讓兩人的四種需求都到 90 以上'],
  ['game','第一次接草莓','甜湯碗接住了好多點心，也接住了好多笑聲。','玩一次接草莓小遊戲'],
  ['gamepro','接草莓高手','一局接到 30 分以上！啾啾說要拜你為師。','接草莓拿到 30 分以上'],
+ ['dressup','第一次換裝','啾啾在鏡子前轉了三圈，芋芋說「好啦好啦很可愛」。','打開衣櫃幫她們換裝'],
+ ['twins','閨蜜裝','穿一樣的走在路上，全世界都知道我們是閨蜜。','讓兩人戴上同款配件'],
  ['rps_tie','心有靈犀','猜拳連續平手三次，這就是默契吧。','猜拳時的稀有事件',1],
  ['forever','一輩子的閨蜜','到變成老麻糬，都要在一起。','閨蜜值升到最高'],
  ['story','一碗甜湯的約定','秘密回憶：她們第一次相遇的那碗紅豆湯。','集滿其他所有回憶',1],
@@ -949,6 +1021,81 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight','a','d'].includes(e.key))G.keyDir=0});
 document.addEventListener('visibilitychange',()=>{if(G.on){G.paused=document.hidden;G.last=performance.now()}});
 addEventListener('resize',()=>{if(!$('game').hidden){gLayout();gPlace()}});
+
+/* ---------- 閨蜜衣櫃 ---------- */
+const SETS=[['necklace','閨蜜項鍊組','兩半愛心合起來是一顆',{J:{neck:'halfheart'},Y:{neck:'halfheart'}}],
+  ['beret','雙胞胎貝雷帽','文青閨蜜出門去',{J:{head:'beret',face:'glasses'},Y:{head:'beret',face:'glasses'}}],
+  ['party','生日派對','今天是誰生日？',{J:{head:'party',neck:'bowtie'},Y:{head:'party',neck:'bowtie'}}],
+  ['pajama','睡衣派對','聊天聊到天亮',{J:{head:'night'},Y:{head:'night'}}],
+  ['xmas','聖誕節','一起等聖誕老公公',{J:{head:'santa',neck:'scarf'},Y:{head:'santa',neck:'scarf'}}],
+  ['idol','甜心偶像','閃亮登場！',{J:{head:'crown',face:'heartglasses'},Y:{head:'crown',face:'heartglasses'}}],
+  ['bunny','兔兔閨蜜','蹦蹦跳跳',{J:{head:'bunny',neck:'bell'},Y:{head:'bunny',neck:'bell'}}],
+  ['garden','花園野餐','春天的約會',{J:{head:'flower',face:'stickers'},Y:{head:'flower',face:'stickers'}}]];
+const SLOTS=[['head','頭飾'],['face','臉部'],['neck','頸部']];
+const itemOf=(slot,id)=>ACC[slot].find(x=>x[0]===id);
+const memN=()=>Object.keys(mem).filter(k=>MEM.some(x=>x[0]===k)).length;
+function reqText(r){return r.lv?`閨蜜值到「${LV[r.lv][1]}」`:r.mem?`收集 ${r.mem} 張回憶`:r.month?`${r.month} 月限定`:''}
+function isOpen(r){if(!r)return true;if(r.lv)return lvOf(love)>=r.lv;if(r.mem)return memN()>=r.mem;if(r.month)return new Date().getMonth()+1===r.month;return true}
+let outfit={J:{},Y:{}};try{const o=JSON.parse(localStorage.getItem('besties-outfit'));if(o&&o.J&&o.Y)outfit=o}catch{}
+const saveOutfit=()=>{try{localStorage.setItem('besties-outfit',JSON.stringify(outfit))}catch{}};
+function dress(el,o){SLOTS.forEach(([s])=>{if(o[s])el.dataset[s]=o[s];else delete el.dataset[s]})}
+function dressAll(){dress(C.J.ch,outfit.J);dress(C.Y.ch,outfit.Y);dress(gJ,outfit.J);dress(gY,outfit.Y);
+  if(wdJ){dress(wdJ,outfit.J);dress(wdY,outfit.Y)}}
+// 衣櫃預覽
+let wdJ=null,wdY=null,wdWho='J',wdChanged=false;
+$('wdSvg').innerHTML=`<g transform="translate(14 0)"><g class="pos" style="transform:translate(40px,0)">${JUJU()}</g></g><g transform="translate(326 0)"><g class="pos" style="transform:translate(-40px,0)">${YUYU()}</g></g>`;
+wdJ=$('wdSvg').querySelector('.juju');wdY=$('wdSvg').querySelector('.yuyu');
+const wdT={};
+function wdSay(w,t){const e=$('wdSay'+w);e.textContent=t;e.classList.add('on');clearTimeout(wdT[w]);wdT[w]=setTimeout(()=>e.classList.remove('on'),2000);}
+function wdHop(el,f){el.dataset.f=f;const g=el.closest('g.pos');g.classList.remove('hop');void g.getBBox();g.classList.add('hop');setTimeout(()=>{g.classList.remove('hop');el.dataset.f='happy'},900);}
+const LIKE={J:['好看嗎？（轉圈圈）','嘿嘿，有點害羞…','這個好可愛！'],Y:['我穿什麼都好看吧～','嗯，還不錯！','這個超適合我！']};
+const COMPLIMENT={J:['芋芋好帥！','哇～芋芋好可愛！'],Y:['啾啾超可愛的啦','笨蛋，太可愛了吧']};
+function twinsCheck(){const same=SLOTS.some(([s])=>outfit.J[s]&&outfit.J[s]===outfit.Y[s]);
+  if(same){const neck=outfit.J.neck==='halfheart'&&outfit.Y.neck==='halfheart';
+    setTimeout(()=>{wdSay('J',neck?'兩半合起來是一顆心！':'我們穿一樣的！');wdSay('Y',neck?'這樣大家都知道我們是閨蜜了':'閨蜜裝～！');
+      wdHop(wdJ,'love');wdHop(wdY,'star');memory('twins');},700);}
+  return same;}
+function wdPaint(){
+  $('wdTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.who===wdWho));
+  if(wdWho==='set'){$('wdList').innerHTML='<div class="sets">'+SETS.map(([id,n,d,o])=>{
+      const req=Object.values(o).flatMap(x=>Object.entries(x).map(([s,i])=>itemOf(s,i)[3])).find(r=>!isOpen(r));
+      return `<button data-set="${id}" class="${req?'locked':''}" ${req?`aria-disabled="true" title="還沒解鎖：${reqText(req)}"`:''}>${req?'🔒 ':''}<b>${n}</b><small>${req?'解鎖條件：'+reqText(req):d}</small></button>`}).join('')+'</div>';return}
+  $('wdList').innerHTML=SLOTS.map(([slot,name])=>`<div class="cat">${name}</div><div class="items">`+
+    ACC[slot].map(([id,n,ic,r])=>{const open=isOpen(r),on=outfit[wdWho][slot]===id;
+      return `<button data-slot="${slot}" data-id="${id}" aria-pressed="${on}" class="${open?'':'locked'}" ${open?'':`aria-disabled="true" title="還沒解鎖：${reqText(r)}"`}>${open?ic:'🔒'} ${n}${open?'':`<small>${reqText(r)}</small>`}</button>`}).join('')+'</div>').join('');}
+$('wdTabs').addEventListener('click',e=>{const b=e.target.closest('[data-who]');if(!b)return;wdWho=b.dataset.who;wdPaint();});
+$('wdList').addEventListener('click',e=>{
+  const st=e.target.closest('[data-set]');
+  if(st){if(st.classList.contains('locked')){wdSay('Y','這套還沒解鎖喔～'+st.title.replace('還沒解鎖：','（')+'）');return}
+    const o=SETS.find(x=>x[0]===st.dataset.set)[3];outfit={J:{...o.J},Y:{...o.Y}};wdChanged=true;saveOutfit();dressAll();
+    wdSay('J',rnd(LIKE.J));wdSay('Y',rnd(LIKE.Y));wdHop(wdJ,'happy');wdHop(wdY,'wink');twinsCheck();memory('dressup');needUp('J',{f:5});needUp('Y',{f:5});return}
+  const b=e.target.closest('[data-slot]');if(!b)return;
+  if(b.classList.contains('locked')){const r=itemOf(b.dataset.slot,b.dataset.id)[3];wdSay(wdWho,'還不能穿…要'+reqText(r)+'喔');return}
+  const slot=b.dataset.slot,id=b.dataset.id,w=wdWho,o=OTHER[w];
+  outfit[w][slot]=outfit[w][slot]===id?undefined:id;if(!outfit[w][slot])delete outfit[w][slot];
+  wdChanged=true;saveOutfit();dressAll();wdPaint();
+  if(outfit[w][slot]){wdSay(w,rnd(LIKE[w]));wdHop(w==='J'?wdJ:wdY,w==='J'?'happy':'wink');setTimeout(()=>wdSay(o,rnd(COMPLIMENT[o])),600);
+    if(!twinsCheck())memory('dressup');else memory('dressup');needUp(w,{f:4});}
+  else wdSay(w,'換回原本的樣子～');});
+$('wdNone').onclick=()=>{outfit={J:{},Y:{}};saveOutfit();dressAll();wdPaint();wdSay('J','清清爽爽～');wdSay('Y','原味最好看！');};
+function wdOpen(){if(busy)return;busy=true;wdChanged=false;$('wd').hidden=false;wdJ.dataset.f='happy';wdY.dataset.f='happy';wdPaint();
+  wdSay('J','要幫我們換衣服嗎？');setTimeout(()=>wdSay('Y','挑好看一點的喔！'),500);$('wdClose').focus();}
+function wdClose(after){$('wd').hidden=true;busy=false;lastAct=Date.now();$('wdOpen').focus();
+  if(after)return after();
+  if(wdChanged){set('J',{f:'happy'});set('Y',{f:'wink'});hop('J');hop('Y');say('J','好看嗎？（轉圈圈）');say('Y','我們是全世界最可愛的閨蜜！');setTimeout(()=>{if(!busy)reset()},2000);}}
+$('wdOpen').onclick=wdOpen;$('wdClose').onclick=()=>wdClose();
+$('wdSnap').onclick=()=>wdClose(()=>run(SHOW.selfie));
+$('wd').addEventListener('click',e=>{if(e.target===$('wd'))wdClose()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('wd').hidden)wdClose()});
+// 解鎖新衣服時提醒
+let knownOpen=null;try{knownOpen=JSON.parse(localStorage.getItem('besties-open'))}catch{}
+function checkUnlocks(){const now=Object.values(ACC).flat().filter(x=>isOpen(x[3])).map(x=>x[0]);
+  if(knownOpen){const fresh=now.filter(x=>!knownOpen.includes(x));
+    fresh.forEach(id=>{const it=Object.values(ACC).flat().find(x=>x[0]===id);toast(`👗 衣櫃解鎖新配件！<small>${it[2]} ${it[1]}</small>`)});}
+  knownOpen=now;try{localStorage.setItem('besties-open',JSON.stringify(now))}catch{}}
+const _addLove=addLove;addLove=function(n){_addLove(n);checkUnlocks()};
+const _memory=memory;memory=function(id,svg){_memory(id,svg);checkUnlocks()};
+dressAll();checkUnlocks();
 
 /* ---------- 芋芋表情表 ---------- */
 const YF=[['idle','none','平常','長睫毛＋開心小嘴'],['star','up','超興奮','招牌星星眼'],['wink','none','眨眼','吐舌頭耍可愛'],['whisper','mouth','說悄悄話','瞇眼偷偷講'],
