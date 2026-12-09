@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>單字貪食蛇</title>
+<link rel="artifact-thumbnail" href="vocab-thumb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE 下課十分鐘搶著玩的手機小遊戲：快、吵、輸了馬上想再來一次
+   IDEA 數學課的方格紙就是棋盤，原子筆畫的蛇在格子裡吃字母，身上一路寫出拼好的單字
+   PICTURE 正中一個方格棋盤：螢光綠的蛇、圓形字母幣、閃亮道具；上方是要拼的中文和字格
+   COLOUR 方格紙白 + 原子筆藍，螢光綠是蛇，螢光黃是重點和道具，紅筆是錯誤
+   TYPE LXGW 文楷做標題和中文，Andika 做所有英文字母（給學英文的人看、不易混淆）
+   LAYOUT 電腦：棋盤在左、題目與分數在右；手機：題目、棋盤、方向鍵由上到下 */
+:root{color-scheme:light dark;--paper:light-dark(#fbfaf3,#161a25);--grid:light-dark(#dde6f1,#252c3e);--pen:light-dark(#1f3fae,#a9bcff);--ink:light-dark(#1b2233,#eef0f7);--dim:light-dark(#566078,#a3abbe);--red:light-dark(#e0322c,#ff6a5c);--hi:#ffe14d;--snake:light-dark(#6fe0a8,#4fcf8f);--card:light-dark(#ffffff,#1f2537);--line:light-dark(#cfd8e6,#323a52);--ok:light-dark(#15924a,#5fe39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:26px 26px;min-height:100svh}
+.wrap{max-width:980px;margin:0 auto;padding:10px max(3vw,16px) 24px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font:700 clamp(26px,4.4vw,40px)/1.05 "LXGW WenKai TC",serif;margin:0;color:var(--pen)}
+h1 small{display:block;font:14px/1.4 "Noto Sans TC",sans-serif;color:var(--dim);margin-top:4px}
+.en{font-family:Andika,system-ui,sans-serif}
+button{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:2px solid var(--pen);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer;box-shadow:3px 3px 0 var(--pen);touch-action:manipulation}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--pen)}
+button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
+.pri{background:var(--pen);color:var(--paper);font-weight:700}
+.flat{box-shadow:none;border-color:var(--line)}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;margin-top:12px;align-items:start}
+.boardcol{display:flex;flex-direction:column;align-items:center;gap:10px}
+.board{position:relative;width:min(100%,calc(100svh - 120px),600px);aspect-ratio:1;border:2px solid var(--pen);border-radius:12px;background:var(--card);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;inset:0;background:color-mix(in srgb,var(--card) 88%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;text-align:center;overflow:auto;z-index:3}
+.ov.scroll{justify-content:flex-start}
+.ov>.box{margin:auto}
+.ov.menu{background:color-mix(in srgb,var(--card) 35%,transparent)}
+.box{background:var(--card);border:2px solid var(--pen);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:5px 5px 0 var(--pen);max-width:100%}
+.ov[hidden]{display:none}
+.ov h2{margin:0;font:700 clamp(30px,6vw,44px)/1.1 "LXGW WenKai TC",serif;color:var(--pen)}
+.ov p{margin:0;max-width:440px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.seg button{min-height:40px;padding:0 12px;box-shadow:none;border-color:var(--line)}
+.seg button[aria-pressed=true]{background:var(--hi);color:#1b2233;border-color:var(--pen);font-weight:700}
+.lab{font-size:13px;color:var(--dim);margin-bottom:-6px}
+.big{font-size:20px;min-height:54px;padding:0 34px}
+.toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--card);border:2px solid var(--pen);border-radius:12px;padding:4px 14px;font-weight:700;white-space:nowrap;z-index:2;pointer-events:none;box-shadow:3px 3px 0 var(--pen);transition:opacity .3s}
+.toast[hidden]{display:block;opacity:0}
+.toast .en{font-size:22px;color:var(--pen)}
+.panel{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:2px solid var(--pen);border-radius:14px;padding:12px 14px}
+.hud{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hearts{display:flex;gap:2px}.hearts svg{width:24px;height:24px}
+.stat{font-size:14px;color:var(--dim);white-space:nowrap}.stat b{font-size:20px;color:var(--pen);font-variant-numeric:tabular-nums}
+.sp{flex:1}
+.target{text-align:center}
+.target .zh{font:700 clamp(26px,5vw,34px)/1.2 "LXGW WenKai TC",serif}
+.target .pos{font:14px Andika,sans-serif;color:var(--dim)}
+.slots{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.slots span{width:clamp(22px,6vw,30px);height:38px;border-bottom:3px solid var(--line);display:grid;place-items:center;font:700 clamp(20px,5vw,26px) Andika,sans-serif;color:var(--pen)}
+.slots span.now{border-color:var(--red)}
+.slots span.ghost{color:color-mix(in srgb,var(--dim) 45%,transparent)}
+.slots span.done{border-color:var(--pen)}
+.power{font-size:14px;min-height:22px;color:var(--dim)}
+.power b{background:var(--hi);color:#1b2233;border-radius:6px;padding:0 6px}
+.help{font-size:14px;color:var(--dim)}.help b{color:var(--ink)}
+.help p{margin:4px 0}
+.pad{display:none;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:8px;justify-content:center}
+.pad button{min-height:0;padding:0;font-size:22px;border-radius:14px}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}.pad .p{grid-column:3;grid-row:1;font-size:14px}
+.res{width:100%;max-width:520px;text-align:left}
+.res h3{font:700 19px "LXGW WenKai TC",serif;margin:14px 0 6px;color:var(--red)}
+.res .ok h3{color:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:14px;background:var(--paper)}
+.ex{border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--card)}
+.ex .w{font:700 24px Andika,sans-serif;color:var(--pen)}
+.ex .why{color:var(--red);font-size:15px;margin:4px 0}
+.ex .s{font:18px/1.45 Andika,sans-serif;margin:4px 0 0}
+.ex .tip{background:color-mix(in srgb,var(--hi) 35%,var(--card));border-radius:8px;padding:4px 8px;margin-top:6px;font-size:15px}
+.listen{min-height:34px;font-size:13px;padding:0 10px;box-shadow:none;border-color:var(--line);vertical-align:middle}
+mark{background:linear-gradient(transparent 45%,var(--hi) 45% 92%,transparent 92%);color:inherit}
+.note{font-size:13px;color:var(--dim)}
+.newbest{background:var(--hi);color:#1b2233;border-radius:8px;padding:2px 10px;font-weight:900}
+.lb{list-style:none;padding:0;margin:4px 0;width:100%;max-width:480px;text-align:left}
+.lb li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;grid-template-areas:"rk nk sc" "rk tg sc";column-gap:10px;align-items:center;padding:6px 8px;border-bottom:1px dashed var(--line)}
+.lb li:has(button){grid-template-columns:2em minmax(0,1fr) auto auto;grid-template-areas:"rk nk sc del" "rk tg sc del"}
+.lb li.me{background:color-mix(in srgb,var(--hi) 40%,transparent);border-radius:8px}
+.lb li.empty{display:block;color:var(--dim);text-align:center}
+.lb .rk{grid-area:rk;font:700 18px Andika,sans-serif;color:var(--dim);text-align:center}
+.lb .rk.r1{color:#d4a000;font-size:22px}.lb .rk.r2{color:#8a96a8;font-size:20px}.lb .rk.r3{color:#b8733a;font-size:20px}
+.lb .nk{grid-area:nk;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .tg{grid-area:tg;font-size:12px;color:var(--dim)}
+.lb b{grid-area:sc;font:700 20px Andika,sans-serif;color:var(--pen);font-variant-numeric:tabular-nums}
+.lb button{grid-area:del}
+.mini .lb li{padding:4px 2px}.mini .lb b{font-size:17px}
+.mini h3{margin:0 0 2px;font:700 18px "LXGW WenKai TC",serif;color:var(--pen)}
+.nickrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.nickrow input{font:inherit;font-size:16px;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);color:var(--ink);width:min(220px,60vw)}
+.lbline{display:flex;flex-direction:column;align-items:center;gap:8px}
+@media(max-width:820px){.mini{display:none}.game{grid-template-columns:minmax(0,1fr)}.panel{order:-1}.help{display:none}.pad{display:grid}.board{width:min(100%,calc(100svh - 330px),560px);min-width:min(100%,280px)}.card{padding:8px 12px}.target .zh{font-size:26px}}
+@media(hover:none){.pad{display:grid}}
+@media(max-width:820px){.ov.scroll,.ov.menu{position:fixed;inset:0;z-index:30;background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:26px 26px;border-radius:0}.ov.scroll>*{flex:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>單字貪食蛇<small>國中七～九年級・照順序吃字母，把單字拼出來</small></h1>
+  <button class="flat" id="mute" style="white-space:nowrap;flex:none" aria-pressed="false">音效：開</button>
+</header>
+<div class="game">
+  <div class="boardcol">
+    <div class="board" id="board">
+      <canvas id="cv" aria-label="貪食蛇棋盤"></canvas>
+      <div class="toast" id="toast" hidden></div>
+      <div class="ov" id="ov"></div>
+    </div>
+    <div class="pad" id="pad" aria-label="方向鍵">
+      <button class="u" data-dir="0,-1" aria-label="上">▲</button><button class="p flat" data-pause>暫停</button>
+      <button class="l" data-dir="-1,0" aria-label="左">◀</button><button class="d" data-dir="0,1" aria-label="下">▼</button><button class="r" data-dir="1,0" aria-label="右">▶</button>
+    </div>
+  </div>
+  <aside class="panel">
+    <div class="card">
+      <div class="hud"><div class="hearts" id="hearts"></div><span class="sp"></span><span class="stat">分數 <b id="score">0</b></span><span class="stat">最佳 <b id="best">0</b></span></div>
+    </div>
+    <div class="card target" aria-live="polite">
+      <div class="zh" id="zh">準備開始</div>
+      <div><span class="pos" id="pos"></span> <button class="listen" id="hear" hidden>聽發音（提示）</button></div>
+      <div class="slots" id="slots"></div>
+      <div class="power" id="power"></div>
+    </div>
+    <div class="card help">
+      <p><b>玩法</b>：上面給中文，照順序吃字母拼出英文。吃錯字母蛇會縮短，撞牆或撞到自己扣一顆愛心。</p>
+      <p><b>道具</b>：<b>慢</b> 讓時間變慢、<b>亮</b> 讓正確字母發光、<b>盾</b> 擋下一次吃錯。</p>
+      <p><b>連擊</b>：一個字都沒吃錯就算完美，連續完美分數加倍。</p>
+      <p><b>操作</b>：方向鍵或 WASD，空白鍵暫停。手機在棋盤上滑動或用方向鍵。</p>
+    </div>
+    <div class="card mini"><h3>排行榜</h3><div class="note" id="minititle"></div><ol class="lb" id="minilist"></ol><button class="flat" data-board>完整排行榜</button></div>
+  </aside>
+</div>
+</div>
+<span id="probe" style="position:absolute;width:0;height:0;overflow:hidden"><i style="color:var(--pen)"></i><i style="color:var(--ink)"></i><i style="color:var(--grid)"></i><i style="color:var(--card)"></i><i style="color:var(--red)"></i><i style="color:var(--snake)"></i><i style="color:var(--dim)"></i><i style="color:var(--paper)"></i></span>
+<script>
+{
+/* 單字：英文|詞性|中文|例句（~ 是單字的位置）|例句翻譯|記憶小撇步 */
+const DATA={
+7:`breakfast|n.|早餐|I eat ~ at seven every morning.|我每天早上七點吃早餐。|break（打破）+ fast（禁食）：打破一整晚沒吃東西的那一餐。
+hungry|adj.|飢餓的|I didn't eat lunch, so I'm very ~ now.|我沒吃午餐，所以現在很餓。|hungry（餓）和 angry（生氣）只差一個 h：餓到會生氣。
+favorite|adj.|最喜愛的|Blue is my ~ color.|藍色是我最喜歡的顏色。|favor 是「喜愛」，加上 -ite 變成「最愛的」。英式拼法是 favourite。
+weekend|n.|週末|We often go hiking on the ~.|我們常在週末去爬山。|week（週）+ end（結束）＝一週的尾巴。
+classmate|n.|同學|Tom is my ~. We sit next to each other.|湯姆是我同學，我們坐隔壁。|class（班級）+ mate（夥伴）＝同班的夥伴。
+library|n.|圖書館|You can borrow books from the ~.|你可以向圖書館借書。|在圖書館「借」書；書店是 bookstore，是「買」書。
+delicious|adj.|美味的|This beef noodle soup is ~! I want more.|這碗牛肉麵好好吃！我還要。|形容食物好吃，比 good 更強烈。
+always|adv.|總是|He is ~ late for school. He never comes on time.|他上學總是遲到，從來不準時。|頻率副詞：always 100% > usually > often > sometimes > never 0%。
+sometimes|adv.|有時候|I ~ walk to school, but usually I take the bus.|我有時走路上學，但通常搭公車。|some（一些）+ times（次數）＝有些時候。
+afraid|adj.|害怕的|My little sister is ~ of dogs.|我妹妹怕狗。|固定搭配 be afraid of + 名詞，像 be afraid of snakes。
+brush|v.|刷|Don't forget to ~ your teeth before bed.|睡前別忘了刷牙。|brush 也可以當名詞「刷子」，toothbrush 就是牙刷。
+kitchen|n.|廚房|Dad is cooking dinner in the ~.|爸爸正在廚房煮晚餐。|別和 chicken（雞）搞混：在 kitchen 裡煮 chicken。
+umbrella|n.|雨傘|Take an ~ with you. It's going to rain.|帶把傘，快下雨了。|u 是母音開頭，所以前面用 an：an umbrella。
+tired|adj.|疲累的|After the basketball game, I felt very ~.|打完籃球後我覺得很累。|tired 累；tire 是輪胎。累到像洩了氣的輪胎。
+hobby|n.|嗜好|My ~ is drawing comics.|我的嗜好是畫漫畫。|複數是 hobbies，y 改 i 加 es。
+practice|v.|練習|You need to ~ English every day.|你需要每天練習英文。|Practice makes perfect. 熟能生巧。
+wait|v.|等待|Please ~ for me at the bus stop.|請在公車站等我。|wait for + 人；weight（重量）發音一模一樣。
+sell|v.|賣|They ~ fresh fruit at the night market.|他們在夜市賣新鮮水果。|sell 賣 ↔ buy 買。過去式是 sold。
+cheap|adj.|便宜的|This T-shirt is only 100 dollars. It's very ~.|這件 T 恤只要一百元，很便宜。|cheap 便宜 ↔ expensive 昂貴。
+expensive|adj.|昂貴的|This phone costs 50,000 dollars. It's too ~ for me.|這支手機五萬元，對我來說太貴了。|ex + pens（錢）+ ive：要掏出很多錢的。
+weather|n.|天氣|How is the ~ in Taipei today? Is it sunny?|今天台北天氣如何？是晴天嗎？|weather 天氣和 whether（是否）發音相同。
+season|n.|季節|Summer is the hottest ~ of the year.|夏天是一年中最熱的季節。|四季：spring, summer, fall/autumn, winter。
+dangerous|adj.|危險的|It's ~ to swim in the river alone.|一個人在河裡游泳很危險。|danger（危險，名詞）+ -ous（形容詞字尾）。
+visit|v.|拜訪|We ~ our grandparents every Sunday.|我們每週日去探望祖父母。|visitor 就是訪客。
+borrow|v.|借入|Can I ~ your eraser? I forgot mine.|我可以借你的橡皮擦嗎？我忘了帶。|borrow 是「向別人借進來」；lend 是「借出去給別人」。
+lend|v.|借出|I forgot my pen. Could you ~ me yours?|我忘了帶筆，你可以借我你的嗎？|lend + 人 + 東西：把東西借「出去」給別人。
+remember|v.|記得|Please ~ to close the window when you leave.|離開時請記得關窗。|remember ↔ forget。re（再）+ member：再想起來一次。
+forget|v.|忘記|Don't ~ your homework tomorrow!|明天別忘了帶作業！|for + get：拿到了又丟掉 → 忘記。過去式 forgot。
+quiet|adj.|安靜的|Please be ~ in the library.|在圖書館請保持安靜。|quiet（安靜）和 quite（相當）的 e、t 位置相反。
+thirsty|adj.|口渴的|I'm so ~. Can I have some water?|我好渴，可以給我一點水嗎？|thirsty 渴 vs thirty（三十）：多了 s 就口渴了。
+neighbor|n.|鄰居|Our ~ next door has a cute dog.|我們隔壁的鄰居有一隻可愛的狗。|gh 不發音，念起來像 NAY-ber。
+tomorrow|adv.|明天|We will have a math test ~.|我們明天有數學考試。|一個 m、兩個 r：to-mor-row。
+bored|adj.|感到無聊的|I'm ~. There is nothing to do at home.|我好無聊，在家沒事做。|人「感到」無聊用 bored；事情「令人」無聊用 boring。
+healthy|adj.|健康的|Eating vegetables keeps you ~.|吃蔬菜讓你保持健康。|health（健康，名詞）+ y ＝ 健康的。
+mouth|n.|嘴巴|Don't talk with food in your ~.|嘴裡有食物時不要說話。|mouth 嘴巴、month 月份：u 和 n 不同。
+museum|n.|博物館|We saw old dinosaur bones at the ~.|我們在博物館看到古老的恐龍骨頭。|念 mu-SEE-um，重音在中間。
+homework|n.|作業|I always finish my ~ before dinner.|我總是在晚餐前寫完作業。|home（家）+ work（工作）＝帶回家做的功課。不可數，不加 s。
+dictionary|n.|字典|You can look up new words in the ~.|你可以在字典裡查生字。|diction（用字）+ ary（放東西的地方）＝收字的地方。
+birthday|n.|生日|Happy ~! Here is a gift for you.|生日快樂！這是給你的禮物。|birth（出生）+ day（日子）＝出生的那一天。
+bedroom|n.|臥室|My ~ is small, but I love it.|我的臥室很小，但我很喜歡。|bed（床）+ room（房間）＝放床的房間。
+vegetable|n.|蔬菜|A carrot is a ~.|紅蘿蔔是一種蔬菜。|veg-e-ta-ble：中間的 e 幾乎不發音，拼的時候最容易漏掉。
+sandwich|n.|三明治|Mom made a ham ~ for my lunch.|媽媽幫我做了火腿三明治當午餐。|相傳是英國的三明治伯爵（Earl of Sandwich）發明的。
+elephant|n.|大象|An ~ has a long nose and big ears.|大象有長鼻子和大耳朵。|ph 念 /f/；母音開頭，前面用 an。
+rabbit|n.|兔子|The white ~ is eating a carrot.|那隻白兔正在吃紅蘿蔔。|中間兩個 b：ra-bb-it。
+monkey|n.|猴子|The ~ climbed up the tree quickly.|猴子很快地爬上樹。|複數是 monkeys：y 前面是母音，直接加 s。
+sweater|n.|毛衣|It's cold outside. Put on your ~.|外面很冷，穿上你的毛衣。|sweat（流汗）+ er：穿了會流汗的衣服。
+jacket|n.|夾克|Take your ~ with you. It's windy.|帶著你的夾克，外面風很大。|jack + et，ck 一起念 /k/。
+angry|adj.|生氣的|Dad was ~ because I broke the window.|我打破窗戶，所以爸爸很生氣。|angry（生氣）和 hungry（餓）只差一個 h。
+careful|adj.|小心的|Be ~! The floor is wet.|小心！地板是濕的。|care（小心）+ ful（充滿）。-ful 結尾只有一個 l。
+difficult|adj.|困難的|This math problem is too ~ for me.|這題數學對我來說太難了。|dif-fi-cult，有兩個 f。相反詞 easy。
+popular|adj.|受歡迎的|This singer is very ~ with teenagers.|這位歌手很受青少年歡迎。|popul（人民）+ ar：很多人喜歡的。
+beautiful|adj.|美麗的|What a ~ sunset!|好美的夕陽！|beauty 把 y 改 i 再加 ful；注意 eau 這三個字母。
+interesting|adj.|有趣的|This story is very ~. I want to read more.|這個故事很有趣，我想多讀一點。|事情「令人」有趣用 interesting；人「感到」有興趣用 interested。
+important|adj.|重要的|It's ~ to drink enough water every day.|每天喝足夠的水很重要。|名詞 importance（重要性）。
+believe|v.|相信|I can't ~ it! We won the game!|我不敢相信！我們贏了！|口訣：Never believe a lie.（believe 裡面藏著 lie）
+answer|v.|回答|Please ~ the question in English.|請用英文回答這個問題。|w 不發音，念 AN-ser。
+arrive|v.|抵達|What time will the train ~ in Taichung?|火車幾點會到台中？|arrive in + 大地方（城市）；arrive at + 小地方（車站）。
+carry|v.|搬；攜帶|Can you help me ~ this heavy box?|你可以幫我搬這個重箱子嗎？|car（車）+ ry：像車子一樣載東西。兩個 r。
+choose|v.|選擇|You can ~ one cake from the menu.|你可以從菜單上選一塊蛋糕。|choose 有兩個 o；過去式 chose 只有一個 o。
+worry|v.|擔心|Don't ~. Everything will be fine.|別擔心，一切都會沒事的。|worry about + 事情。兩個 r。
+hurry|v.|趕快|We need to ~, or we'll miss the bus.|我們得快一點，不然會錯過公車。|in a hurry ＝ 匆匆忙忙。兩個 r。
+travel|v.|旅行|I want to ~ around the world someday.|我希望有一天能環遊世界。|traveler 是旅行者。
+climb|v.|爬|Let's ~ the mountain this weekend.|這週末我們去爬山吧。|結尾的 b 不發音，念 /klaɪm/。
+dream|n.|夢想|My ~ is to become a doctor.|我的夢想是當醫生。|dream 也可以當動詞「做夢」。
+restaurant|n.|餐廳|We had dinner at a Japanese ~.|我們在一家日本餐廳吃晚餐。|拼字難點：rest-au-rant，中間是 au。
+hospital|n.|醫院|My grandpa is sick and is staying in the ~.|爺爺生病住院了。|hospit 有「招待客人」的意思，hotel 也是它的親戚。
+country|n.|國家|Japan is a beautiful ~.|日本是個美麗的國家。|ou 念 /ʌ/，像 cup 的 u。也有「鄉下」的意思。
+price|n.|價格|The ~ of this bag is 500 dollars.|這個包包的價格是五百元。|price 價格、prize 獎品：c 和 z 不同。
+minute|n.|分鐘|Please wait a ~. I'm coming.|請等一下，我馬上來。|一小時有 60 minutes。
+early|adv.|早地|I go to bed ~ on school nights.|上學日的晚上我很早睡。|early ↔ late。
+banana|n.|香蕉|This ~ is sweet and soft.|這根香蕉又甜又軟。|ba-na-na：一個 b、兩個 n，三個 a 輪流出現。
+chicken|n.|雞；雞肉|We had fried ~ for dinner.|我們晚餐吃了炸雞。|chick（小雞）+ en；ck 一起念 /k/。
+cookie|n.|餅乾|Grandma baked a ~ for each of us.|奶奶幫我們每個人各烤了一塊餅乾。|中間兩個 o：c-oo-k-ie，結尾是 ie 不是 y。
+hamburger|n.|漢堡|I'd like a ~ and a cup of juice.|我想要一個漢堡和一杯果汁。|ham（火腿）+ burger；名字來自德國城市漢堡 Hamburg。
+noodle|n.|麵條|I ate a bowl of beef ~ soup.|我吃了一碗牛肉麵。|兩個 o 念長音 /u/，結尾 -dle。常用複數 noodles。
+potato|n.|馬鈴薯|Mom cut the ~ into small pieces.|媽媽把馬鈴薯切成小塊。|po-ta-to；複數要加 es：potatoes。
+juice|n.|果汁|Would you like some orange ~?|你要來點柳橙汁嗎？|ui 念 /u/，c 念 /s/；不可數名詞。
+teacher|n.|老師|Our English ~ is very kind.|我們的英文老師很親切。|teach（教）+ er（人）＝教書的人。
+student|n.|學生|Every ~ in my class has a phone.|我們班每個學生都有手機。|stud-ent：結尾是 -ent，不是 -ant。
+doctor|n.|醫生|You should see a ~ if you feel sick.|如果你覺得不舒服，應該去看醫生。|結尾是 -or，不是 -er，這是最常拼錯的地方。
+farmer|n.|農夫|The ~ grows rice and corn.|那位農夫種稻米和玉米。|farm（農場）+ er（人）＝在農場工作的人。
+driver|n.|司機|The bus ~ said good morning to us.|公車司機跟我們說早安。|drive（開車）+ r：drive 已經有 e，只加 r。
+pencil|n.|鉛筆|Can I borrow your ~?|我可以借你的鉛筆嗎？|c 念 /s/；結尾是 -cil，不是 -sil。
+eraser|n.|橡皮擦|I used an ~ to fix my mistake.|我用橡皮擦修正我的錯誤。|erase（擦掉）+ r＝用來擦掉的東西。
+notebook|n.|筆記本|Write the new words in your ~.|把新單字寫在你的筆記本裡。|note（筆記）+ book（本子）。
+picture|n.|圖畫；照片|She drew a ~ of her cat.|她畫了一張她的貓的畫。|pic-ture：-ture 念 /tʃɚ/，和 future 同結尾。
+window|n.|窗戶|Please open the ~. It's hot.|請打開窗戶，好熱。|wind（風）+ ow＝讓風進來的洞。
+garden|n.|花園|There are many flowers in the ~.|花園裡有很多花。|gar-den：結尾是 -en，不是 -an。
+bathroom|n.|浴室；廁所|Where is the ~, please?|請問廁所在哪裡？|bath（洗澡）+ room（房間）。
+cloudy|adj.|多雲的|It's ~ today. It may rain later.|今天多雲，等一下可能會下雨。|cloud（雲）+ y＝有雲的。
+windy|adj.|颳風的|It was too ~ to fly a kite.|風太大了，不能放風箏。|wind（風）+ y＝有風的。
+basketball|n.|籃球|Tom plays ~ after school.|Tom 放學後打籃球。|basket（籃子）+ ball（球）＝投進籃子的球。
+baseball|n.|棒球|Taiwan has many great ~ players.|台灣有很多很棒的棒球選手。|base（壘）+ ball（球）＝跑壘的球。
+swim|v.|游泳|Can you ~ across the pool?|你能游過這個游泳池嗎？|過去式 swam；swimming 要重複 m。
+dance|v.|跳舞|Let's ~ to the music!|我們跟著音樂跳舞吧！|結尾是 -ce，不是 -se。
+listen|v.|聽|Please ~ to me carefully.|請仔細聽我說。|t 不發音！拼字時別忘了中間的 t。後面接 to。
+study|v.|讀書；學習|I ~ English every night.|我每天晚上讀英文。|stu-dy；第三人稱 studies，y 改 i 加 es。
+clean|v.|清潔；打掃|We ~ our classroom every Friday.|我們每週五打掃教室。|ea 念長音 /i/，和 mean、bean 一樣。
+friendly|adj.|友善的|Our new neighbor is very ~.|我們的新鄰居很友善。|friend（朋友）+ ly；注意 friend 是 ie 不是 ei。
+family|n.|家庭；家人|There are five people in my ~.|我家有五個人。|fa-mi-ly：只有一個 m、一個 l。`,
+8:`environment|n.|環境|We should protect the ~ and stop throwing trash.|我們應該保護環境，不亂丟垃圾。|environ（環繞）+ ment：圍繞在我們四周的一切。
+recycle|v.|回收|Please ~ the plastic bottles.|請回收塑膠瓶。|re（再）+ cycle（循環）＝再循環一次。
+pollution|n.|污染|Air ~ from cars makes the sky gray.|汽車造成的空氣污染讓天空灰灰的。|動詞是 pollute（污染）。
+culture|n.|文化|Learning a language helps you understand its ~.|學一種語言能幫你了解它的文化。|形容詞 cultural（文化的）。
+festival|n.|節日|The Dragon Boat ~ is usually in June.|端午節通常在六月。|fest 有「慶祝」的意思，fest-ival 就是慶祝的日子。
+tradition|n.|傳統|Eating moon cakes is a Mid-Autumn ~.|吃月餅是中秋節的傳統。|形容詞 traditional（傳統的）。
+celebrate|v.|慶祝|How do you ~ Chinese New Year with your family?|你和家人怎麼慶祝農曆新年？|名詞 celebration（慶祝活動）。
+decide|v.|決定|I can't ~ which shirt to buy. They are both nice.|我無法決定要買哪件襯衫，兩件都好看。|名詞 decision。decide to + 動詞。
+explain|v.|解釋|Can you ~ this math problem to me? I don't get it.|你能跟我解釋這題數學嗎？我不懂。|ex（出）+ plain（清楚的）＝把事情講清楚。
+improve|v.|改善|Reading every day can ~ your English.|每天閱讀能提升你的英文。|名詞 improvement（進步）。
+discuss|v.|討論|Let's ~ the problem in groups and share our ideas.|我們分組討論這個問題並分享想法吧。|discuss 後面直接接東西，不加 about。
+invite|v.|邀請|I want to ~ you to my birthday party.|我想邀請你來我的生日派對。|名詞 invitation（邀請函）。
+accept|v.|接受|She was happy to ~ the gift from her friend.|她很開心地收下朋友的禮物。|accept 接受 vs except（除了）：開頭 ac 和 ex 不同。
+refuse|v.|拒絕|I ~ to give up! I will try again.|我拒絕放棄！我會再試一次。|refuse to + 動詞。accept ↔ refuse。
+prepare|v.|準備|We need to ~ for the exam next week.|我們需要為下週的考試做準備。|prepare for + 事情。
+serious|adj.|嚴重的；嚴肅的|Don't laugh. This is a ~ problem.|別笑，這是個嚴重的問題。|seriously 是副詞：「認真的嗎？」就是 Seriously?
+nervous|adj.|緊張的|My hands are shaking. I feel ~ before the speech.|我的手在發抖，演講前我好緊張。|nerve（神經）+ ous：神經繃緊的。
+excited|adj.|興奮的|The kids can't wait! They are so ~ about the school trip.|孩子們等不及了！他們對校外教學好興奮。|人感到 excited；事情令人 exciting。
+proud|adj.|驕傲的|My parents are ~ of me because I won the race.|爸媽以我為傲，因為我贏了比賽。|be proud of + 人或事。名詞 pride。
+polite|adj.|有禮貌的|It's ~ to say "thank you" when someone helps you.|別人幫你時說謝謝是有禮貌的。|相反詞 impolite 或 rude。
+honest|adj.|誠實的|The ~ boy returned the lost wallet to its owner.|那個誠實的男孩把遺失的錢包還給失主。|h 不發音，所以是 an honest boy。
+patient|adj.|有耐心的|Be ~. The bus will come in five minutes.|有點耐心，公車五分鐘後就來了。|patient 當名詞是「病人」：病人要有耐心等。
+lazy|adj.|懶惰的|Don't be ~. Get up and clean your room!|別懶惰，起來打掃你的房間！|lazy ↔ hard-working（勤勞的）。
+traffic|n.|交通|There is heavy ~ on the road at 6 p.m.|傍晚六點路上交通很擁擠。|traffic 不可數，不加 s；traffic light 是紅綠燈。
+accident|n.|意外|He hurt his leg in a car ~.|他在一場車禍中傷了腳。|by accident ＝ 意外地、不小心。
+tourist|n.|觀光客|The ~ took lots of photos of Taipei 101.|那位觀光客拍了很多台北 101 的照片。|tour（旅遊）+ ist（人）＝旅遊的人。
+souvenir|n.|紀念品|I bought a key chain as a ~ in Japan.|我在日本買了一個鑰匙圈當紀念品。|來自法文「記得」：讓你記得旅程的東西。
+medicine|n.|藥|Take this ~ three times a day after meals.|這個藥一天三次飯後吃。|medical（醫學的）是它的形容詞親戚。
+dentist|n.|牙醫|I go to the ~ to check my teeth twice a year.|我一年看兩次牙醫檢查牙齒。|dent（牙齒）+ ist（人）＝弄牙齒的人。
+courage|n.|勇氣|It takes ~ to say sorry first.|先說對不起需要勇氣。|en + courage ＝ encourage（給勇氣 → 鼓勵）。
+knowledge|n.|知識|Books give us a lot of ~.|書給我們很多知識。|開頭 k 不發音；know（知道）+ ledge。不可數。
+succeed|v.|成功|If you keep trying, you will ~ one day.|只要你持續努力，總有一天會成功。|名詞 success，形容詞 successful。兩個 c、兩個 e。
+information|n.|資訊|You can find more ~ on the Internet.|你可以在網路上找到更多資訊。|不可數，不能說 an information 或 informations。
+opinion|n.|意見|What's your ~ about this movie? Did you like it?|你對這部電影有什麼看法？喜歡嗎？|In my opinion, ... ＝ 依我看……
+compare|v.|比較|Don't ~ yourself with others. Just do your best.|別拿自己和別人比，盡力就好。|compare A with B ＝ 拿 A 和 B 比較。
+introduce|v.|介紹|Let me ~ myself. My name is Amy.|讓我自我介紹，我叫艾美。|intro（向內）+ duce（帶領）：把人帶進來認識。
+contest|n.|比賽|She won first prize in the speech ~.|她在演講比賽中得到第一名。|con（一起）+ test（測驗）：大家一起比的測驗。
+prize|n.|獎品|The ~ for the winner is a new bike.|冠軍的獎品是一台新腳踏車。|prize 獎品、price 價格：z 和 c 不同。
+schedule|n.|時間表|Let me check my ~ for next week.|我看一下我下週的行程表。|sch 念 /sk/：SKE-jool。
+address|n.|地址|Please write your ~ on the envelope.|請把你的地址寫在信封上。|兩個 d、兩個 s：a-dd-re-ss。
+secret|n.|秘密|Can you keep a ~?|你能保守秘密嗎？|keep a secret ＝ 保守秘密。
+promise|v.|承諾|I ~ I will never be late again.|我保證再也不會遲到了。|pro（向前）+ mise（送出）：先把話送出去。
+mistake|n.|錯誤|Everyone makes a ~ sometimes.|每個人有時都會犯錯。|mis（錯）+ take（拿）＝拿錯了。make a mistake 犯錯。
+advice|n.|建議|My teacher gave me some good ~ about studying.|老師給了我一些關於讀書的好建議。|advice 是名詞（不可數），advise 是動詞。
+decision|n.|決定|Leaving my hometown was a hard ~.|離開家鄉是一個困難的決定。|動詞 decide 變名詞 decision。
+complain|v.|抱怨|Don't ~ about the food. Just eat it.|別抱怨食物了，吃就對了。|complain about + 事情。名詞 complaint。
+imagine|v.|想像|Can you ~ life without phones?|你能想像沒有手機的生活嗎？|image（影像）+ ine：在腦中產生影像。
+notice|v.|注意到|Did you ~ her new haircut?|你有注意到她的新髮型嗎？|notice 也可以當名詞「公告」。
+return|v.|歸還|Please ~ the book to the library by Friday.|請在週五前把書還給圖書館。|re（回）+ turn（轉）＝轉回來。
+share|v.|分享|Let's ~ this pizza.|我們一起分這個披薩吧。|share A with B ＝ 和 B 分享 A。
+solve|v.|解決|Can you ~ this puzzle?|你能解開這個謎題嗎？|名詞 solution（解決辦法）。
+receive|v.|收到|Did you ~ my e-mail yesterday?|你昨天有收到我的電子郵件嗎？|口訣：i 在 e 前面，但在 c 後面要倒過來 → rec-ei-ve。
+follow|v.|跟隨|Please ~ me. I'll show you the way.|請跟著我，我帶你去。|兩個 l、結尾 ow。follow the rules ＝ 遵守規則。
+repeat|v.|重複|Could you ~ that, please?|可以請你再說一次嗎？|re（再）+ peat：再來一次。
+dirty|adj.|髒的|Your shoes are ~. Please clean them.|你的鞋子很髒，請擦乾淨。|dirt（泥土）+ y。相反詞 clean。
+crowded|adj.|擁擠的|The MRT is very ~ in the morning.|早上的捷運非常擁擠。|crowd（人群）+ ed：擠滿人群的。
+terrible|adj.|糟糕的|The weather was ~. It rained all day.|天氣糟透了，下了一整天的雨。|terr（害怕）+ ible：讓人害怕的。兩個 r。
+comfortable|adj.|舒服的|This sofa is very ~.|這張沙發很舒服。|com + fort + able，中間的 fort 很容易拼錯。
+convenient|adj.|方便的|It's ~ to live near an MRT station.|住在捷運站附近很方便。|便利商店就是 convenience store。
+strange|adj.|奇怪的|I heard a ~ noise last night.|我昨晚聽到一個奇怪的聲音。|加上 r 變成 stranger（陌生人）。
+different|adj.|不同的|My sister and I are very ~.|我和我姊姊很不一樣。|be different from ＝ 和……不同。兩個 f。
+embarrassed|adj.|尷尬的|I felt ~ when I fell down in class.|我在課堂上跌倒時覺得好尷尬。|拼字超難：兩個 r、兩個 s。
+grade|n.|成績|I got a good ~ on the English test.|我英文考試得到好成績。|grade 也是「年級」：the eighth grade 八年級。
+subject|n.|科目|Math is my favorite ~.|數學是我最喜歡的科目。|sub（下面）+ ject（丟）。
+author|n.|作者|Who is the ~ of this book?|這本書的作者是誰？|th 念 /θ/：AW-ther。
+audience|n.|觀眾|The ~ clapped after the show.|表演結束後觀眾鼓掌。|audi（聽）+ ence：聽的人。audio 也是「聽」。
+temperature|n.|溫度|The ~ will drop tomorrow.|明天溫度會下降。|tem-per-a-ture，四個音節慢慢拼。
+earthquake|n.|地震|The ~ woke everyone up last night.|那場地震昨晚把大家都震醒了。|earth（地面）+ quake（搖動）。
+typhoon|n.|颱風|There's no school today because of the ~.|因為颱風，今天停課。|發音和中文「颱風」很像，好記！
+garbage|n.|垃圾|Please take out the ~ after dinner.|晚餐後請把垃圾拿出去。|不可數。美式 garbage、英式 rubbish。
+allow|v.|允許|My parents don't ~ me to play games at night.|我爸媽不准我晚上玩遊戲。|allow + 人 + to + 動詞。
+habit|n.|習慣|Reading before bed is a good ~.|睡前閱讀是好習慣。|hab-it：只有一個 b。
+energy|n.|能量；精力|Kids have so much ~!|小孩子精力真旺盛！|en-er-gy：g 念 /dʒ/。
+exercise|v.|運動|You should ~ for 30 minutes a day.|你應該每天運動三十分鐘。|ex-er-cise：結尾是 -cise，不是 -size。
+machine|n.|機器|This ~ makes coffee in one minute.|這台機器一分鐘就能煮好咖啡。|ch 念 /ʃ/，ine 念 /in/，是從法文來的拼法。
+message|n.|訊息；留言|I sent her a ~ but she didn't reply.|我傳訊息給她，但她沒回。|mess + age：中間兩個 s。
+perform|v.|表演；執行|The band will ~ on stage tonight.|樂團今晚將在舞台上表演。|per（完全）+ form（形式）＝完整呈現出來。
+character|n.|角色；性格|Who is your favorite ~ in the story?|故事裡你最喜歡哪個角色？|ch 念 /k/！char-ac-ter，結尾 -er。
+history|n.|歷史|We learn about the past in ~ class.|我們在歷史課學習過去的事。|his + story＝他的故事 → 過去發生的故事。
+science|n.|科學|We did a fun test with water in ~ class.|我們在自然課用水做了一個有趣的實驗。|sc 念 /s/，c 不發音；-ence 結尾。
+language|n.|語言|English is a useful ~.|英文是一種有用的語言。|lang-uage：u 在 g 後面，念 /gw/。
+foreign|adj.|外國的|Can you speak a ~ language?|你會說外語嗎？|g 不發音！for-eign，eign 和 reign 一樣。
+abroad|adv.|在國外|My cousin is studying ~ in Japan.|我表哥在日本留學。|a + broad（寬廣的）＝到廣大的外面去。前面不加 to。
+airport|n.|機場|We got to the ~ two hours early.|我們提早兩小時到機場。|air（空中）+ port（港口）＝空中的港口。
+passenger|n.|乘客|Every ~ must wear a seat belt.|每位乘客都必須繫安全帶。|pass（經過）+ enger；中間兩個 s，注意有個 n。
+journey|n.|旅程|It was a long ~ by train.|那是一段很長的火車之旅。|jour 是法文「天」：一天能走的路程。
+teenager|n.|青少年|As a ~, he loved video games.|他青少年時期很愛玩電動。|teen（十幾歲）+ age（年紀）+ r。
+behavior|n.|行為|The teacher praised her good ~.|老師稱讚她良好的行為。|be + have（表現）+ ior；美式拼法沒有 u。
+weight|n.|重量；體重|He wants to lose ~ this summer.|他想在這個夏天減重。|eigh 念 /e/，和 eight 一樣；g、h 都不發音。
+distance|n.|距離|The ~ from here to school is two kilometers.|從這裡到學校的距離是兩公里。|dis（分開）+ tance＝站開的長度；結尾 -ance。
+rescue|v.|拯救|Firefighters came to ~ the cat.|消防員來救那隻貓。|res-cue：c 念 /k/，結尾 ue。
+ambulance|n.|救護車|Call an ~! He's hurt.|叫救護車！他受傷了。|am-bu-lance：結尾 -ance 不是 -ence。
+fever|n.|發燒|She stayed home with a high ~.|她發高燒待在家裡。|fe-ver：兩個 e，結尾 -er。
+stomach|n.|胃；肚子|My ~ hurts after eating too much.|吃太多後我肚子痛。|ch 念 /k/！sto-mach，是最容易拼錯的字之一。
+collect|v.|收集|My brother likes to ~ stamps.|我哥哥喜歡收集郵票。|col（一起）+ lect（挑選）；兩個 l。
+magazine|n.|雜誌|I read a sports ~ every week.|我每週都看一本運動雜誌。|ma-ga-zine：結尾 -ine 念 /in/。
+novel|n.|小說|This ~ has five hundred pages.|這本小說有五百頁。|nov（新的）+ el；結尾 -el，不是 -le。
+dessert|n.|甜點|Ice cream is my favorite ~.|冰淇淋是我最愛的甜點。|兩個 s，想成甜點要吃兩份（second serving）；desert 一個 s 是沙漠。
+customer|n.|顧客|The shop gives every ~ a free drink.|那家店送每位顧客一杯免費飲料。|custom（習慣）+ er＝習慣來買的人。
+discount|n.|折扣|I bought these shoes at a big ~.|我用很大的折扣買了這雙鞋。|dis（減去）+ count（計算）＝算的時候扣掉。
+wallet|n.|皮夾|I left my ~ at home!|我把皮夾忘在家裡了！|wal-let：兩個 l，結尾 -et。`,
+9:`experience|n.|經驗|She has a lot of ~ in teaching children.|她有很多教小孩的經驗。|當「經驗」不可數；當「一次經歷」可數。
+responsibility|n.|責任|Taking care of a pet is a big ~.|照顧寵物是很大的責任。|response（回應）+ ability（能力）：有能力回應的事。
+opportunity|n.|機會|Don't miss this ~ to study abroad.|別錯過這個出國讀書的機會。|比 chance 更正式，常指好的機會。
+achieve|v.|達成|Work hard, and you will ~ your goal.|努力，你就會達成目標。|名詞 achievement（成就）。i 在 e 前面：ach-ie-ve。
+encourage|v.|鼓勵|Good teachers ~ students to ask questions.|好老師鼓勵學生發問。|en（使）+ courage（勇氣）＝使人有勇氣。encourage 人 to + 動詞。
+depend|v.|依賴|Don't ~ on others too much. Try to do it yourself.|別太依賴別人，試著自己做。|depend on ＝ 依賴、取決於。It depends. 看情況。
+influence|v.|影響|Friends can ~ the choices you make.|朋友會影響你做的選擇。|in（進入）+ flu（流）：流進來改變你。
+suggest|v.|建議|It's raining hard. I ~ that we take a taxi.|雨好大，我建議我們搭計程車。|名詞 suggestion。兩個 g。
+develop|v.|發展|The city plans to ~ new parks for kids.|這個城市計畫開發新的兒童公園。|名詞 development。結尾沒有 e。
+communicate|v.|溝通|We use our phones to ~ with friends.|我們用手機和朋友溝通。|communicate with + 人。名詞 communication。
+protect|v.|保護|Wear a helmet to ~ your head.|戴安全帽保護你的頭。|pro（在前面）+ tect（遮蓋）：擋在前面遮住。
+consider|v.|考慮|Please ~ my idea before you say no.|在拒絕之前請考慮一下我的想法。|consider + V-ing：consider moving（考慮搬家）。
+survive|v.|存活|Plants can't ~ without water and sunlight.|植物沒有水和陽光就無法存活。|sur（超越）+ vive（活）：撐過去活下來。
+disappear|v.|消失|The sun began to ~ behind the mountains.|太陽開始消失在山後。|dis（相反）+ appear（出現）＝消失。
+realize|v.|了解；意識到|I didn't ~ it was so late. I have to go home!|我沒發現已經這麼晚了，我得回家了！|real（真的）+ ize：突然變成「真的」懂了。
+recognize|v.|認出|I didn't ~ you with your new glasses!|你戴新眼鏡我都認不出來了！|re（再）+ cognize（知道）：再次知道 → 認出。
+increase|v.|增加|Prices keep going up. Will they ~ again next year?|物價一直漲，明年還會再漲嗎？|in（向內加）↔ de（往下減）：increase ↔ decrease。
+reduce|v.|減少|We should ~ the use of plastic bags.|我們應該減少使用塑膠袋。|環保 3R：Reduce 減量、Reuse 重複使用、Recycle 回收。
+independent|adj.|獨立的|She lives alone and does everything by herself. She is very ~.|她獨自生活、凡事自己來，非常獨立。|in（不）+ dependent（依賴的）＝不依賴人的。
+confident|adj.|有自信的|Practice a lot, and you will feel more ~ on stage.|多練習，你在台上會更有自信。|名詞 confidence。con（完全）+ fid（相信）。
+curious|adj.|好奇的|Babies are ~ about everything around them.|嬰兒對身邊的一切都很好奇。|be curious about。名詞 curiosity（好奇心）。
+generous|adj.|慷慨的|It's very ~ of you to share your lunch with me.|你跟我分享午餐真是太慷慨了。|gener 有「給予、產生」的意思：很會給的人。
+ancient|adj.|古代的|We visited an ~ temple in Tainan. It's 300 years old.|我們參觀了台南一座三百年的古廟。|ancient ↔ modern。母音開頭用 an。
+modern|adj.|現代的|Taipei is a ~ city with tall buildings and fast trains.|台北是有高樓和快速列車的現代城市。|mode（樣式）＋ rn：現在流行的樣式。
+necessary|adj.|必要的|Water is ~ for all living things.|水對所有生物都是必要的。|拼字口訣：一個 c（one collar）、兩個 s（two sleeves）。
+available|adj.|有空的；可用的|Excuse me, is this seat ~? May I sit here?|不好意思，這個位子有人嗎？我可以坐嗎？|avail（有用）+ able：可以拿來用的。
+familiar|adj.|熟悉的|This song sounds ~. I think I heard it before.|這首歌聽起來很熟，我想我聽過。|family（家人）的親戚：像家人一樣熟悉。
+equal|adj.|平等的|All people are born ~, so treat everyone the same.|人生而平等，所以要平等對待每個人。|equal 也是數學的「等於」：1 + 1 equals 2。
+public|adj.|公共的|Don't talk loudly in ~ places like the MRT.|在捷運這種公共場所別大聲講話。|public ↔ private。
+private|adj.|私人的|This is my ~ diary. Please don't read it.|這是我的私人日記，請不要看。|privacy（隱私）是它的名詞。
+government|n.|政府|The ~ built a new MRT line in the city.|政府在城市裡蓋了一條新捷運線。|govern（統治）+ ment，中間的 n 很容易漏掉！
+technology|n.|科技|Modern ~ makes our lives easier.|現代科技讓我們的生活更方便。|techno（技術）+ logy（學問）。
+century|n.|世紀|We live in the 21st ~.|我們活在二十一世紀。|cent ＝ 一百：一世紀是一百年，一美元是一百 cents。
+situation|n.|情況|What would you do in this ~?|在這種情況下你會怎麼做？|situ ＝ 位置：你所處的位置和狀態。
+attitude|n.|態度|A positive ~ helps you learn faster.|積極的態度讓你學得更快。|attitude 態度、altitude 高度：Attitude decides your altitude.
+career|n.|職業生涯|She wants to have a ~ in medicine.|她想在醫學領域發展職業。|重音在後面 ca-REER。
+advantage|n.|優點|One ~ of city life is convenience.|城市生活的一個優點是方便。|加 dis 變成 disadvantage（缺點）。
+challenge|n.|挑戰|Learning a new language is a big ~.|學一種新語言是很大的挑戰。|chal-lenge，兩個 l。
+emergency|n.|緊急情況|Call 119 in an ~.|緊急時打 119。|emerge（突然冒出）+ ency：突然冒出來的事。
+equipment|n.|設備|The gym has a lot of new ~.|健身房有很多新設備。|不可數，不加 s。
+evidence|n.|證據|The police found ~ at the scene.|警察在現場找到了證據。|e（出）+ vid（看）+ ence：看得出來的東西。
+relationship|n.|關係|She has a good ~ with her parents.|她和父母的關係很好。|relation（關係）+ ship（狀態）。
+purpose|n.|目的|What is the ~ of your trip?|你這趟旅行的目的是什麼？|on purpose ＝ 故意地。
+quality|n.|品質|The ~ of this bag is very good.|這個包包的品質很好。|quality 品質、quantity 數量：別搞混。
+population|n.|人口|Taipei has a large ~.|台北的人口很多。|popul（人民）+ ation。
+disaster|n.|災難|The flood was a terrible ~.|那場水災是一場可怕的災難。|dis（壞）+ aster（星星）：古人認為壞星象會帶來災難。
+adventure|n.|冒險|We had an exciting ~ in the forest.|我們在森林裡有一場刺激的冒險。|ad + vent（來）+ ure：突然找上門的事。
+apologize|v.|道歉|You should ~ to your sister.|你應該向你妹妹道歉。|apologize to 人 for 事情。名詞 apology。
+complete|v.|完成|Please ~ the form and give it to me.|請把表格填完交給我。|com（完全）+ plete（填滿）。
+continue|v.|繼續|Let's ~ our discussion tomorrow.|我們明天繼續討論吧。|con + tinue（拿著）：一直拿著不放手。
+describe|v.|描述|Can you ~ the man you saw?|你能描述你看到的那個男人嗎？|de + scribe（寫）。名詞 description。
+destroy|v.|摧毀|A strong typhoon can ~ many houses.|強烈颱風可能摧毀很多房子。|de（向下）+ stroy（建造）＝把蓋好的拆掉。
+especially|adv.|特別是|I love fruit, ~ mangoes.|我愛水果，特別是芒果。|e + special（特別的）+ ly，所以有兩個 l。
+express|v.|表達|It's hard to ~ my feelings in English.|用英文表達我的感受很難。|ex（出）+ press（壓）＝把想法壓出來。
+graduate|v.|畢業|I will ~ from junior high next year.|我明年就要從國中畢業了。|graduate from + 學校。名詞 graduation。
+hesitate|v.|猶豫|Don't ~ to ask me for help.|需要幫忙就別猶豫，儘管問我。|hes-i-tate，三個音節。
+prevent|v.|預防|Washing your hands can ~ colds.|洗手可以預防感冒。|pre（之前）+ vent（來）：在它來之前先擋住。
+provide|v.|提供|The school will ~ lunch for students.|學校會提供學生午餐。|pro（事先）+ vide（看）：事先看好、準備好。
+support|v.|支持|I will always ~ your dream.|我會一直支持你的夢想。|sup（在下面）+ port（搬）：在下面撐著。
+volunteer|n.|志工|She works as a ~ at the hospital.|她在醫院當志工。|volun（意願）+ teer：自願的人。
+anxious|adj.|焦慮的|I feel ~ about the exam results.|我對考試結果感到焦慮。|x 這裡念 /kʃ/：ANK-shus。
+efficient|adj.|有效率的|She is an ~ worker. She finishes everything fast.|她是個有效率的員工，什麼事都做得很快。|ef + fic（做）+ ient：很會做事的。兩個 f。
+enormous|adj.|巨大的|The whale was ~.|那頭鯨魚非常巨大。|e（超出）+ norm（標準）+ ous：超出標準的大。
+obvious|adj.|明顯的|It's ~ that he is tired.|很明顯他累了。|ob（在前面）+ vi（路）：就擺在路上，一看就知道。
+positive|adj.|正面的|Try to keep a ~ attitude.|試著保持正面的態度。|positive ↔ negative（負面的）。
+recent|adj.|最近的|Have you seen any ~ movies?|你最近有看什麼電影嗎？|副詞 recently（最近）。
+traditional|adj.|傳統的|We ate ~ food during the festival.|節日時我們吃了傳統食物。|tradition（傳統，名詞）+ al。
+valuable|adj.|有價值的|This old coin is very ~.|這枚古錢幣很有價值。|value（價值）去掉 e 再加 able。
+although|conj.|雖然|We went out ~ it was raining.|雖然在下雨，我們還是出門了。|although 和 but 不能用在同一句。
+suddenly|adv.|突然|The lights went out ~.|燈突然熄了。|sudden（突然的）+ ly。
+instead|adv.|改為；反而|We didn't take the bus. We walked ~.|我們沒搭公車，改用走的。|instead of + 名詞 ＝ 代替……。
+ability|n.|能力|She has the ~ to sing very high notes.|她有唱很高音的能力。|able（能夠的）→ ability：e 去掉，加 -ility。
+admire|v.|欽佩；欣賞|I ~ people who never give up.|我欽佩永不放棄的人。|ad（向）+ mire（驚奇）＝對著某人讚嘆。
+appreciate|v.|感激；欣賞|I really ~ your help.|我真的很感激你的幫忙。|ap-pre-ci-ate：兩個 p，c 念 /ʃ/。
+arrange|v.|安排；整理|Let me ~ a meeting for Friday.|我來安排星期五的會議。|ar（向）+ range（排列）；兩個 r。
+attract|v.|吸引|Bright colors ~ bees.|鮮豔的顏色吸引蜜蜂。|at（向）+ tract（拉）＝拉過來；兩個 t。
+average|adj.|平均的|The ~ score of our class is eighty.|我們班的平均分數是 80 分。|av-er-age：結尾 -age，和 message 一樣。
+balance|n.|平衡|It's hard to keep your ~ on ice.|在冰上很難保持平衡。|bal-ance：一個 l，結尾 -ance。
+benefit|n.|好處|One big ~ of exercise is good health.|運動的一大好處是健康。|bene（好）+ fit（做）＝做了有好處。
+climate|n.|氣候|Taiwan has a warm ~.|台灣的氣候溫暖。|cli-mate：結尾 -mate，不是 -mit。weather 是天氣，climate 是長期的氣候。
+condition|n.|狀況；條件|The old car is still in good ~.|那台老車狀況還很好。|con + dition：-tion 念 /ʃən/。
+create|v.|創造|Artists ~ beautiful things.|藝術家創造美麗的事物。|cre-ate：e 和 a 分開念，兩個音節。
+damage|n.|損害|The typhoon caused a lot of ~.|颱風造成很多損害。|dam-age：結尾 -age，不可數名詞。
+decrease|v.|減少|The number of students may ~ next year.|明年學生人數可能會減少。|de（向下）+ crease（增長）＝往下長；反義詞 increase。
+deliver|v.|遞送|The store will ~ the sofa tomorrow.|店家明天會送沙發來。|de + liver；名詞 delivery 外送。
+design|v.|設計|She wants to ~ her own clothes.|她想設計自己的衣服。|de + sign（記號）；g 不發音！
+discover|v.|發現|Who was the first to ~ this island?|誰是第一個發現這座島的人？|dis（去掉）+ cover（蓋子）＝把蓋子打開。
+economy|n.|經濟|Tourism helps the local ~.|觀光業幫助當地經濟。|e-con-o-my：一個 c、一個 n、一個 m。
+education|n.|教育|Every child has the right to ~.|每個孩子都有受教育的權利。|educate + ion：e 去掉加 -ion。
+effort|n.|努力|Learning English takes time and ~.|學英文需要時間與努力。|ef-fort：兩個 f。
+electricity|n.|電|The storm cut off the ~.|暴風雨讓電停了。|electric（電的）+ ity；c 念 /s/。
+emotion|n.|情緒|It's OK to show your ~.|表達你的情緒是沒關係的。|e（向外）+ motion（動作）＝內心動起來往外跑。
+escape|v.|逃脫|The bird tried to ~ from the cage.|那隻鳥試著從籠子裡逃脫。|es（出去）+ cape（斗篷）＝脫掉斗篷溜走。
+expect|v.|期待；預期|I ~ to get a good grade.|我預期會拿到好成績。|ex（向外）+ (s)pect（看）＝往外看著等。
+explore|v.|探索|Let's ~ the old castle!|我們去探索那座古堡吧！|ex（向外）+ plore；結尾 -ore。
+global|adj.|全球的|Climate change is a ~ problem.|氣候變遷是全球性的問題。|globe（地球）→ global：去 e 加 -al。
+ignore|v.|忽視|Don't ~ the warning signs.|不要忽視警告標誌。|i-gnore：g 和 n 連在一起；名詞 ignorance。
+pressure|n.|壓力|Students feel a lot of ~ before exams.|考試前學生感到很大的壓力。|press（壓）+ ure；兩個 s。
+respect|v.|尊重|We should ~ older people.|我們應該尊重長輩。|re（再）+ spect（看）＝再看一眼 → 重視。
+similar|adj.|相似的|My bag is ~ to yours.|我的包包和你的很像。|sim-i-lar：一個 m、一個 l，結尾 -ar 不是 -er。後面接 to。
+talent|n.|天分|He has a ~ for music.|他有音樂天分。|tal-ent：結尾 -ent。`};
+const GN={7:'七年級',8:'八年級',9:'九年級',all:'全部'};
+const ALL=[];
+for(const g of [7,8,9])DATA[g].trim().split('\n').forEach((l,i)=>{const [en,pos,zh,s,sz,tip]=l.split('|').map(x=>x.trim());ALL.push({id:g+'-'+i,g:String(g),en,pos,zh,s,sz,tip})});
+const DIFF={easy:{name:'簡單',wrap:true,decoys:2,ghost:'all',peek:0,desc:'可以穿牆、單字淡淡顯示'},
+  normal:{name:'普通',wrap:false,decoys:3,ghost:'peek',peek:1800,desc:'新單字只閃 1.8 秒，要記住'},
+  hard:{name:'困難',wrap:false,decoys:4,ghost:'none',peek:0,desc:'不給看、更多陷阱'}};
+const SPEED={vslow:{name:'很慢',start:420,min:330},slow:{name:'慢',start:330,min:250},mid:{name:'普通',start:250,min:180},fast:{name:'快',start:190,min:130},step:{name:'按一下走一格',start:0,min:0,step:true}};
+const stepMode=()=>!!SPEED[speed].step;
+const N=15;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+let speed=store.get('vs-speed','slow'),mute=store.get('vs-mute',false),grade=store.get('vs-grade','7'),diff=store.get('vs-diff','normal'),best=store.get('vs-best',{}),miss=store.get('vs-miss',{});
+if(!DIFF[diff])diff='normal';if(!SPEED[speed])speed='slow';if(!GN[grade])grade='7';
+
+/* ---------- sound ---------- */
+let AC=null;const AU=new Audio();AU.preload='auto';
+function sfx(seq){if(mute)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime;
+  for(const [f,d,st,ty] of seq){const o=AC.createOscillator(),g=AC.createGain();o.type=ty||'triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+st);g.gain.exponentialRampToValueAtTime(.15,t+st+.01);g.gain.exponentialRampToValueAtTime(.0001,t+st+d);o.connect(g).connect(AC.destination);o.start(t+st);o.stop(t+st+d+.03)}}catch(e){}}
+const SCALE=[523,587,659,784,880,1047,1175,1319,1568,1760,2093,2349,2637,3136];
+const S={bad:[[220,.22,0,'sawtooth'],[150,.3,.1,'sawtooth']],crash:[[300,.1,0,'square'],[180,.15,.08,'square'],[110,.35,.18,'square']],word:[[784,.1,0],[988,.1,.08],[1175,.1,.16],[1568,.3,.24]],power:[[1200,.08,0,'sine'],[1600,.08,.07,'sine'],[2000,.2,.14,'sine']],over:[[392,.25,0],[330,.25,.22],[262,.5,.44]],shield:[[600,.15,0,'sine'],[900,.2,.1,'sine']]};
+function tts(t){try{const s=window.speechSynthesis;if(!s)return;if(s.speaking||s.pending)s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;s.speak(u)}catch(e){}}
+/* each audio/w/<word>.mp3 = word (padded to 2 s) + example sentence */
+const SPLIT=2;let auEnd=0;
+AU.addEventListener('timeupdate',()=>{if(auEnd&&AU.currentTime>=auEnd){AU.pause();auEnd=0}});
+function play(word,sent,text,manual){if(mute&&!manual)return;try{AU.pause();const url='audio/w/'+encodeURIComponent(word.toLowerCase())+'.mp3';
+  const start=sent?SPLIT:0;auEnd=sent?0:SPLIT-.05;
+  AU.src=url+(sent?'#t='+SPLIT:'#t=0,'+(SPLIT-.05));
+  const go=()=>{const p=AU.play();if(p&&p.catch)p.catch(err=>{if(manual||!err||err.name!=='NotAllowedError')tts(text)})};
+  if(start){AU.addEventListener('loadedmetadata',function f(){AU.removeEventListener('loadedmetadata',f);if(AU.currentTime<start-.2)AU.currentTime=start},{once:true})}
+  go()}catch(e){tts(text)}}
+const speak=(t,manual)=>play(t,false,t,manual);
+const speakSent=w=>play(w.en,true,w.s.replace('~',w.en),true);
+
+/* ---------- colours from CSS (light-dark aware) ---------- */
+let C={};
+function readColors(){const k=['pen','ink','grid','card','red','snake','dim','paper'];const is=document.querySelectorAll('#probe i');is.forEach((el,i)=>C[k[i]]=getComputedStyle(el).color)}
+
+/* ---------- state ---------- */
+const G={state:'menu'};
+const cv=$('#cv'),ctx=cv.getContext('2d'),board=$('#board');
+let px=300,cell=20,dpr=1;
+function resize(){const r=board.getBoundingClientRect();px=r.width;dpr=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(px*dpr);cv.height=Math.round(px*dpr);cell=px/N;readColors()}
+const ro=new ResizeObserver(resize);ro.observe(board);
+
+function demo(){G.snake=[{x:8,y:7},{x:7,y:7},{x:6,y:7},{x:5,y:7},{x:5,y:8},{x:5,y:9},{x:4,y:9}];G.dir={x:1,y:0};
+  G.word={en:'snake'};G.idx=3;G.tokens=[{x:11,y:7,ch:'k',ok:true},{x:9,y:3,ch:'c',ok:false},{x:12,y:11,ch:'q',ok:false},{x:3,y:4,ch:'e',ok:false}];
+  G.power={x:10,y:11,kind:'hint',ttl:99};G.parts=[];G.pops=[];G.hintOn=false;G.shake=0}
+
+function newGame(){const d=DIFF[diff];
+  Object.assign(G,{state:'play',hearts:3,score:0,streak:0,words:0,done:[],log:{},recent:[],interval:SPEED[speed].start,acc:0,
+    snake:[],dir:{x:1,y:0},queue:[],grow:0,tokens:[],power:null,parts:[],pops:[],shake:0,slowUntil:0,shield:false,hintOn:false,freezeUntil:performance.now()+(stepMode()?200:1500),newBest:false});
+  resetSnake(4);nextWord();hideOv();renderPanel()}
+function resetSnake(len){const y=Math.floor(N/2),hx=Math.min(len+2,N-4);G.snake=[];for(let i=0;i<len;i++)G.snake.push({x:hx-i,y});G.dir={x:1,y:0};G.queue=[];G.grow=0}
+function poolWords(){return grade==='all'?ALL:ALL.filter(w=>w.g===grade)}
+function nextWord(){const pool=poolWords().filter(w=>!G.recent.includes(w.id));
+  const weights=pool.map(w=>1+3*(miss[w.id]||0));let r=Math.random()*weights.reduce((a,b)=>a+b,0),w=pool[0];
+  for(let i=0;i<pool.length;i++){r-=weights[i];if(r<=0){w=pool[i];break}}
+  G.word=w;G.idx=0;G.clean=true;G.hintOn=false;G.recent.push(w.id);if(G.recent.length>6)G.recent.shift();
+  G.peekUntil=DIFF[diff].ghost==='peek'?performance.now()+DIFF[diff].peek:0;
+  if(G.peekUntil)setTimeout(renderPanel,DIFF[diff].peek+30);
+  spawnLetters();renderPanel()}
+const CONF={a:'eo',b:'dp',c:'ks',d:'bt',e:'ai',f:'vp',g:'jq',h:'n',i:'ey',j:'g',k:'c',l:'ri',m:'n',n:'m',o:'au',p:'bq',q:'p',r:'l',s:'cz',t:'d',u:'oa',v:'fw',w:'v',x:'z',y:'i',z:'s'};
+function freeCell(avoid){for(let tries=0;tries<300;tries++){const x=rnd(N),y=rnd(N);
+    if(G.snake.some(s=>s.x===x&&s.y===y))continue;if(G.tokens.some(t=>t.x===x&&t.y===y))continue;if(G.power&&G.power.x===x&&G.power.y===y)continue;
+    const h=G.snake[0];if(h&&Math.abs(h.x-x)+Math.abs(h.y-y)<3)continue;if(avoid&&avoid(x,y))continue;return{x,y}}return null}
+function decoyLetter(need,used){const w=G.word.en.toLowerCase();const cands=[...(CONF[need]||''),w[G.idx+1],w[G.idx-1],...'abcdefghijklmnopqrstuvwxyz'.split('').sort(()=>Math.random()-.5)];
+  for(const c of cands)if(c&&c!==need&&!used.includes(c))return c;return 'x'}
+function spawnLetters(){const need=G.word.en.toLowerCase()[G.idx];G.tokens=[];const used=[need];
+  const c=freeCell();if(c)G.tokens.push({...c,ch:need,ok:true});
+  for(let i=0;i<DIFF[diff].decoys;i++){const ch=decoyLetter(need,used);used.push(ch);const p=freeCell();if(p)G.tokens.push({...p,ch,ok:false})}}
+
+/* ---------- input ---------- */
+function turn(x,y){if(G.state!=='play')return;
+  if(stepMode()){if(performance.now()<G.freezeUntil)return;if(G.snake.length>1&&G.dir.x===-x&&G.dir.y===-y)return;G.queue=[];G.dir={x,y};step(performance.now());return}
+  const last=G.queue.length?G.queue[G.queue.length-1]:G.dir;if(last.x===-x&&last.y===-y||last.x===x&&last.y===y)return;if(G.queue.length<3)G.queue.push({x,y})}
+const KEYS={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0]};
+document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;
+  if(KEYS[e.key]&&G.state==='play'){e.preventDefault();turn(...KEYS[e.key]);return}
+  if(e.key===' '||e.key==='p'||e.key==='P'){if(G.state==='play'||G.state==='pause'){e.preventDefault();togglePause()}return}
+  if(e.key==='Enter'&&(G.state==='menu'||G.state==='over')){e.preventDefault();newGame()}});
+let sw=null;
+board.addEventListener('pointerdown',e=>{if(G.state!=='play')return;sw={x:e.clientX,y:e.clientY};try{board.setPointerCapture(e.pointerId)}catch(_){}});
+board.addEventListener('pointermove',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;
+  if(Math.abs(dx)>Math.abs(dy))turn(Math.sign(dx),0);else turn(0,Math.sign(dy));sw={x:e.clientX,y:e.clientY}});
+board.addEventListener('pointerup',()=>{sw=null});board.addEventListener('pointercancel',()=>{sw=null});
+$('#pad').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();if(b.dataset.dir){const [x,y]=b.dataset.dir.split(',').map(Number);turn(x,y)}else togglePause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.state==='play')togglePause()});
+function togglePause(){if(G.state==='play'){G.state='pause';showOv(`<h2>暫停中</h2><p>目前分數 ${G.score}，已拼出 ${G.words} 個字。</p><button class="pri big" data-resume>繼續（空白鍵）</button><button class="flat" data-quit>結束這局</button>`,false,true)}
+  else if(G.state==='pause'){G.state='play';G.freezeUntil=performance.now()+500;hideOv()}}
+
+/* ---------- game step ---------- */
+function step(now){if(G.queue.length)G.dir=G.queue.shift();const d=DIFF[diff];const h=G.snake[0];let x=h.x+G.dir.x,y=h.y+G.dir.y;
+  if(d.wrap){x=(x+N)%N;y=(y+N)%N}else if(x<0||y<0||x>=N||y>=N)return crash('撞牆了！');
+  const body=G.grow>0?G.snake:G.snake.slice(0,-1);if(body.some(s=>s.x===x&&s.y===y))return crash('咬到自己了！');
+  G.snake.unshift({x,y});if(G.grow>0)G.grow--;else G.snake.pop();
+  const ti=G.tokens.findIndex(t=>t.x===x&&t.y===y);if(ti>=0){const t=G.tokens[ti];if(t.ok)eatGood(t);else eatBad(t,ti)}
+  if(G.power){if(G.power.x===x&&G.power.y===y)usePower();else if(--G.power.ttl<=0)G.power=null}}
+const mult=()=>Math.min(1+G.streak*.5,4);
+function eatGood(t){G.idx++;G.grow++;const pts=Math.round(10*mult());G.score+=pts;sfx([[SCALE[Math.min(G.idx-1,SCALE.length-1)],.12,0]]);burst(t.x,t.y,C.snake,10);pop(t.x,t.y,'+'+pts,C.pen);
+  if(G.idx>=G.word.en.length)wordDone();else{spawnLetters();renderPanel()}}
+function eatBad(t,ti){const need=G.word.en.toLowerCase()[G.idx];
+  if(G.shield){G.shield=false;sfx(S.shield);pop(t.x,t.y,'護盾擋下！',C.pen);G.tokens.splice(ti,1);renderPanel();return}
+  const lg=G.log[G.word.id]=G.log[G.word.id]||{bad:[]};lg.bad.push({at:G.idx,got:t.ch,need});miss[G.word.id]=(miss[G.word.id]||0)+1;store.set('vs-miss',miss);
+  G.clean=false;G.streak=0;sfx(S.bad);G.shake=10;burst(t.x,t.y,C.red,14);pop(t.x,t.y,`不是 ${t.ch}，要吃 ${need}`,C.red);
+  G.grow=0;if(G.snake.length>=5){G.snake.pop();G.snake.pop()}else{G.tokens.splice(ti,1);loseHeart('蛇太短了！');renderPanel();return}
+  G.tokens.splice(ti,1);const p=freeCell();if(p)G.tokens.push({...p,ch:decoyLetter(need,G.tokens.map(x=>x.ch)),ok:false});renderPanel()}
+function wordDone(){const w=G.word,len=w.en.length;if(G.clean)G.streak++;const bonus=Math.round(len*15*mult());G.score+=bonus;G.words++;
+  G.done.push({id:w.id,clean:G.clean});if(G.clean&&miss[w.id]){miss[w.id]--;if(miss[w.id]<=0)delete miss[w.id];store.set('vs-miss',miss)}
+  sfx(S.word);speak(w.en);const h=G.snake[0];burst(h.x,h.y,'#ffe14d',24);
+  toast(`<span class="en">${esc(w.en)}</span> ${esc(w.zh)}　+${bonus}${G.clean?(G.streak>1?`　完美 ×${G.streak}`:'　完美！'):''}`);
+  G.interval=Math.max(SPEED[speed].min,G.interval-3);
+  if(!G.power&&Math.random()<.45){const p=freeCell();if(p)G.power={...p,kind:pick(stepMode()?['hint','shield']:['slow','hint','shield']),ttl:60}}
+  nextWord()}
+function usePower(){const k=G.power.kind,p=G.power;G.power=null;sfx(S.power);burst(p.x,p.y,'#ffe14d',18);
+  if(k==='slow'){G.slowUntil=performance.now()+8000;pop(p.x,p.y,'時間變慢！',C.pen)}
+  if(k==='hint'){G.hintOn=true;pop(p.x,p.y,'正確字母發光！',C.pen)}
+  if(k==='shield'){G.shield=true;pop(p.x,p.y,'獲得護盾！',C.pen)}renderPanel()}
+function crash(msg){sfx(S.crash);G.shake=16;const h=G.snake[0];burst(h.x,h.y,C.red,20);loseHeart(msg)}
+function loseHeart(msg){G.hearts--;G.streak=0;renderPanel();if(G.hearts<=0)return gameOver();
+  const len=G.snake.length;resetSnake(Math.min(Math.max(len,4),8));G.freezeUntil=performance.now()+(stepMode()?400:1100);toast(`${msg||'蛇太短了！'}　剩 ${G.hearts} 顆愛心`);
+  G.tokens=G.tokens.filter(t=>!G.snake.some(s=>s.x===t.x&&s.y===t.y));if(!G.tokens.some(t=>t.ok))spawnLetters()}
+
+/* ---------- effects ---------- */
+function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=1+Math.random()*3;G.parts.push({x:(x+.5),y:(y+.5),vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,col})}}
+function pop(x,y,text,col){G.pops.push({x:x+.5,y:y+.5,text,col,life:1})}
+let toastT=0;function toast(html){const t=$('#toast');t.innerHTML=html;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,1600)}
+
+/* ---------- draw ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+function draw(now){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,px,px);
+  if(G.shake>0){ctx.translate((Math.random()-.5)*G.shake,(Math.random()-.5)*G.shake);G.shake*=.85;if(G.shake<.5)G.shake=0}
+  ctx.fillStyle=C.card;ctx.fillRect(-20,-20,px+40,px+40);
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();for(let i=1;i<N;i++){ctx.moveTo(i*cell,0);ctx.lineTo(i*cell,px);ctx.moveTo(0,i*cell);ctx.lineTo(px,i*cell)}ctx.stroke();
+  if(!DIFF[diff].wrap&&G.state!=='menu'){ctx.strokeStyle=C.red;ctx.lineWidth=3;ctx.strokeRect(1.5,1.5,px-3,px-3)}
+  /* tokens */
+  for(const t of G.tokens){const cx=(t.x+.5)*cell,cy=(t.y+.5)*cell,r=cell*.44;
+    if(G.hintOn&&t.ok){ctx.fillStyle='rgba(255,225,77,.55)';ctx.beginPath();ctx.arc(cx,cy,r*1.45+Math.sin(now/120)*2,0,7);ctx.fill()}
+    ctx.fillStyle=C.card;ctx.strokeStyle=C.pen;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle=C.ink;ctx.font=`700 ${cell*.66}px Andika, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t.ch,cx,cy+cell*.02)}
+  /* power-up */
+  if(G.power){const p=G.power,cx=(p.x+.5)*cell,cy=(p.y+.5)*cell,r=cell*.5+Math.sin(now/150)*cell*.05;
+    if(p.ttl>12||Math.floor(now/150)%2){ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.PI/4);ctx.fillStyle='#ffe14d';ctx.strokeStyle=C.pen;ctx.lineWidth=2;rr(-r*.7,-r*.7,r*1.4,r*1.4,4);ctx.fill();ctx.stroke();ctx.restore();
+      ctx.fillStyle='#1b2233';ctx.font=`700 ${cell*.5}px "LXGW WenKai TC", sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText({slow:'慢',hint:'亮',shield:'盾'}[p.kind],cx,cy+1)}}
+  /* snake */
+  const sn=G.snake;const blink=now<G.freezeUntil&&G.state==='play'&&Math.floor(now/120)%2;
+  if(sn.length&&!blink){const pts=sn.map(s=>({x:(s.x+.5)*cell,y:(s.y+.5)*cell}));
+    for(const [lw,col] of [[cell*.84,C.pen],[cell*.66,C.snake]]){ctx.lineWidth=lw;ctx.strokeStyle=col;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+      pts.forEach((p,i)=>{if(i===0||Math.abs(sn[i].x-sn[i-1].x)+Math.abs(sn[i].y-sn[i-1].y)>1)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)});
+      if(pts.length===1)ctx.lineTo(pts[0].x+.1,pts[0].y);ctx.stroke()}
+    if(G.shield){ctx.strokeStyle='rgba(255,225,77,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(pts[0].x,pts[0].y,cell*.62,0,7);ctx.stroke()}
+    /* letters already eaten ride on the body */
+    const w=G.word?G.word.en.toLowerCase():'';ctx.fillStyle='#10301f';ctx.font=`700 ${cell*.5}px Andika, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    for(let k=1;k<=G.idx&&k<sn.length;k++)ctx.fillText(w[G.idx-k],pts[k].x,pts[k].y+1);
+    /* head */
+    const hx=pts[0].x,hy=pts[0].y,d=G.dir;ctx.fillStyle=C.pen;ctx.beginPath();ctx.arc(hx,hy,cell*.46,0,7);ctx.fill();
+    const ex=-d.y,ey=d.x;for(const s of [-1,1]){const x=hx+d.x*cell*.12+ex*s*cell*.2,y=hy+d.y*cell*.12+ey*s*cell*.2;
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,cell*.14,0,7);ctx.fill();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(x+d.x*cell*.05,y+d.y*cell*.05,cell*.07,0,7);ctx.fill()}
+    ctx.strokeStyle=C.red;ctx.lineWidth=2;ctx.beginPath();const tx=hx+d.x*cell*.46,ty=hy+d.y*cell*.46;ctx.moveTo(tx,ty);ctx.lineTo(tx+d.x*cell*.22,ty+d.y*cell*.22);ctx.stroke()}
+  /* particles & pops */
+  for(const p of G.parts){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x*cell,p.y*cell,cell*.1,0,7);ctx.fill()}
+  ctx.globalAlpha=1;ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const p of G.pops){ctx.globalAlpha=Math.max(0,Math.min(1,p.life*1.5));ctx.font=`700 ${Math.max(14,cell*.62)}px "Noto Sans TC", sans-serif`;ctx.lineWidth=4;ctx.strokeStyle=C.card;
+    const x=Math.min(Math.max(p.x*cell,70),px-70),y=Math.max((p.y-.8)*cell-(1-p.life)*30,14);ctx.strokeText(p.text,x,y);ctx.fillStyle=p.col;ctx.fillText(p.text,x,y)}
+  ctx.globalAlpha=1}
+function tickFx(dt){const k=dt/16;for(const p of G.parts){p.x+=p.vx*.06*k;p.y+=p.vy*.06*k;p.life-=.03*k}G.parts=G.parts.filter(p=>p.life>0);
+  for(const p of G.pops)p.life-=.012*k;G.pops=G.pops.filter(p=>p.life>0)}
+let last=performance.now(),colT=0;
+function loop(now){const dt=Math.min(100,now-last);last=now;
+  if((colT+=dt)>1000){colT=0;readColors()}
+  if(G.state==='play'&&now>=G.freezeUntil&&!stepMode()){const iv=G.interval*(now<G.slowUntil?1.7:1);G.acc+=dt;while(G.acc>=iv&&G.state==='play'&&now>=G.freezeUntil){G.acc-=iv;step(now)}}
+  else G.acc=0;
+  if(G.state==='play'&&G.slowUntil&&Math.floor(now/250)!==G._pw){G._pw=Math.floor(now/250);renderPower(now)}
+  tickFx(dt);draw(now);requestAnimationFrame(loop)}
+
+/* ---------- panel ---------- */
+const HEART=f=>`<svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 4-3 7-10 13Z" fill="${f?'#e0322c':'none'}" stroke="#e0322c" stroke-width="2"/></svg>`;
+const bkey=()=>grade+'-'+diff+'-'+speed;
+function renderPanel(){const playing=G.state==='play'||G.state==='pause';
+  $('#hearts').innerHTML=[0,1,2].map(i=>HEART(playing||G.state==='over'?i<G.hearts:true)).join('');$('#score').textContent=playing||G.state==='over'?G.score:0;$('#best').textContent=best[bkey()]||0;
+  if(!playing||!G.word||!G.word.zh){$('#zh').textContent=G.state==='over'?'這局結束':'準備開始';$('#pos').textContent='';$('#slots').innerHTML='';$('#hear').hidden=true;$('#power').textContent='';return}
+  const w=G.word,en=w.en.toLowerCase(),gm=DIFF[diff].ghost,peek=gm==='all'||(gm==='peek'&&performance.now()<G.peekUntil);
+  $('#zh').textContent=w.zh;$('#pos').textContent=w.pos;$('#hear').hidden=false;
+  $('#slots').innerHTML=[...en].map((c,i)=>i<G.idx?`<span class="done">${esc(c)}</span>`:`<span class="${i===G.idx?'now ':''}${peek?'ghost':''}">${peek?esc(c):''}</span>`).join('');
+  renderPower(performance.now())}
+function renderPower(now){const a=[];if(G.streak>0)a.push(`完美連擊 <b>×${G.streak}</b>（分數 ×${mult()}）`);if(G.shield)a.push('<b>盾</b>');if(now<G.slowUntil)a.push(`<b>慢</b> ${Math.ceil((G.slowUntil-now)/1000)} 秒`);if(G.hintOn)a.push('<b>亮</b>');
+  $('#power').innerHTML=a.join('　')||'&nbsp;'}
+
+/* ---------- overlays ---------- */
+function showOv(html,scroll,cls){const o=$('#ov');o.innerHTML=cls?`<div class="box">${html}</div>`:html;o.hidden=false;o.classList.toggle('scroll',!!scroll);o.classList.toggle('menu',!!cls);const b=o.querySelector('.pri');if(b)b.focus({preventScroll:true})}
+function hideOv(){$('#ov').hidden=true}
+function menu(){G.state='menu';demo();renderPanel();
+  showOv(`<h2>單字貪食蛇</h2><p>看中文，照順序吃字母拼出英文。<br>吃錯會變短，撞牆扣愛心。</p>
+  <div class="lab">範圍</div><div class="seg">${['7','8','9','all'].map(g=>`<button data-grade="${g}" aria-pressed="${g===grade}">${GN[g]}</button>`).join('')}</div>
+  <div class="lab">難度</div><div class="seg">${Object.entries(DIFF).map(([k,d])=>`<button data-diff="${k}" aria-pressed="${k===diff}">${d.name}</button>`).join('')}</div>
+  <div class="lab">蛇的速度</div><div class="seg">${Object.entries(SPEED).map(([k,d])=>`<button data-speed="${k}" aria-pressed="${k===speed}">${d.name}</button>`).join('')}</div>
+  <p class="note">${DIFF[diff].desc}${stepMode()?'・按一次方向走一格，不按蛇就不動，可以慢慢想':`・速度「${SPEED[speed].name}」每拼完一個字會稍微變快`}・這個組合最佳紀錄 ${best[bkey()]||0} 分</p>
+  <button class="pri big" data-start>開始（Enter）</button><button class="flat" data-board>排行榜</button>`,false,true);LB.open=false;refreshLB()}
+function sentence(w){return w.s.split('~').map(esc).join(`<mark>${esc(w.en)}</mark>`)}
+function gameOver(){G.state='over';LB.open=false;sfx(S.over);const k=bkey();if(G.score>(best[k]||0)){best[k]=G.score;store.set('vs-best',best);G.newBest=true}
+  const cur=G.word;const badIds=Object.keys(G.log);if(cur&&G.idx<cur.en.length&&!badIds.includes(cur.id))badIds.push(cur.id);
+  const exp=badIds.map(id=>{const w=ALL.find(x=>x.id===id),lg=G.log[id];const en=w.en.toLowerCase();
+    let why='';if(lg){const seen=new Set();why=lg.bad.filter(b=>{const key=b.at+b.got;if(seen.has(key))return false;seen.add(key);return true}).map(b=>`第 ${b.at+1} 個字母吃了「${esc(b.got)}」，應該是「${esc(b.need)}」（${esc(en.slice(0,b.at))}<b>${esc(b.need)}</b>…）`).join('<br>')}
+    if(id===cur.id&&G.idx<en.length)why+=(why?'<br>':'')+`這個字還沒拼完，拼到 ${esc(en.slice(0,G.idx))}，下一個是「${esc(en[G.idx])}」`;
+    return `<div class="ex"><span class="w">${esc(w.en)}</span> <span class="note">${esc(w.pos)}</span> <b>${esc(w.zh)}</b> <button class="listen" data-say="${esc(w.en)}">聽</button>
+    <div class="why">${why}</div><p class="s">${sentence(w)} <button class="listen" data-sent="${esc(w.en)}">聽例句</button></p><div class="note">${esc(w.sz)}</div><div class="tip">記憶小撇步：${esc(w.tip)}</div></div>`}).join('');
+  const clean=G.done.filter(d=>d.clean).map(d=>ALL.find(x=>x.id===d.id));
+  showOv(`<h2>${G.newBest?'新紀錄！':'遊戲結束'}</h2><p style="font-size:20px">分數 <b>${G.score}</b>${G.newBest?' <span class="newbest">最佳</span>':`・最佳 ${best[k]}`}<br>拼出 ${G.words} 個字，其中 ${clean.length} 個完美</p>
+  <div class="seg"><button class="pri big" data-start>再玩一次（Enter）</button><button class="flat" data-menu>換範圍／難度</button></div>
+  ${lbAfterGame()}
+  <div class="res">${exp?`<h3>錯題解析</h3>${exp}`:''}${clean.length?`<div class="ok"><h3>完美拼出</h3><div class="chips">${clean.map(w=>`<span class="chip"><b class="en">${esc(w.en)}</b> ${esc(w.zh)}</span>`).join('')}</div></div>`:''}</div>`,true);renderPanel();renderLbLine()}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.say!==undefined){speak(d.say,true);return}
+  if(d.sent!==undefined){const w=ALL.find(x=>x.en===d.sent);if(w)speakSent(w);return}
+  if(d.grade){grade=d.grade;store.set('vs-grade',grade);menu();return}
+  if(d.diff){diff=d.diff;store.set('vs-diff',diff);menu();return}
+  if(d.speed){speed=d.speed;store.set('vs-speed',speed);menu();return}
+  if(d.start!==undefined){LB.open=false;newGame();return}
+  if(d.board!==undefined){if(G.state==='play')togglePause();G.state=G.state==='pause'?'pause':'menu';showBoard();return}
+  if(d.lbg){LB.g=d.lbg;showBoard();return}
+  if(d.lbm){LB.m=d.lbm;showBoard();return}
+  if(d.savenick!==undefined){saveNick($('#nick1').value).then(()=>{b.textContent='已儲存';refreshLB()});return}
+  if(d.submit!==undefined){const v=$('#nick2').value.trim();if(!v){$('#nick2').focus();return}saveNick(v).then(()=>{if(LB.pending)submitBest(LB.pending.k,LB.pending.entry)});return}
+  if(d.del){delRow(b);return}
+  if(d.menu!==undefined){menu();return}
+  if(d.resume!==undefined){togglePause();return}
+  if(d.quit!==undefined){gameOver();return}});
+$('#hear').addEventListener('click',()=>{if(G.word&&G.word.en)speak(G.word.en,true)});
+$('#mute').addEventListener('click',()=>{mute=!mute;store.set('vs-mute',mute);$('#mute').textContent=mute?'音效：關':'音效：開';$('#mute').setAttribute('aria-pressed',String(mute));if(mute)try{AU.pause()}catch(e){}});
+$('#mute').textContent=mute?'音效：關':'音效：開';
+/* ---------- 排行榜（存在這個頁面的共用資料庫）---------- */
+const LB={db:null,uid:null,owner:false,docs:[],ready:false,state:'loading',canWrite:true,writing:false,open:false,g:null,m:null,msg:''};
+let nick=store.get('vs-nick','');
+const modeKey=()=>stepMode()?'step':'live';
+const MODEN={live:'即時',step:'按一下走一格'};
+const num=v=>{const n=Math.round(Number(v));return isFinite(n)?n:0};
+function boardRows(g,m){const k=g+'-'+m;return LB.docs.map(d=>{const v=d.b&&d.b[k];return v&&typeof v==='object'?{id:d.id,nick:String(d.nick||'無名氏').slice(0,12),s:num(v.s),w:num(v.w),d:v.d,sp:v.sp,t:num(v.t)}:null}).filter(r=>r&&r.s>0).sort((a,b)=>b.s-a.s||a.t-b.t)}
+const myDoc=()=>LB.docs.find(d=>d.id===LB.uid);
+function myBest(k){const me=myDoc();return me&&me.b&&me.b[k]?num(me.b[k].s):0}
+function rankOf(k,score){const [g,m]=k.split('-');return boardRows(g,m).filter(r=>r.id!==LB.uid&&r.s>score).length+1}
+function lbProblem(){if(!LB.db)return LB.state==='off'?'排行榜要在 Claude 網站上開啟、並登入後才能使用。':'排行榜連線中…';
+  if(LB.state==='slow')return '排行榜暫時連不上，顯示的可能不是最新的。';if(LB.state==='fail')return '排行榜連線中斷了，重新整理頁面再試試。';return ''}
+async function initLB(){try{if(!window.claude||typeof window.claude.use!=='function'){LB.state='off';refreshLB();return}
+  const db=await window.claude.use('db');if(!db){LB.state='off';refreshLB();return}
+  const user=await window.claude.use('user');
+  if(user){try{LB.uid=await user.id()}catch(e){}try{LB.owner=(await user.isOwner())??false}catch(e){}try{if((await user.can('data.write'))===false)LB.canWrite=false}catch(e){}}
+  if(!LB.uid)LB.canWrite=false;
+  LB.db=db;const timer=setTimeout(()=>{if(!LB.ready||LB.state==='loading'){LB.state='slow';refreshLB()}},10000);
+  db.collection('scores').onSnapshot(snap=>{if(!snap.metadata.fromCache){clearTimeout(timer);LB.state='ok'}LB.docs=snap.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()}));LB.ready=true;refreshLB()},
+    ()=>{clearTimeout(timer);LB.state='fail';refreshLB()})}catch(e){LB.state='fail';refreshLB()}}
+async function writeMine(body){if(!LB.db||!LB.uid)return false;if(LB.writing)return false;LB.writing=true;
+  try{await LB.db.collection('scores').doc(LB.uid).set(body);return true}
+  catch(e){if(e&&e.code==='invalid_argument'){LB.canWrite=false;LB.msg='你目前只有「檢視」權限，成績沒辦法上榜。請老師把分享設定改成可以參與（Contributor）。'}
+    else if(e&&e.code==='quota_exceeded')LB.msg='排行榜已經滿了，請老師清掉一些舊紀錄。';else LB.msg='上傳失敗，等一下再試一次。';return false}
+  finally{LB.writing=false}}
+function bodyWith(k,entry){const me=myDoc();const b={};if(me&&me.b&&typeof me.b==='object')for(const [kk,v] of Object.entries(me.b))b[kk]={...v};if(k)b[k]=entry;return {nick,b}}
+async function submitBest(k,entry){LB.msg='';const ok=await writeMine(bodyWith(k,entry));if(ok){LB.pending=null;LB.msg=`已上榜！你在「${GN[k.split('-')[0]]}・${MODEN[k.split('-')[1]]}」排第 ${rankOf(k,entry.s)} 名。`}renderLbLine()}
+/* 遊戲結束時呼叫 */
+function lbAfterGame(){LB.pending=null;LB.msg='';const k=grade+'-'+modeKey();
+  if(G.score>0&&LB.db&&LB.canWrite&&G.score>myBest(k)){const entry={s:G.score,w:G.words,d:diff,sp:speed,t:Date.now()};
+    if(nick)submitBest(k,entry);else LB.pending={k,entry}}
+  else if(LB.db&&myBest(k))LB.msg=`你在「${GN[grade]}・${MODEN[modeKey()]}」的最佳是 ${myBest(k)} 分，排第 ${rankOf(k,myBest(k))} 名。`;
+  return '<div class="lbline" id="lbline"></div>'}
+function renderLbLine(){const el=$('#lbline');if(!el)return;const p=lbProblem();
+  if(!LB.db){el.innerHTML=`<p class="note">${esc(p)}</p>`;return}
+  if(LB.pending){el.innerHTML=`<p>破了自己的紀錄！取個暱稱就能上榜：</p><div class="nickrow"><input id="nick2" maxlength="12" placeholder="例如：七年三班小明" value="${esc(nick)}" aria-label="上榜用的暱稱"><button class="pri" data-submit>上榜</button></div><p class="note">排行榜會顯示暱稱和分數，打開這個連結的人都看得到。</p>`;return}
+  el.innerHTML=`<p>${esc(LB.msg||(LB.canWrite?'':'你目前只有檢視權限，成績不會上榜。'))}</p><button class="flat" data-board>看排行榜</button>`}
+function lbRowsHTML(g,m,max){const rows=boardRows(g,m).slice(0,max);if(!rows.length)return `<li class="empty">${LB.ready?'還沒有人上榜，快來搶第一！':esc(lbProblem()||'讀取中…')}</li>`;
+  return rows.map((r,i)=>`<li class="${r.id===LB.uid?'me':''}"><span class="rk r${i+1}">${i+1}</span><span class="nk">${esc(r.nick)}${r.id===LB.uid?'（你）':''}</span><span class="tg">${esc((DIFF[r.d]||{}).name||'')}・${esc((SPEED[r.sp]||{}).name||'')}・${r.w} 字</span><b>${r.s}</b>${LB.owner&&max>5?`<button class="listen" data-del="${esc(r.id)}">刪除</button>`:''}</li>`).join('')}
+function showBoard(){LB.open=true;if(!LB.g)LB.g=grade;if(!LB.m)LB.m=modeKey();
+  showOv(`<h2>排行榜</h2>
+  <div class="seg">${['7','8','9','all'].map(g=>`<button data-lbg="${g}" aria-pressed="${g===LB.g}">${GN[g]}</button>`).join('')}</div>
+  <div class="seg">${['live','step'].map(m=>`<button data-lbm="${m}" aria-pressed="${m===LB.m}">${MODEN[m]}</button>`).join('')}</div>
+  <ol class="lb" id="lblist"></ol><p class="note" id="lbnote"></p>
+  <div class="nickrow"><input id="nick1" maxlength="12" placeholder="上榜用的暱稱" value="${esc(nick)}" aria-label="我的暱稱"><button class="flat" data-savenick>儲存暱稱</button></div>
+  <p class="note">每人每個榜只留最高分。排行榜會顯示暱稱和分數，打開這個連結的人都看得到。${LB.owner?'你是擁有者，可以刪除不當的紀錄。':''}</p>
+  <button class="pri" data-menu>回到開始畫面</button>`,true,true);refreshLB()}
+function refreshLB(){if(LB.open&&$('#lblist')){$('#lblist').innerHTML=lbRowsHTML(LB.g,LB.m,30);$('#lbnote').textContent=lbProblem()}
+  const mk=modeKey();$('#minititle').textContent=`${GN[grade]}・${MODEN[mk]}`;$('#minilist').innerHTML=lbRowsHTML(grade,mk,5);renderLbLine()}
+async function delRow(btn){if(!LB.owner||!LB.db)return;if(!btn.dataset.sure){btn.dataset.sure='1';btn.textContent='確定？';return}
+  const id=btn.dataset.del,k=LB.g+'-'+LB.m,d=LB.docs.find(x=>x.id===id);if(!d)return;const b={};for(const [kk,v] of Object.entries(d.b||{}))if(kk!==k)b[kk]={...v};
+  try{await LB.db.collection('scores').doc(id).set({nick:String(d.nick||''),b})}catch(e){btn.textContent='刪除失敗'}}
+async function saveNick(v){nick=String(v||'').trim().slice(0,12);store.set('vs-nick',nick);if(nick&&myDoc()&&myDoc().nick!==nick)await writeMine(bodyWith(null))}
+
+if(location.hash==='#test'){window.__G=G;window.__LB=LB;window.__A={speak,speakSent,AU}}
+initLB();
+resize();menu();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
