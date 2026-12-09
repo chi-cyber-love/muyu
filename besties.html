@@ -61,6 +61,40 @@ button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
 .sw div{flex:1 1 110px;border-radius:16px;padding:54px 12px 10px;font-size:13px;font-weight:900}
 .foot{text-align:center;margin-top:30px;font-size:14px}.foot a{color:var(--dim);margin:0 8px}
 @media (max-width:680px){.duoGrid{grid-template-columns:1fr}}
+.meter{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 18px}
+.meter .lv{flex:1;min-width:0}.meter b{font-size:15px}.meter small{color:var(--dim);margin-left:6px;font-size:13px}
+.meter .bar{height:12px;border-radius:9px;background:#fff;box-shadow:inset 0 0 0 2px #ecd9f3;overflow:hidden;margin-top:4px}
+.meter .bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#ff9fb5,#b8a0e8);transition:width .5s}
+.group{margin:10px 0 0;text-align:center;font-size:13px;font-weight:900;color:var(--dim)}
+.tray{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.food{display:inline-flex;align-items:center;gap:6px;cursor:grab;touch-action:none}
+.food svg{width:28px;height:28px}
+.drag{position:fixed;width:64px;height:64px;pointer-events:none;z-index:20;transform:translate(-50%,-50%) rotate(-10deg);filter:drop-shadow(0 6px 8px #0002)}
+.duo .pos{cursor:pointer;touch-action:none}
+.rain{position:absolute;left:0;right:0;top:0;height:min(62%,460px);pointer-events:none;overflow:hidden;z-index:0;opacity:0;transition:opacity .5s}
+.stage svg.duo{position:relative;z-index:1}
+.rain.on{opacity:1}
+.rain i{position:absolute;top:-20px;width:2px;height:16px;border-radius:2px;background:#8fc6ff;animation:drop .7s linear infinite}
+@keyframes drop{to{transform:translateY(480px)}}
+.rain .cloud{position:absolute;top:8px;font-size:44px;animation:none;background:none;width:auto;height:auto;color:#c9d6e8}
+.bigH{position:absolute;left:50%;top:36%;font-size:90px;color:#ff5c7a;pointer-events:none;z-index:4;transform:translate(-50%,-50%) scale(0);animation:bigH 1.8s cubic-bezier(.3,1.6,.5,1) forwards;text-shadow:0 6px 20px #ff5c7a66}
+@keyframes bigH{20%{transform:translate(-50%,-50%) scale(1.15)}35%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
+.toast{position:fixed;left:50%;top:16%;transform:translate(-50%,0) scale(.6);opacity:0;background:linear-gradient(90deg,#ff7a96,#a98be0);color:#fff;font-weight:900;font-size:20px;
+  padding:14px 24px;border-radius:20px;box-shadow:0 10px 30px #a98be066;z-index:30;transition:.35s cubic-bezier(.3,1.6,.5,1);text-align:center;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0) scale(1)}.toast small{display:block;font-size:14px;font-weight:500}
+.ch .look{transition:transform .15s ease-out}
+.petting .squish{animation:wiggle .28s ease-in-out infinite alternate!important}
+@keyframes wiggle{0%{transform:rotate(-4deg) scale(1.04,.96)}100%{transform:rotate(4deg) scale(1.04,.96)}}
+.patted .squish{animation:pat .5s ease-in-out infinite!important}
+@keyframes pat{50%{transform:scale(1.06,.9)}}
+.laugh .squish{animation:laugh .18s ease-in-out infinite alternate!important}
+@keyframes laugh{to{transform:translateY(-6px) rotate(3deg)}}
+.yuyu[data-a=umbrella] .armL{transform:translate(-2px,-40px) rotate(-10deg)}
+.yuyu[data-a=umbrella] .item-umbrella{display:inline}
+.juju[data-a=heart] .armR,.yuyu[data-a=heart] .armL{transform:translate(0,-54px)}
+.juju[data-a=heart] .armR{transform:translate(18px,-50px) rotate(30deg)}
+.yuyu[data-a=heart] .armL{transform:translate(-18px,-50px) rotate(-30deg)}
+.ch[data-a=pat] .armL{transform:translate(-2px,-46px) rotate(-30deg)}
 
 /* ===== 角色共用：手、道具 ===== */
 .ch .f,.ch .item{display:none}
@@ -128,7 +162,11 @@ button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
 <main>
 <h1><span class="j">啾啾</span> <span class="amp">&amp;</span> <span class="y">芋芋</span><small>草莓大福 × 芋圓，一碗甜湯裡長大的好閨蜜</small></h1>
 
+<div class="meter card">
+  <div class="lv"><b id="lvname">♥ 好朋友</b><small id="lvtxt">閨蜜值 0</small><div class="bar" title="距離下一個閨蜜等級"><i id="lvbar"></i></div></div>
+</div>
 <div class="stage card" id="stage">
+  <div class="rain" id="rain"></div>
   <div class="say" id="sayJ" aria-live="polite"></div>
   <div class="say" id="sayY" aria-live="polite"></div>
   <svg class="duo" viewBox="0 0 640 300" role="img" aria-label="啾啾和芋芋並肩站著">
@@ -144,8 +182,20 @@ button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
     <button data-do="dance">一起跳舞</button>
     <button data-do="share">分享草莓</button>
     <button data-do="fight">吵架又和好</button>
+    <button data-do="rps">猜拳</button>
+    <button data-do="heart">一起比心</button>
+    <button data-do="joke">講笑話</button>
+    <button data-do="comfort">安慰</button>
+    <button data-do="rain">下雨了</button>
+    <button data-do="nap">睡午覺</button>
   </div>
-  <p class="hint">也可以直接點啾啾或芋芋；放著不管，她們會自己聊天，聊久了還會靠在一起睡著。</p>
+  <p class="group">把點心拖給其中一個（也可以直接點）</p>
+  <div class="tray" id="tray">
+    <button class="food" data-food="berry"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#ico-berry"/></svg>草莓</button>
+    <button class="food" data-food="taro"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#ico-taro"/></svg>芋泥球</button>
+    <button class="food" data-food="tea"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#ico-tea"/></svg>珍珠奶茶</button>
+  </div>
+  <p class="hint">直接玩她們：點一下戳戳・按住滑動摸摸頭・長按抱抱・連點兩下跳舞。一直戳啾啾，芋芋會跳出來保護她！<br>放著不管，她們會自己聊天，聊久了還會靠在一起睡著。</p>
 </div>
 
 <h2>閨蜜合照</h2>
@@ -188,6 +238,7 @@ button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
   <div style="background:#5b4570;color:#fff">輪廓葡萄 #5B4570</div>
 </div>
 
+<div class="toast" id="toast" role="status"></div>
 <div class="foot"><a href="juju.html">和啾啾單獨玩</a><a href="mascot.html">啾啾設定稿</a></div>
 </main>
 
@@ -199,6 +250,20 @@ button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
   <path id="hrt" d="M0 10C-10 3-16-2-16-8c0-5 4-8 8-8 4 0 6 2 8 5 2-3 4-5 8-5 4 0 8 3 8 8 0 6-6 11-16 18z"/>
   <path id="star" d="M0-15 4.4-5.5 14.3-4.6 6.9 2.3 8.8 12.1 0 7-8.8 12.1-6.9 2.3-14.3-4.6-4.4-5.5z"/>
 </defs>
+<symbol id="ico-berry" viewBox="0 0 64 64">
+  <path d="M32 18c14 0 22 8 20 20-2 12-12 20-20 20S14 50 12 38C10 26 18 18 32 18z" fill="#ff5c7a" stroke="#6b4552" stroke-width="3.5"/>
+  <g fill="#ffe08a"><circle cx="24" cy="30" r="1.8"/><circle cx="34" cy="28" r="1.8"/><circle cx="42" cy="34" r="1.8"/><circle cx="28" cy="40" r="1.8"/><circle cx="38" cy="44" r="1.8"/></g>
+  <path d="M32 20l-10-6 8 0-2-8 6 7 6-7-2 8 8 0z" fill="#8fdca8" stroke="#6b4552" stroke-width="3" stroke-linejoin="round"/></symbol>
+<symbol id="ico-taro" viewBox="0 0 64 64">
+  <circle cx="32" cy="36" r="20" fill="#c9b2f5" stroke="#5b4570" stroke-width="3.5"/>
+  <path d="M20 32q8-10 16-2t10-4" fill="none" stroke="#9a7ad6" stroke-width="3" stroke-linecap="round"/>
+  <g fill="#8f6fd0"><circle cx="24" cy="42" r="1.8"/><circle cx="38" cy="44" r="1.8"/><circle cx="44" cy="36" r="1.6"/></g>
+  <ellipse cx="24" cy="26" rx="4" ry="2.4" fill="#fff" opacity=".8" transform="rotate(-35 24 26)"/></symbol>
+<symbol id="ico-tea" viewBox="0 0 64 64">
+  <path d="M38 4l-6 20" stroke="#ff7a96" stroke-width="4" stroke-linecap="round"/>
+  <path d="M16 20h32l-4 36a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z" fill="#f3dcc0" stroke="#6b4552" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M14 20h36" stroke="#6b4552" stroke-width="3.5" stroke-linecap="round"/>
+  <g fill="#4a2c36"><circle cx="26" cy="52" r="3"/><circle cx="33" cy="54" r="3"/><circle cx="39" cy="51" r="3"/><circle cx="30" cy="47" r="3"/></g></symbol>
 </svg>
 
 <script>
@@ -230,7 +295,7 @@ function JUJU(){return `<g class="ch juju" data-f="idle" data-a="none"><ellipse 
   <use href="#hrt" transform="translate(154 48) scale(1.35)" fill="#ff5c7a" stroke="${OJ}" stroke-width="3"/><ellipse cx="146" cy="40" rx="4" ry="2.6" fill="#fff" opacity=".9" transform="rotate(-30 146 40)"/></g>
  <ellipse class="cheek" cx="98" cy="212" rx="17" ry="10" fill="#ff9fb5"/><ellipse class="cheek" cx="202" cy="212" rx="17" ry="10" fill="#ff9fb5"/>
  <circle cx="92" cy="208" r="2.5" fill="#fff" opacity=".9"/><circle cx="196" cy="208" r="2.5" fill="#fff" opacity=".9"/>
- <g class="f f-idle"><g class="blink"><ellipse cx="122" cy="192" rx="11" ry="13.5" fill="${EJ}"/><ellipse cx="178" cy="192" rx="11" ry="13.5" fill="${EJ}"/><circle cx="126" cy="186" r="4.5" fill="#fff"/><circle cx="182" cy="186" r="4.5" fill="#fff"/><circle cx="118.5" cy="198" r="2" fill="#fff"/><circle cx="174.5" cy="198" r="2" fill="#fff"/></g>
+ <g class="look"><g class="f f-idle"><g class="blink"><ellipse cx="122" cy="192" rx="11" ry="13.5" fill="${EJ}"/><ellipse cx="178" cy="192" rx="11" ry="13.5" fill="${EJ}"/><circle cx="126" cy="186" r="4.5" fill="#fff"/><circle cx="182" cy="186" r="4.5" fill="#fff"/><circle cx="118.5" cy="198" r="2" fill="#fff"/><circle cx="174.5" cy="198" r="2" fill="#fff"/></g>
   <path d="M142 210q4 6 8 0q4 6 8 0" fill="none" stroke="${EJ}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></g>
  <g class="f f-happy">${happyEyes(EJ)}${openMouth(EJ)}</g>
  <g class="f f-love"><g class="beat"><use href="#hrt" transform="translate(122 190) scale(1.05)" fill="#ff5c7a" stroke="${EJ}" stroke-width="2.5"/></g><g class="beat"><use href="#hrt" transform="translate(178 190) scale(1.05)" fill="#ff5c7a" stroke="${EJ}" stroke-width="2.5"/></g>
@@ -242,7 +307,7 @@ function JUJU(){return `<g class="ch juju" data-f="idle" data-a="none"><ellipse 
  <g class="f f-cry"><ellipse cx="122" cy="192" rx="12" ry="14" fill="${EJ}"/><ellipse cx="178" cy="192" rx="12" ry="14" fill="${EJ}"/><circle cx="126" cy="186" r="5" fill="#fff"/><circle cx="182" cy="186" r="5" fill="#fff"/><circle cx="118" cy="197" r="3" fill="#fff"/><circle cx="174" cy="197" r="3" fill="#fff"/>
   <g class="tear" fill="#8fd3ff" stroke="#5aa8d8" stroke-width="2"><path d="M112 206q-6 10 0 14q6 -4 0 -14z"/><path d="M188 206q-6 10 0 14q6 -4 0 -14z"/></g>
   <path d="M140 214q5 -6 10 0q5 -6 10 0" fill="none" stroke="${EJ}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></g>
- <g class="item item-berry" transform="translate(270 176)">
+ </g><g class="item item-berry" transform="translate(270 176)">
   <path d="M0 6c12 0 18 7 16 17-2 10-9 16-16 16S-14 33-16 23C-18 13-12 6 0 6z" fill="#ff5c7a" stroke="${OJ}" stroke-width="3.5"/>
   <g fill="#ffe08a"><circle cx="-6" cy="16" r="1.8"/><circle cx="5" cy="15" r="1.8"/><circle cx="-2" cy="26" r="1.8"/><circle cx="8" cy="27" r="1.8"/></g>
   <path d="M0 8l-9-6 7 0-2-7 4 6 4-6-2 7 7 0z" fill="#8fdca8" stroke="${OJ}" stroke-width="2.5" stroke-linejoin="round"/></g>
@@ -263,7 +328,7 @@ function YUYU(){
  <g transform="translate(204 112)"><g class="clip"><use href="#star" transform="scale(1.25)" fill="#ffd76a" stroke="${OY}" stroke-width="2.6" stroke-linejoin="round"/><circle cx="-4" cy="-6" r="2.2" fill="#fff"/></g></g>
  <ellipse class="cheek" cx="98" cy="212" rx="16" ry="9.5" fill="#f9a8d4"/><ellipse class="cheek" cx="202" cy="212" rx="16" ry="9.5" fill="#f9a8d4"/>
  <circle cx="92" cy="208" r="2.4" fill="#fff" opacity=".9"/><circle cx="196" cy="208" r="2.4" fill="#fff" opacity=".9"/>
- <g class="f f-idle"><g class="blink"><ellipse cx="122" cy="192" rx="10.5" ry="13" fill="${EY}"/><ellipse cx="178" cy="192" rx="10.5" ry="13" fill="${EY}"/><circle cx="126" cy="186" r="4.2" fill="#fff"/><circle cx="182" cy="186" r="4.2" fill="#fff"/><circle cx="118.5" cy="198" r="2" fill="#fff"/><circle cx="174.5" cy="198" r="2" fill="#fff"/>${lashes}</g>
+ <g class="look"><g class="f f-idle"><g class="blink"><ellipse cx="122" cy="192" rx="10.5" ry="13" fill="${EY}"/><ellipse cx="178" cy="192" rx="10.5" ry="13" fill="${EY}"/><circle cx="126" cy="186" r="4.2" fill="#fff"/><circle cx="182" cy="186" r="4.2" fill="#fff"/><circle cx="118.5" cy="198" r="2" fill="#fff"/><circle cx="174.5" cy="198" r="2" fill="#fff"/>${lashes}</g>
   <path d="M141 207q9 11 18 0z" fill="${EY}" stroke="${EY}" stroke-width="2.5" stroke-linejoin="round"/><path d="M146 212q4 -3 8 0q-4 3 -8 0z" fill="#ff8fb8"/></g>
  <g class="f f-happy">${happyEyes(EY)}${openMouth(EY)}</g>
  <g class="f f-star"><g class="beat"><use href="#star" transform="translate(122 192) scale(1.05)" fill="#ffd76a" stroke="${EY}" stroke-width="2.4" stroke-linejoin="round"/></g><g class="beat"><use href="#star" transform="translate(178 192) scale(1.05)" fill="#ffd76a" stroke="${EY}" stroke-width="2.4" stroke-linejoin="round"/></g>${openMouth(EY)}</g>
@@ -276,6 +341,9 @@ function YUYU(){
  <g class="f f-wow">${wowFace(EY)}</g>
  <g class="f f-sleep">${sleepFace(EY)}</g>
  <g class="f f-pout">${poutFace(EY)}<ellipse cx="206" cy="210" rx="20" ry="12" fill="#f9a8d4" opacity=".9"/></g>
+ </g><g class="item item-umbrella"><path d="M60 184q0 10 -8 10" fill="none" stroke="${OY}" stroke-width="4" stroke-linecap="round"/><path d="M60 40V184" stroke="${OY}" stroke-width="4"/>
+  <path d="M-80 46Q60 -60 200 46q-17 -12 -35 0q-17 -12 -35 0q-17 -12 -35 0q-17 -12 -35 0q-17 -12 -35 0q-17 -12 -35 0q-17 -12 -35 0q-18 -12 -35 0z" fill="#ffd0dc" stroke="${OY}" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M60 -7Q30 10 25 46M60 -7Q90 10 95 46" fill="none" stroke="#ff9fb5" stroke-width="3"/><circle cx="60" cy="-8" r="4" fill="${OY}"/></g>
  <g class="item item-phone"><g transform="translate(250 136) rotate(12)"><rect x="-13" y="-22" width="26" height="42" rx="6" fill="#8ec9ff" stroke="${OY}" stroke-width="3.5"/><circle cx="0" cy="-14" r="3" fill="${OY}"/><path d="M-6 4l4 4 8-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity="0"/></g></g>
  ${arms('#f7f2ff',OY)}
 </g></g></g>`;}
@@ -302,7 +370,8 @@ function reset(){['J','Y'].forEach(w=>{set(w,{f:'idle',a:'none',m:''});pos(w)});
 let busy=false,lastAct=Date.now(),asleep=false;
 const btns=[...document.querySelectorAll('#acts button')];
 async function run(fn){if(busy)return;busy=true;asleep=false;lastAct=Date.now();btns.forEach(b=>b.disabled=true);
-  try{await fn()}finally{reset();busy=false;lastAct=Date.now();btns.forEach(b=>b.disabled=false);}}
+  try{await fn()}finally{['J','Y'].forEach(w=>C[w].ch.classList.remove('petting','patted','laugh'));$('rain').classList.remove('on');
+    reset();busy=false;lastAct=Date.now();btns.forEach(b=>b.disabled=false);addLove(2);}}
 
 const SHOW={
   async five(){set('J',{f:'happy'});set('Y',{f:'happy'});say('Y','閨蜜擊掌！');await wait(500);
@@ -327,21 +396,136 @@ const SHOW={
     pos('Y',8);set('Y',{f:'shy',a:'none'});say('Y','…好啦，對不起啦');await wait(1400);
     pos('J');set('J',{f:'cry',a:'none'});say('J','嗚…我也是…');await wait(1300);
     pos('J',72,6);pos('Y',-72,-6);set('J',{f:'love',a:'hug'});set('Y',{f:'happy',a:'hug'});fx(8,['♥','♡']);say('J','和好～');say('Y','和好！');await wait(1800);},
+  async rps(){const H=[['✊','石頭'],['✌️','剪刀'],['✋','布']];say('Y','猜拳！輸的人要親對方一下！',1600);set('Y',{f:'wink'});await wait(1500);
+    let j,y,n=0;
+    do{for(const t of ['剪刀～','石頭～','布！']){say('J',t,500);say('Y',t,500);hop('J');hop('Y');await wait(450);}
+      j=Math.floor(Math.random()*3);y=Math.floor(Math.random()*3);say('J',H[j][0]+' '+H[j][1],1600);say('Y',H[y][0]+' '+H[y][1],1600);await wait(1200);
+      if(j===y){set('J',{f:'wow'});set('Y',{f:'wow'});say('Y','平手！再一次！',1000);await wait(1000);}}while(j===y&&++n<3);
+    if(j===y){say('J','平手三次…我們太有默契了！');set('J',{f:'love'});set('Y',{f:'star'});fx(6,['♥','✦']);await wait(1800);return}
+    const jWin=(j===0&&y===1)||(j===1&&y===2)||(j===2&&y===0);
+    const W=jWin?'J':'Y',L=jWin?'Y':'J';
+    set(W,{f:'happy',a:'up'});hop(W);set(L,{f:'pout',a:'cross'});
+    say(W,W==='J'?'我贏了！嘿嘿～':'耶！芋芋大勝利！');say(L,L==='J'?'嗚…我輸了…':'不可能！再來！');await wait(1500);
+    pos('J',60,6);pos('Y',-60,-6);set(L,{f:'shy',a:'cheeks'});set(W,{f:'love'});say(L,'啾…（親一下）');fx(8,['♥','♡'],50);await wait(1800);},
+  async heart(){set('J',{f:'happy'});set('Y',{f:'happy'});say('J','芋芋，我們來比心！');await wait(900);
+    pos('J',34,4);pos('Y',-34,-4);set('J',{a:'heart'});set('Y',{a:'heart'});await wait(500);
+    const h=document.createElement('div');h.className='bigH';h.textContent='♥';$('stage').appendChild(h);setTimeout(()=>h.remove(),1900);
+    set('J',{f:'love'});set('Y',{f:'star'});say('J','一人一半的愛心～');say('Y','合起來就是滿滿的愛！');fx(6,['♥','♡']);await wait(2200);},
+  async joke(){const JOKES=[['為什麼芋頭考試都考很好？','因為它很「芋」習！'],['草莓去看醫生，醫生說什麼？','你「莓」事啦！'],
+      ['什麼甜點最會撒嬌？','麻糬，因為它最「黏」人！'],['芋圓最喜歡哪個季節？','「圓」旦！'],['珍珠為什麼都不說話？','因為它很「Q」…哭了！']];
+    const [q,a]=rnd(JOKES);set('Y',{f:'wink'});say('Y','我來講笑話！'+q,2600);set('J',{f:'wow'});await wait(2400);
+    say('Y',a,2400);set('Y',{f:'happy',a:'up'});await wait(700);
+    set('J',{f:'happy',a:'cheeks'});C.J.ch.classList.add('laugh');say('J','哈哈哈哈！好好笑！',2000);fx(5,['☆','✦','♪'],27,['#ff9fb5','#ffd76a']);await wait(1800);
+    C.J.ch.classList.remove('laugh');set('Y',{f:'star'});say('Y','我果然是天才！');await wait(1300);},
+  async comfort(){set('J',{f:'cry'});say('J',rnd(['今天好累喔…','考試考不好…','嗚…被討厭的人兇了…']),2400);await wait(1800);
+    set('Y',{f:'wow'});say('Y','啾啾！怎麼了！？');hop('Y');await wait(900);
+    pos('Y',-70,-6);pos('J',20,6);set('Y',{f:'happy',a:'hug'});C.J.ch.classList.add('patted');say('Y','拍拍～不哭不哭，有我在',2400);await wait(2000);
+    C.J.ch.classList.remove('patted');set('J',{f:'shy',a:'cheeks'});say('J','嗯…有芋芋真好');fx(5,['♥','♡'],40);await wait(1200);
+    set('J',{f:'love',a:'hug'});pos('J',72,6);pos('Y',-72,-6);say('Y','笨蛋，我永遠都在啦～');await wait(1800);},
+  async rain(){const r=$('rain');r.innerHTML='<span class="cloud" style="left:12%">☁</span><span class="cloud" style="left:58%">☁</span>'+
+      Array.from({length:40},()=>`<i style="left:${Math.random()*100}%;animation-delay:${(Math.random()*.7).toFixed(2)}s;animation-duration:${(.5+Math.random()*.4).toFixed(2)}s"></i>`).join('');
+    r.classList.add('on');set('J',{f:'wow'});set('Y',{f:'wow'});say('J','欸！？下雨了！');hop('J');await wait(1000);
+    set('J',{f:'cry',a:'cheeks'});say('J','我沒帶傘…');await wait(1100);
+    pos('Y',-58,-3);pos('J',30,0);set('Y',{f:'wink',a:'umbrella'});say('Y','交給我！一起撐～');await wait(1300);
+    set('J',{f:'love',a:'none'});say('J','芋芋最好了！');fx(4,['♥','♡'],40);await wait(1800);
+    r.classList.remove('on');say('Y','雨停了！你看，彩虹～');set('Y',{f:'star'});fx(1,['🌈'],50);await wait(1500);},
+  async nap(){pos('J',30,7);pos('Y',-30,-7);set('J',{f:'sleep'});set('Y',{f:'happy'});say('Y','我們睡個午覺吧～');await wait(1200);
+    set('Y',{f:'sleep'});say('J','zzZ…芋芋…草莓…',2400);await wait(2600);say('Y','zzZ…啾啾不要搶…',2400);await wait(2600);
+    set('J',{f:'wow'});set('Y',{f:'wow'});hop('J');hop('Y');say('J','啊！睡飽了！');say('Y','我、我才沒有流口水！');await wait(1600);},
 };
 document.getElementById('acts').addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)run(SHOW[b.dataset.do]);});
 
-/* ---------- 點角色 ---------- */
+/* ---------- 直接跟角色玩：戳、摸、抱、連點 ---------- */
+const OTHER={J:'Y',Y:'J'};
 const TAP={
   J:[{f:'happy',a:'up',t:'芋芋你看我！'},{f:'shy',a:'cheeks',t:'不、不要一直戳我啦…'},{f:'love',t:'啾～♡'},{f:'wow',t:'啾！？'}],
   Y:[{f:'wink',t:'交給我！'},{f:'star',a:'up',t:'今天的我也很閃亮！'},{f:'pout',a:'cross',t:'幹嘛啦～'},{f:'happy',t:'嘿嘿，找我？'}],
 };
 const REPLY={J:['芋芋又在耍帥了','嘻嘻','我也要！'],Y:['啾啾好可愛～','笨蛋，臉紅了喔','嘖嘖，戀愛中的人']};
-['J','Y'].forEach(w=>C[w].pos.addEventListener('click',async()=>{
-  if(busy)return;if(asleep){wakeUp();return}
-  busy=true;lastAct=Date.now();const r=rnd(TAP[w]);set(w,{f:r.f,a:r.a||'none'});say(w,r.t);hop(w);
-  const o=w==='J'?'Y':'J';if(Math.random()<.6){await wait(800);say(o,rnd(REPLY[o]));}
-  await wait(1100);set(w,{f:'idle',a:'none'});busy=false;}));
-[pJ,pY].forEach(p=>{p.style.cursor='pointer'});
+const PET={J:['好舒服～','再摸一下嘛','咕嚕咕嚕…'],Y:['哈哈哈好癢！','不、不要搔我癢啦！','好啦…可以再摸一下']};
+const HUG={J:['抱、抱太緊了啦…','好溫暖啾…'],Y:['欸！突然抱我幹嘛…（其實很開心）','好啦好啦，抱抱～']};
+let pokes={J:[],Y:[]},lastTap={J:0,Y:0},down=null,longT,petAcc=0;
+async function solo(fn){if(busy)return;busy=true;lastAct=Date.now();try{await fn()}finally{busy=false;lastAct=Date.now()}}
+function tapChar(w){if(asleep){wakeUp();return}
+  const now=Date.now();
+  if(now-lastTap[w]<350){lastTap[w]=0;return solo(async()=>{set(w,{f:'happy',a:'up',m:'dance'});say(w,w==='J'?'跳舞啾～♪':'芋芋舞步！');
+    const o=OTHER[w];await wait(500);set(o,{f:'happy',a:'up',m:'dance'});say(o,'我也要跳！');fx(4,['♪','♫'],50,['#ff9fb5','#b8a0e8']);await wait(2200);reset();addLove(1);});}
+  lastTap[w]=now;
+  pokes[w]=pokes[w].filter(t=>now-t<4000);pokes[w].push(now);
+  if(pokes[w].length>=5){pokes[w]=[];Object.values(tapT).forEach(clearTimeout);return solo(async()=>{
+    if(w==='J'){set('J',{f:'cry'});say('J','嗚…好痛…');await wait(700);set('Y',{f:'pout',a:'cross'});pos('Y',-50,-4);hop('Y');say('Y','喂！不准欺負我閨蜜！',2200);await wait(2000);
+      set('Y',{f:'happy',a:'hug'});pos('J',40,5);say('Y','啾啾乖，我保護你～');set('J',{f:'love'});await wait(1600);}
+    else{set('Y',{f:'pout',a:'cross'});say('Y','再戳我就生氣囉！',2000);await wait(600);set('J',{f:'wow'});say('J','芋芋不要生氣～');await wait(1400);
+      pos('J',50,5);set('J',{f:'love',a:'hug'});say('J','（摸摸）');set('Y',{f:'shy'});await wait(1500);}
+    reset();});}
+  if(busy)return;lastAct=Date.now();
+  const r=rnd(TAP[w]);set(w,{f:r.f,a:r.a||'none'});say(w,r.t);hop(w);addLove(1);
+  const o=OTHER[w];clearTimeout(tapT[o]);if(Math.random()<.6)tapT[o]=setTimeout(()=>{if(!busy)say(o,rnd(REPLY[o]))},800);
+  clearTimeout(tapT[w+'r']);tapT[w+'r']=setTimeout(()=>{if(!busy)set(w,{f:'idle',a:'none'})},1600);}
+const tapT={};
+function startPet(w){if(asleep){say(w,'（睡夢中蹭了蹭）');return}
+  if(!C[w].ch.classList.contains('petting')){busy=true;C[w].ch.classList.add('petting');set(w,{f:w==='Y'?'happy':'happy',a:w==='Y'?'cheeks':'none'});say(w,rnd(PET[w]));}
+  lastAct=Date.now();}
+function endPet(w){if(!C[w].ch.classList.contains('petting'))return;C[w].ch.classList.remove('petting');set(w,{f:'love',a:'none'});if(w==='Y')set('Y',{f:'star'});
+  say(OTHER[w],w==='J'?'啾啾被摸得好幸福…我也要！':'芋芋笑得好開心～');setTimeout(()=>{reset();busy=false;lastAct=Date.now()},1400);}
+function startHug(w){busy=true;lastAct=Date.now();if(asleep){asleep=false;reset()}
+  set(w,{f:'shy',a:'cheeks'});say(w,rnd(HUG[w]));C[w].ch.classList.add('patted');fx(3,['♥'],w==='J'?27:73);}
+function endHug(w){C[w].ch.classList.remove('patted');const o=OTHER[w];
+  set(o,{f:'pout',a:'cross'});say(o,'我也要抱抱！');setTimeout(()=>{pos('J',72,6);pos('Y',-72,-6);set('J',{f:'love',a:'hug'});set('Y',{f:'happy',a:'hug'});
+    say('J','一起抱～');fx(6,['♥','♡']);addLove(3);setTimeout(()=>{reset();busy=false;lastAct=Date.now()},1800);},900);}
+['J','Y'].forEach(w=>{const el=C[w].pos;
+  el.addEventListener('pointerdown',e=>{if(dragging)return;e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch{}
+    down={w,x:e.clientX,y:e.clientY,moved:0,hug:false,pet:false};
+    longT=setTimeout(()=>{if(down&&down.moved<12&&!busy){down.hug=true;startHug(w)}},550);});
+  el.addEventListener('pointermove',e=>{if(!down||down.w!==w)return;const d=Math.hypot(e.clientX-down.x,e.clientY-down.y);down.x=e.clientX;down.y=e.clientY;down.moved+=d;
+    if(down.moved>12&&!down.hug){clearTimeout(longT);if(!down.pet){if(busy&&!C[w].ch.classList.contains('petting'))return;down.pet=true}startPet(w);
+      petAcc+=d;if(petAcc>180){petAcc=0;fx(1,['♥','♡'],w==='J'?27:73);addLove(1)}}});
+  const up=()=>{if(!down||down.w!==w)return;clearTimeout(longT);const d=down;down=null;
+    if(d.hug)endHug(w);else if(d.pet)endPet(w);else if(d.moved<12)tapChar(w);};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',()=>{clearTimeout(longT);if(down?.pet)endPet(w);else if(down?.hug)endHug(w);down=null});
+});
+
+/* ---------- 眼睛跟著你 ---------- */
+addEventListener('pointermove',e=>{['J','Y'].forEach(w=>{const c=C[w].ch;if(c.dataset.f==='sleep')return;const r=C[w].pos.getBoundingClientRect();
+  const cx=r.left+r.width/2,cy=r.top+r.height*.64,dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy)||1,m=Math.min(1,d/(r.width*.9));
+  c.querySelector('.look').setAttribute('transform',`translate(${(dx/d*7*m).toFixed(1)} ${(dy/d*5*m).toFixed(1)})`);});},{passive:true});
+
+/* ---------- 餵點心 ---------- */
+let dragging=null;
+const FOOD={
+  berry:{J:async()=>{set('J',{f:'happy',a:'up'});hop('J');say('J','草莓！！我的最愛！');fx(4,['♥'],27);await wait(1500);say('Y','又是草莓，你真的很愛耶');await wait(1300);},
+         Y:async()=>{set('Y',{f:'star'});say('Y','給我的？…不過啾啾比較愛吃');await wait(1500);pos('Y',-30);set('J',{f:'love'});say('J','芋芋分我！？最愛你了！');fx(5,['♥','♡'],40);await wait(1600);}},
+  taro:{Y:async()=>{set('Y',{f:'star',a:'up'});hop('Y');say('Y','芋泥！！這是我的命！');fx(5,['✦','★'],73,'#ffd76a');await wait(1500);say('J','芋芋眼睛都變星星了');await wait(1300);},
+        J:async()=>{set('J',{f:'wow'});say('J','這是芋芋的最愛耶…');await wait(1300);pos('J',30);set('J',{f:'happy',a:'give'});say('J','芋芋～給你！');set('Y',{f:'star',a:'up'});hop('Y');say('Y','啾啾你最好了！');fx(5,['♥','✦'],60);await wait(1700);}},
+  tea:{J:shareTea,Y:shareTea},
+};
+async function shareTea(){pos('J',50,5);pos('Y',-50,-5);set('J',{f:'happy'});set('Y',{f:'happy'});say('Y','一杯珍奶，兩根吸管！');await wait(1200);
+  set('J',{f:'love'});set('Y',{f:'star'});say('J','閨蜜就是要一起喝～');fx(6,['♥','●'],50,['#ff9fb5','#4a2c36']);await wait(1800);}
+function whoAt(x,y){for(const w of ['J','Y']){const r=C[w].pos.getBoundingClientRect();if(x>r.left&&x<r.right&&y>r.top+r.height*.2&&y<r.bottom)return w}return null}
+function feed(kind,w){if(busy)return;if(asleep)wakeUp();run(async()=>{await FOOD[kind][w]();});addLove(1);}
+$('tray').addEventListener('pointerdown',e=>{const b=e.target.closest('.food');if(!b||busy)return;e.preventDefault();
+  const kind=b.dataset.food,st={x:e.clientX,y:e.clientY};let el=null,looked=false;
+  const mv=ev=>{if(!el&&Math.hypot(ev.clientX-st.x,ev.clientY-st.y)>8){el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('viewBox','0 0 64 64');el.classList.add('drag');
+      el.innerHTML=`<use href="#ico-${kind}"/>`;document.body.appendChild(el);dragging=kind;}
+    if(el){el.style.left=ev.clientX+'px';el.style.top=ev.clientY+'px';
+      if(!looked&&Math.hypot(ev.clientX-st.x,ev.clientY-st.y)>60){looked=true;['J','Y'].forEach(w=>set(w,{f:'wow'}));say('J',kind==='berry'?'草莓！？':'那是什麼！？');say('Y',kind==='taro'?'芋泥！？':'好像很好吃！');}}};
+  const fin=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',fin);removeEventListener('pointercancel',fin);
+    if(!el){feed(kind,kind==='taro'?'Y':'J');return}
+    el.remove();dragging=null;const w=whoAt(ev.clientX,ev.clientY);
+    if(w)feed(kind,w);else if(looked){reset();say('J','欸…不給我們嗎…');say('Y','小氣鬼～');}};
+  addEventListener('pointermove',mv);addEventListener('pointerup',fin);addEventListener('pointercancel',fin);});
+$('tray').addEventListener('click',e=>{const b=e.target.closest('.food');if(b&&e.detail===0)feed(b.dataset.food,b.dataset.food==='taro'?'Y':'J');});
+
+/* ---------- 閨蜜值 ---------- */
+const LV=[[0,'剛認識'],[15,'好朋友'],[40,'好閨蜜'],[80,'超級閨蜜'],[140,'靈魂伴侶'],[220,'一輩子的閨蜜']];
+let love=0;try{love=+localStorage.getItem('besties-love')||0}catch{}
+const lvOf=v=>{let i=0;LV.forEach((l,k)=>{if(v>=l[0])i=k});return i};
+function paintLove(){const i=lvOf(love),cur=LV[i][0],nx=LV[i+1]?.[0];$('lvname').textContent='♥ '+LV[i][1];
+  $('lvtxt').textContent='閨蜜值 '+love+(nx?` / ${nx}`:'');$('lvbar').style.width=(nx?(love-cur)/(nx-cur)*100:100)+'%';}
+function addLove(n){const b=lvOf(love);love+=n;try{localStorage.setItem('besties-love',love)}catch{};paintLove();
+  if(lvOf(love)>b){const t=$('toast');t.innerHTML=`閨蜜等級升級！<small>現在是「${LV[lvOf(love)][1]}」</small>`;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2600);
+    const h=document.createElement('div');h.className='bigH';h.textContent='♥';$('stage').appendChild(h);setTimeout(()=>h.remove(),1900);fx(10,['♥','✦','♡']);}}
+paintLove();
 
 /* ---------- 自己聊天、睡覺 ---------- */
 const CHATS=[
