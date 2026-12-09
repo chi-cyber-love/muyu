@@ -67,14 +67,14 @@ const SPR = (() => {
   const hero = (pose, star) => get('hero_' + pose + (star ? '*' : ''), HEAD.concat(BODY[pose]), star ? HERO_STAR : HERO);
 
   // ───────── 怪物 ─────────
-  const SLIME_COL = { grass: ['#5ee05a', '#2f9a3a'], cave: ['#5ad8ff', '#2a8ab8'], desert: ['#ffb347', '#c8702a'], snow: ['#bfe8ff', '#6aa8d8'], castle: ['#ff6a5a', '#b02a3a'] };
+  const SLIME_COL = { grass: ['#5ee05a', '#2f9a3a'], cave: ['#5ad8ff', '#2a8ab8'], desert: ['#ffb347', '#c8702a'], snow: ['#bfe8ff', '#6aa8d8'], castle: ['#ff6a5a', '#b02a3a'], swamp: ['#c86aff', '#7a2ab8'], factory: ['#c8ccd8', '#6a7088'] };
   const SLIME = [
     ['.....KKKK.....', '...KKGGGGKK...', '..KGWWGGGGGK..', '.KGWGGGGGGGGK.', '.KGGGGKWGKWGK.', 'KGGGGGKKGKKGGK', 'KGGGGGGGGGGGGK', 'KgGGGGGGGGGGgK', '.KggggggggggK.', '..KKKKKKKKKK..'],
     ['..............', '.....KKKK.....', '..KKKGGGGKKK..', '.KGWWGGGGGGGK.', 'KGWGGGGKWGKWGK', 'KGGGGGGKKGKKGK', 'KGGGGGGGGGGGGK', 'KgGGGGGGGGGGgK', 'KggggggggggggK', '.KKKKKKKKKKKK.'],
   ];
   const slime = (f, theme) => { const c = SLIME_COL[theme] || SLIME_COL.grass; return get('slime' + f, SLIME[f], { K, G: c[0], g: c[1], W: '#fff' }, theme); };
 
-  const BAT_COL = { grass: '#6a4aa8', cave: '#7a4ac8', desert: '#9a5a3a', snow: '#5a6ab0', castle: '#3a2a4a' };
+  const BAT_COL = { grass: '#6a4aa8', cave: '#7a4ac8', desert: '#9a5a3a', snow: '#5a6ab0', castle: '#3a2a4a', swamp: '#3a5a2a', factory: '#4a5064' };
   const BAT = [
     ['K................K', 'KK..............KK', 'KMK....K..K....KMK', 'KMMK..KMKKMK..KMMK', '.KMMKKMMMMMMKKMMK.', '..KMMMMYKMYKMMMK..', '...KKKMMMMMMKKK...', '......KMWWMK......', '.......KKKK.......'],
     ['.......K..K.......', '......KMKKMK......', '.....KMMMMMMK.....', '..KKKMMYKMYKMKKK..', '.KMMMMMMMMMMMMMMK.', 'KMMMKKMMMMMMKKMMMK', 'KMMK..KMWWMK..KMMK', 'KMK....KKKK....KMK', 'KK..............KK'],
@@ -112,6 +112,8 @@ const SPR = (() => {
     cave:   { a: '#c4b2ff', b: '#9480e0', c: '#6652a8', d: '#4c3e72', e: '#30264f', f: '#6c5c94', l: '#9a86d8', r: '#7462b4', x: '#3a2c66' },
     desert: { a: '#fff0b8', b: '#f8d888', c: '#dcaa58', d: '#e2a65a', e: '#b67836', f: '#f4c680', l: '#f6cc84', r: '#dea660', x: '#9a6a2a' },
     snow:   { a: '#ffffff', b: '#e6f4ff', c: '#b6d8f2', d: '#84acd4', e: '#5a84b2', f: '#aacaea', l: '#e0f4ff', r: '#acd8f6', x: '#5a92c6' },
+    swamp:  { a: '#8ad85a', b: '#5ab83a', c: '#3a8a2a', d: '#5a4a32', e: '#3a2e1e', f: '#6e5a3e', l: '#8a7a5a', r: '#6a5a3e', x: '#3a2e1e' },
+    factory:{ a: '#c8ccd8', b: '#a0a6b8', c: '#7a8098', d: '#5a6074', e: '#3e4254', f: '#6a7088', l: '#d8a040', r: '#b07a2a', x: '#5a3a12' },
     sky:    { a: '#ffffff', b: '#f2ecff', c: '#d8ccf6', d: '#b9a8e8', e: '#9a86d4', f: '#cbbcf0', l: '#ffe9a8', r: '#e8c060', x: '#a8802a' },
     castle: { a: '#b29a96', b: '#927876', c: '#6e5654', d: '#564240', e: '#3a2a2a', f: '#705a56', l: '#946058', r: '#744840', x: '#3a2220' },
   };

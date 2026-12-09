@@ -268,7 +268,102 @@ const LEVELS = [
       B.arena(188, 214, 'dragon');
     },
   },
-  // ───────────── 最終關：天空神殿（通過第 5 關後解鎖） ─────────────
+  // ───────────── 第 6 關：毒霧沼澤（彈跳蘑菇、毒沼） ─────────────
+  {
+    name: '毒霧沼澤', theme: 'swamp', width: 205, music: 'swamp', boss: '毒蘑菇王',
+    build(B) {
+      B.ground(0, 18);
+      B.sign(3, '踩上彈跳蘑菇會彈得超高！在空中還能再二段跳');
+      B.coins(4, 10, 3);
+      B.block(10, 12, 1, 1, 'M'); B.coins(10, 5, 1); B.coins(10, 3, 1);
+      B.e('slime', 14, 12); B.q(16, 9, 'magnet');
+      // 毒沼 19-30：踩著蘑菇過去
+      B.lava(19, 30);
+      B.block(21, 14, 1, 1, 'M'); B.block(25, 14, 1, 1, 'M'); B.block(29, 14, 1, 1, 'M');
+      B.e('podoboo', 23, 16); B.e('podoboo', 27, 16);
+      B.ground(31, 50);
+      B.e('flag', 33, 12);
+      B.e('frog', 38, 12); B.e('slime', 44, 12); B.bricks(40, 9, 3); B.q(41, 9, 'heart'); B.e('bat', 47, 7);
+      // 高崖：用蘑菇或蹬牆跳上去
+      B.block(49, 12, 1, 1, 'M');
+      B.ground(51, 62, 6); B.coins(53, 4, 6); B.e('spiky', 58, 5);
+      B.ground(63, 80);
+      B.e('slime', 66, 12); B.e('frog', 72, 12); B.spikes(75, 76, 12); B.q(70, 9);
+      B.e('cannon', 79, 12);
+      // 大毒沼 81-104：蘑菇、掉落平台、移動平台
+      B.lava(81, 104);
+      B.block(83, 14, 1, 1, 'M'); B.e('fall', 87, 10, { w: 2 }); B.block(92, 14, 1, 1, 'M');
+      B.e('move', 95, 10, { w: 3, dx: 4, speed: 0.025 }); B.block(103, 14, 1, 1, 'M');
+      B.e('podoboo', 85, 16); B.e('podoboo', 90, 16); B.e('podoboo', 100, 16);
+      B.coins(88, 7, 3); B.e('bat', 96, 6);
+      B.ground(105, 128);
+      B.e('flag', 107, 12);
+      B.e('spiky', 112, 12); B.e('slime', 116, 12); B.e('frog', 121, 12);
+      B.bricks(113, 9, 4); B.q(114, 9, 'bag'); B.q(115, 9, 'star');
+      B.oneway(119, 9, 3); B.coins(119, 8, 3);
+      B.e('bat', 125, 7);
+      // 毒沼 129-140：蘑菇連跳
+      B.lava(129, 140);
+      B.block(131, 14, 1, 1, 'M'); B.block(135, 14, 1, 1, 'M'); B.block(139, 14, 1, 1, 'M');
+      B.e('podoboo', 133, 16); B.e('podoboo', 137, 16);
+      B.ground(141, 170);
+      B.e('flag', 143, 12);
+      B.e('slime', 148, 12); B.e('spiky', 152, 12); B.e('frog', 160, 12); B.e('cannon', 167, 12);
+      B.q(150, 9, 'shield'); B.block(156, 12, 1, 1, 'M'); B.coins(155, 4, 3);
+      B.e('bat', 163, 7);
+      B.arena(173, 199, 'shroom');
+    },
+  },
+  // ───────────── 第 7 關：齒輪工廠（輸送帶、壓縮機） ─────────────
+  {
+    name: '齒輪工廠', theme: 'factory', width: 210, music: 'factory', boss: '機械巨像',
+    build(B) {
+      B.ceil(0, 209, 0);
+      B.ground(0, 20);
+      B.sign(3, '輸送帶會把你往箭頭方向帶！小心上面的壓縮機');
+      B.coins(4, 10, 3);
+      B.block(8, 13, 8, 1, '>'); B.coins(9, 10, 6);
+      B.e('slime', 12, 12);
+      B.e('crusher', 18, 1, { delay: 30 });
+      // 深淵 21-24
+      B.ground(25, 44);
+      B.e('flag', 25, 12);
+      B.block(27, 13, 10, 1, '<');
+      B.e('crusher', 30, 1, { delay: 0 }); B.e('crusher', 34, 1, { delay: 50 });
+      B.q(40, 9, 'bag'); B.e('spiky', 42, 12);
+      // 深淵 45-50
+      B.e('move', 46, 11, { w: 2, dx: 3, speed: 0.03 });
+      B.ground(51, 75);
+      B.e('cannon', 55, 12); B.e('bat', 60, 7);
+      B.block(58, 13, 12, 1, '>');
+      B.e('crusher', 61, 1, { delay: 20 }); B.e('crusher', 65, 1, { delay: 60 }); B.e('crusher', 69, 1, { delay: 100 });
+      B.bricks(72, 9, 3); B.q(73, 9, 'heart'); B.e('slime', 74, 12);
+      B.ground(76, 79, 10);
+      B.e('flag', 77, 9);
+      B.ground(80, 96);
+      B.block(80, 13, 17, 1, '<');
+      B.e('slime', 84, 12); B.e('spiky', 90, 12); B.e('frog', 94, 12);
+      B.oneway(84, 9, 4); B.oneway(91, 9, 4); B.coins(84, 8, 4); B.coins(91, 8, 4);
+      // 深淵 97-104：掉落平台
+      B.e('fall', 98, 11, { w: 2 }); B.e('fall', 102, 10, { w: 2 });
+      B.ground(105, 130);
+      B.e('flag', 107, 12);
+      B.e('crusher', 111, 1, { delay: 0 }); B.e('crusher', 114, 1, { delay: 40 }); B.e('crusher', 117, 1, { delay: 80 });
+      B.bricks(121, 9); B.q(122, 9, 'watch'); B.bricks(123, 9);
+      B.e('cannon', 128, 12); B.e('bat', 125, 6);
+      // 深淵 131-150：空中的輸送帶
+      B.block(132, 10, 6, 1, '>'); B.block(141, 9, 6, 1, '>');
+      B.coins(133, 8, 4); B.coins(142, 7, 4);
+      B.ground(151, 175);
+      B.e('flag', 153, 12);
+      B.e('spiky', 158, 12); B.e('slime', 162, 12); B.e('frog', 168, 12);
+      B.e('crusher', 164, 1, { delay: 30 });
+      B.q(156, 9, 'hourglass'); B.q(171, 9, 'star');
+      B.e('cannon', 174, 12);
+      B.arena(178, 204, 'mech');
+    },
+  },
+  // ───────────── 最終關：天空神殿（通過第 7 關後解鎖） ─────────────
   {
     name: '天空神殿', theme: 'sky', width: 172, music: 'sky', boss: '暗黑魔王', extraTime: 30, final: true,
     build(B) {
