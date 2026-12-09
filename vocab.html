@@ -14,7 +14,9 @@
    COLOUR 方格紙白 + 原子筆藍，螢光綠是蛇，螢光黃是重點和道具，紅筆是錯誤
    TYPE LXGW 文楷做標題和中文，Andika 做所有英文字母（給學英文的人看、不易混淆）
    LAYOUT 電腦：棋盤在左、題目與分數在右；手機：題目、棋盤、方向鍵由上到下 */
-:root{color-scheme:light dark;--paper:light-dark(#fbfaf3,#161a25);--grid:light-dark(#dde6f1,#252c3e);--pen:light-dark(#1f3fae,#a9bcff);--ink:light-dark(#1b2233,#eef0f7);--dim:light-dark(#566078,#a3abbe);--red:light-dark(#e0322c,#ff6a5c);--hi:#ffe14d;--snake:light-dark(#6fe0a8,#4fcf8f);--card:light-dark(#ffffff,#1f2537);--line:light-dark(#cfd8e6,#323a52);--ok:light-dark(#15924a,#5fe39a)}
+:root{color-scheme:light dark;--paper:#fbfaf3;--grid:#dde6f1;--pen:#1f3fae;--ink:#1b2233;--dim:#566078;--red:#e0322c;--hi:#ffe14d;--snake:#6fe0a8;--card:#ffffff;--line:#cfd8e6;--ok:#15924a;--ov:rgba(255,255,255,.88);--ovm:rgba(255,255,255,.35);--ghost:rgba(86,96,120,.45);--tipbg:#fff5c1;--mebg:rgba(255,225,77,.4)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#161a25;--grid:#252c3e;--pen:#a9bcff;--ink:#eef0f7;--dim:#a3abbe;--red:#ff6a5c;--snake:#4fcf8f;--card:#1f2537;--line:#323a52;--ok:#5fe39a;--ov:rgba(31,37,55,.88);--ovm:rgba(31,37,55,.35);--ghost:rgba(163,171,190,.45);--tipbg:#6d673f}}
+:root[data-theme=dark]{--paper:#161a25;--grid:#252c3e;--pen:#a9bcff;--ink:#eef0f7;--dim:#a3abbe;--red:#ff6a5c;--snake:#4fcf8f;--card:#1f2537;--line:#323a52;--ok:#5fe39a;--ov:rgba(31,37,55,.88);--ovm:rgba(31,37,55,.35);--ghost:rgba(163,171,190,.45);--tipbg:#6d673f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -33,10 +35,10 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
 .boardcol{display:flex;flex-direction:column;align-items:center;gap:10px}
 .board{position:relative;width:min(100%,calc(100svh - 120px),600px);aspect-ratio:1;border:2px solid var(--pen);border-radius:12px;background:var(--card);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.ov{position:absolute;inset:0;background:color-mix(in srgb,var(--card) 88%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;text-align:center;overflow:auto;z-index:3}
+.ov{position:absolute;inset:0;background:var(--ov);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;text-align:center;overflow:auto;z-index:3}
 .ov.scroll{justify-content:flex-start}
 .ov>.box{margin:auto}
-.ov.menu{background:color-mix(in srgb,var(--card) 35%,transparent)}
+.ov.menu{background:var(--ovm)}
 .box{background:var(--card);border:2px solid var(--pen);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:5px 5px 0 var(--pen);max-width:100%}
 .ov[hidden]{display:none}
 .ov h2{margin:0;font:700 clamp(30px,6vw,44px)/1.1 "LXGW WenKai TC",serif;color:var(--pen)}
@@ -61,7 +63,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .slots{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:6px}
 .slots span{width:clamp(22px,6vw,30px);height:38px;border-bottom:3px solid var(--line);display:grid;place-items:center;font:700 clamp(20px,5vw,26px) Andika,sans-serif;color:var(--pen)}
 .slots span.now{border-color:var(--red)}
-.slots span.ghost{color:color-mix(in srgb,var(--dim) 45%,transparent)}
+.slots span.ghost{color:var(--ghost)}
 .slots span.done{border-color:var(--pen)}
 .power{font-size:14px;min-height:22px;color:var(--dim)}
 .power b{background:var(--hi);color:#1b2233;border-radius:6px;padding:0 6px}
@@ -79,7 +81,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ex .w{font:700 24px Andika,sans-serif;color:var(--pen)}
 .ex .why{color:var(--red);font-size:15px;margin:4px 0}
 .ex .s{font:18px/1.45 Andika,sans-serif;margin:4px 0 0}
-.ex .tip{background:color-mix(in srgb,var(--hi) 35%,var(--card));border-radius:8px;padding:4px 8px;margin-top:6px;font-size:15px}
+.ex .tip{background:var(--tipbg);border-radius:8px;padding:4px 8px;margin-top:6px;font-size:15px}
 .listen{min-height:34px;font-size:13px;padding:0 10px;box-shadow:none;border-color:var(--line);vertical-align:middle}
 mark{background:linear-gradient(transparent 45%,var(--hi) 45% 92%,transparent 92%);color:inherit}
 .note{font-size:13px;color:var(--dim)}
@@ -87,7 +89,7 @@ mark{background:linear-gradient(transparent 45%,var(--hi) 45% 92%,transparent 92
 .lb{list-style:none;padding:0;margin:4px 0;width:100%;max-width:480px;text-align:left}
 .lb li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;grid-template-areas:"rk nk sc" "rk tg sc";column-gap:10px;align-items:center;padding:6px 8px;border-bottom:1px dashed var(--line)}
 .lb li:has(button){grid-template-columns:2em minmax(0,1fr) auto auto;grid-template-areas:"rk nk sc del" "rk tg sc del"}
-.lb li.me{background:color-mix(in srgb,var(--hi) 40%,transparent);border-radius:8px}
+.lb li.me{background:var(--mebg);border-radius:8px}
 .lb li.empty{display:block;color:var(--dim);text-align:center}
 .lb .rk{grid-area:rk;font:700 18px Andika,sans-serif;color:var(--dim);text-align:center}
 .lb .rk.r1{color:#d4a000;font-size:22px}.lb .rk.r2{color:#8a96a8;font-size:20px}.lb .rk.r3{color:#b8733a;font-size:20px}
@@ -487,7 +489,7 @@ function play(word,sent,text,manual){if(mute&&!manual)return;try{AU.pause();cons
 const speak=(t,manual)=>play(t,false,t,manual);
 const speakSent=w=>play(w.en,true,w.s.replace('~',w.en),true);
 
-/* ---------- colours from CSS (light-dark aware) ---------- */
+/* ---------- colours from CSS (light/dark aware) ---------- */
 let C={};
 function readColors(){const k=['pen','ink','grid','card','red','snake','dim','paper'];const is=document.querySelectorAll('#probe i');is.forEach((el,i)=>C[k[i]]=getComputedStyle(el).color)}
 
