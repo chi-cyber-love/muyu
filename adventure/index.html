@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0d0a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>勇者小米的八界冒險</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="960" height="540" aria-label="遊戲畫面"></canvas>
+
+  <!-- 上方控制列 -->
+  <div id="topbar">
+    <button id="btnPause" class="ctl" title="暫停 (P)">⏸<span>暫停</span></button>
+    <button id="btnRestart" class="ctl" title="重新開始本關 (R)">↻<span>重來</span></button>
+    <button id="btnMute" class="ctl" title="音效開關 (M)">🔊<span>音效</span></button>
+  </div>
+
+  <!-- 手機觸控按鈕 -->
+  <div id="touch">
+    <div id="dpad"><span class="arrow">◀</span><span class="arrow">▶</span></div>
+    <div id="atkBtn">攻</div>
+    <div id="dashBtn" class="off">衝</div>
+    <div id="poundBtn" class="off">砸</div>
+    <div id="jumpBtn">跳</div>
+  </div>
+
+  <!-- 標題畫面 -->
+  <section id="scrTitle" class="screen on">
+    <div class="logo">
+      <p class="kicker">2D 冒險闖關</p>
+      <h1>勇者小米的<br>八界冒險</h1>
+    </div>
+    <div class="menu">
+      <button id="btnStart" class="big">▶ 開始遊戲</button>
+      <div id="diffSel" class="diff">難度：<button data-d="normal">普通</button><button data-d="hard">困難（分數 ×2）</button></div>
+      <div id="levelSelect" class="levels"></div>
+      <button id="btnRank" class="rankBtn">🏆 排行榜</button>
+      <details class="help">
+        <summary>操作說明</summary>
+        <ul>
+          <li><b>電腦：</b>← → / A D 移動，空白鍵 / ↑ / Z 跳躍（空中再按一次＝二段跳），X / J 丟星星，C / L / Shift 衝刺、↓ / S 重擊、按住 X 蓄力砲（學會後）</li>
+          <li>P 或 Esc 暫停、R 重新開始本關、M 開關聲音</li>
+          <li><b>手機：</b>左下方向鍵移動，右下「跳」跳躍、「攻」丟星星、「衝」衝刺、「砸」重擊（建議橫向）</li>
+          <li>踩怪物的頭可打倒牠，連續踩分數加倍；刺刺蝟要用星星打</li>
+          <li>從下方頂 <b>?</b> 磚塊會出現金幣、愛心或無敵星星，磚塊可以頂破</li>
+          <li><b>技能：</b>每關開頭都有一個技能道具，撿到就學會新技能並一直保留：①衝刺（C / L / Shift，手機「衝」）②滑翔（落下時按住跳）③回力鏢（X）④蹬牆跳（空中貼牆按跳）⑤火焰強化 ⑥重擊（空中按 ↓ 往下砸）⑦蓄力砲（按住 X 蓄力後放開）</li>
+          <li><b>道具：</b>每關有專屬道具：金幣袋、磁鐵、沙漏（+30 秒）、冰晶護盾、時停懷錶</li>
+          <li><b>最終關：</b>通過第 7 關後會解鎖「天空神殿」，挑戰三階段的最終魔王「暗黑魔王」</li>
+          <li><b>限時通關：</b>普通每關 4 分鐘、困難 3 分鐘，碰到存檔旗 +20 秒，時間到就失敗！</li>
+          <li>普通：3 顆愛心，每 100 枚金幣回復 1 顆；困難：只有 2 顆愛心、不會回血、怪物與魔王更快，分數 ×2</li>
+        </ul>
+      </details>
+      <p class="best" id="bestLine"></p>
+    </div>
+  </section>
+
+  <!-- 暫停 -->
+  <section id="scrPause" class="screen">
+    <div class="panel small">
+      <h2>遊戲暫停</h2>
+      <button id="btnResume" class="big">▶ 繼續遊戲</button>
+      <button id="btnPauseRestart">↻ 重新開始本關</button>
+      <button id="btnPauseTitle">⌂ 回到標題</button>
+    </div>
+  </section>
+
+  <!-- 過關 -->
+  <section id="scrClear" class="screen">
+    <div class="panel small">
+      <p class="kicker" id="clearKicker">STAGE CLEAR</p>
+      <h2 id="clearTitle">過關！</h2>
+      <div class="stats" id="clearStats"></div>
+      <button id="btnNext" class="big">下一關 ▶</button>
+      <button id="btnClearTitle">⌂ 回到標題</button>
+    </div>
+  </section>
+
+  <!-- 遊戲結束 -->
+  <section id="scrOver" class="screen">
+    <div class="panel small over">
+      <p class="kicker">GAME OVER</p>
+      <h2>遊戲結束</h2>
+      <p class="sub" id="overText">勇者倒下了……但冒險還沒結束！</p>
+      <p class="overScore" id="overScore"></p>
+      <div class="entry">
+        <div class="entryRow"><input class="nameIn" maxlength="12" placeholder="輸入你的名字" aria-label="名字"><button class="subBtn">🏆 登錄排行榜</button></div>
+        <p class="entryMsg"></p>
+      </div>
+      <button id="btnRetry" class="big">↻ 再試一次</button>
+      <button id="btnOverTitle">⌂ 回到標題</button>
+    </div>
+  </section>
+
+  <!-- 勝利 -->
+  <section id="scrWin" class="screen">
+    <div class="panel win">
+      <p class="kicker">VICTORY</p>
+      <h2>恭喜通關！</h2>
+      <p class="sub">七大魔王與幕後的暗黑魔王都被打倒，世界重新恢復了光芒。<br>勇者小米的名字將被永遠傳頌！</p>
+      <div class="stats" id="winStats"></div>
+      <div class="entry">
+        <div class="entryRow"><input class="nameIn" maxlength="12" placeholder="輸入你的名字" aria-label="名字"><button class="subBtn">🏆 登錄排行榜</button></div>
+        <p class="entryMsg"></p>
+      </div>
+      <button id="btnWinAgain" class="big">↻ 再玩一次</button>
+      <button id="btnWinTitle">⌂ 回到標題</button>
+    </div>
+  </section>
+
+  <!-- 排行榜 -->
+  <section id="scrRank" class="screen">
+    <div class="panel rank">
+      <h2>🏆 排行榜</h2>
+      <div class="tabs"><button data-tab="local" class="sel">本機</button><button data-tab="online">全球</button></div>
+      <div class="rankTable" id="rankList"></div>
+      <p class="rankNote" id="rankNote"></p>
+      <button id="btnRankBack">⌂ 回到標題</button>
+    </div>
+  </section>
+
+  <div id="rotateHint">將手機轉為橫向，遊玩更順手 ↻</div>
+</div>
+
+<script src="js/audio.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/rank.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
