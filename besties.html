@@ -97,6 +97,47 @@ button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
 .fw{position:absolute;width:6px;height:6px;border-radius:50%;pointer-events:none;z-index:5;animation:fw 1.2s ease-out forwards}
 @keyframes fw{0%{transform:translate(0,0);opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
 @media (max-width:680px){.status{grid-template-columns:1fr}}
+/* 小遊戲入口 */
+.gameBtn{display:block;margin:12px auto 0;background:linear-gradient(90deg,#ff7a96,#a98be0);color:#fff;border:0;font-size:17px;padding:0 24px;min-height:50px;box-shadow:0 6px 18px #a98be055}
+.gameBtn:hover{filter:brightness(1.05)}
+/* 小遊戲 */
+.game{position:fixed;inset:0;z-index:40;background:#3a2440cc;display:grid;place-items:center;padding:10px}
+.game[hidden],.sh[hidden]{display:none}
+.gbox{width:min(560px,100%);background:#fff;border-radius:22px;padding:12px;box-shadow:0 20px 60px #0005}
+.ghud{display:flex;align-items:center;gap:14px;font-weight:900;font-size:18px;padding:0 4px 8px}
+.ghud .sp{flex:1}.ghud #gLives{color:#ff5c7a;letter-spacing:2px}
+.ghud button{min-height:38px;font-size:14px}
+.garea{position:relative;height:min(64svh,540px);border-radius:16px;overflow:hidden;touch-action:none;cursor:none;user-select:none;-webkit-user-select:none;
+  background:linear-gradient(#fff3f7,#f3ecff 70%,#ffe9d6 70%,#ffe2cc)}
+.garea .gi{position:absolute;left:0;top:0;will-change:transform;pointer-events:none}
+.garea .gi svg{width:100%;height:100%;display:block}
+.gplayer{position:absolute;left:0;bottom:2%;will-change:transform;pointer-events:none}
+.gplayer svg{display:block;width:100%;height:auto;overflow:visible}
+.gpop{position:absolute;font-weight:900;font-size:22px;pointer-events:none;animation:gpop .8s ease-out forwards;text-shadow:0 2px 0 #fff}
+@keyframes gpop{to{transform:translate(-50%,-60px);opacity:0}}
+.gover{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:#fff8;backdrop-filter:blur(2px);padding:16px;cursor:auto}
+.gover[hidden]{display:none}
+.gover h3{margin:0 0 6px;font-size:28px;color:var(--red)}
+.gover p{margin:4px 0;color:var(--ink)}
+.gover .big{font-size:44px;font-weight:900;color:var(--purple);line-height:1.1}
+.gover ul{list-style:none;padding:0;margin:8px 0;font-size:14px;color:var(--dim)}
+.gover .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.pri{background:linear-gradient(90deg,#ff7a96,#a98be0);color:#fff;border:0}
+.gshake{animation:gshake .35s}
+@keyframes gshake{25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
+/* 下載分享 */
+.polaroid,.mc:not(.lock){cursor:pointer}
+.polaroid:hover,.mc:not(.lock):hover{box-shadow:0 10px 26px #a98be055}
+.sh{position:fixed;inset:0;z-index:45;background:#3a2440cc;display:grid;place-items:center;padding:12px;overflow:auto}
+.shbox{width:min(440px,100%);background:#fff;border-radius:22px;padding:16px 18px;text-align:center;box-shadow:0 20px 60px #0005}
+.shbox h3{margin:0 0 10px}
+.shbox canvas{width:min(300px,70vw);height:auto;border-radius:10px;box-shadow:0 6px 20px #0002;display:block;margin:0 auto}
+.frames{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:12px 0 8px}
+.frames button{min-height:36px;font-size:14px}
+.frames button[aria-pressed=true]{background:var(--lav);color:#fff;border-color:var(--lav)}
+.shbox input{width:100%;font:inherit;font-size:16px;padding:10px 14px;border:2px solid #e9d6f2;border-radius:12px;color:var(--ink)}
+.shbox .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.shbox .msg{min-height:1.5em;margin:8px 0 0;font-size:14px;color:var(--dim)}
 .meter .lv{flex:1;min-width:0}.meter b{font-size:15px}.meter small{color:var(--dim);margin-left:6px;font-size:13px}
 .meter .bar{height:12px;border-radius:9px;background:#fff;box-shadow:inset 0 0 0 2px #ecd9f3;overflow:hidden;margin-top:4px}
 .meter .bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#ff9fb5,#b8a0e8);transition:width .5s}
@@ -230,6 +271,7 @@ button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
     <button data-do="rain">下雨了</button>
     <button data-do="nap">睡午覺</button>
   </div>
+  <button class="gameBtn" id="gameOpen">🍓 小遊戲：接草莓</button>
   <p class="group">把點心拖給其中一個（也可以直接點）</p>
   <div class="tray" id="tray">
     <button class="food" data-food="berry"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#ico-berry"/></svg>草莓</button>
@@ -245,7 +287,7 @@ button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
 <div class="mem" id="mem" style="margin-top:14px"></div>
 
 <h2>閨蜜合照</h2>
-<p>每按一次「閨蜜自拍」就會洗出一張拍立得。</p>
+<p>每按一次「閨蜜自拍」就會洗出一張拍立得。<b>點照片可以下載或分享</b>（回憶卡也可以）。</p>
 <div class="album" id="album"></div>
 
 <h2>新角色：芋芋 Yuyu</h2>
@@ -285,6 +327,50 @@ button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
 </div>
 
 <div class="toast" id="toast" role="status"></div>
+
+<div class="game" id="game" hidden role="dialog" aria-modal="true" aria-label="接草莓小遊戲">
+  <div class="gbox">
+    <div class="ghud"><span>🍓 <b id="gScore">0</b></span><span id="gLives">♥♥♥</span><span class="sp"></span><span>⏱ <b id="gTime">45</b></span><button id="gQuit">離開</button></div>
+    <div class="garea" id="garea">
+      <div class="gplayer" id="gPlayer"></div>
+      <div class="gover" id="gStart">
+        <div>
+          <h3>接草莓！</h3>
+          <p>左右拖曳（或用 ← → 鍵）移動，讓啾啾和芋芋用甜湯碗接住點心。</p>
+          <ul>
+            <li><svg viewBox="0 0 64 64" width="22" height="22"><use href="#ico-berry"/></svg> 草莓 +1　<svg viewBox="0 0 64 64" width="22" height="22"><use href="#ico-taro"/></svg> 芋泥球 +1</li>
+            <li><svg viewBox="0 0 64 64" width="22" height="22"><use href="#ico-gold"/></svg> 金色星星 +5（很少出現）</li>
+            <li><svg viewBox="0 0 64 64" width="22" height="22"><use href="#ico-melon"/></svg> 苦瓜：接到會扣一顆心！</li>
+            <li>連續接 10 個以上，分數變兩倍</li>
+          </ul>
+          <div class="row"><button class="pri" id="gGo">開始！</button></div>
+        </div>
+      </div>
+      <div class="gover" id="gEnd" hidden>
+        <div>
+          <h3 id="gEndT">時間到！</h3>
+          <div class="big" id="gEndS">0</div>
+          <p id="gEndB"></p>
+          <ul id="gEndR"></ul>
+          <div class="row"><button class="pri" id="gAgain">再玩一次</button><button id="gShare">分享成績</button><button id="gBack">回去</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sh" id="share" hidden role="dialog" aria-modal="true" aria-labelledby="shT">
+  <div class="shbox">
+    <h3 id="shT">下載／分享</h3>
+    <canvas id="shCv" width="1080" height="1350" aria-label="圖片預覽"></canvas>
+    <div class="frames" id="shFr">
+      <button data-fr="pink" aria-pressed="true">草莓粉</button><button data-fr="lav" aria-pressed="false">芋泥紫</button><button data-fr="soup" aria-pressed="false">紅豆湯</button>
+    </div>
+    <input id="shCap" maxlength="20" aria-label="照片上的文字" placeholder="照片上的文字">
+    <div class="row"><button class="pri" id="shDl">下載圖片</button><button id="shShare">分享</button><button id="shClose">關閉</button></div>
+    <p class="msg" id="shMsg" aria-live="polite"></p>
+  </div>
+</div>
 <div class="foot"><a href="juju.html">和啾啾單獨玩</a><a href="mascot.html">啾啾設定稿</a></div>
 </main>
 
@@ -305,6 +391,14 @@ button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
   <path d="M20 32q8-10 16-2t10-4" fill="none" stroke="#9a7ad6" stroke-width="3" stroke-linecap="round"/>
   <g fill="#8f6fd0"><circle cx="24" cy="42" r="1.8"/><circle cx="38" cy="44" r="1.8"/><circle cx="44" cy="36" r="1.6"/></g>
   <ellipse cx="24" cy="26" rx="4" ry="2.4" fill="#fff" opacity=".8" transform="rotate(-35 24 26)"/></symbol>
+<symbol id="ico-melon" viewBox="0 0 64 64">
+  <path d="M14 46C8 34 14 16 30 10c10-4 20 0 22 6 2 8-4 14-10 22-6 9-14 16-20 14-4-1-6-3-8-6z" fill="#7fbf6a" stroke="#3d5a34" stroke-width="3.5" stroke-linejoin="round"/>
+  <g fill="#5e9a4c"><circle cx="24" cy="24" r="2.6"/><circle cx="34" cy="18" r="2.6"/><circle cx="40" cy="28" r="2.6"/><circle cx="28" cy="34" r="2.6"/><circle cx="20" cy="40" r="2.4"/><circle cx="34" cy="40" r="2.4"/></g>
+  <path d="M48 12l6-6" stroke="#3d5a34" stroke-width="3.5" stroke-linecap="round"/>
+  <g fill="none" stroke="#3d5a34" stroke-width="2.4" stroke-linecap="round"><path d="M22 47l3-3 3 3"/><path d="M30 41l3-3 3 3"/></g></symbol>
+<symbol id="ico-gold" viewBox="0 0 64 64">
+  <path transform="translate(32 34) scale(1.9)" d="M0-15 4.4-5.5 14.3-4.6 6.9 2.3 8.8 12.1 0 7-8.8 12.1-6.9 2.3-14.3-4.6-4.4-5.5z" fill="#ffd76a" stroke="#c08a00" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="26" cy="24" r="3" fill="#fff"/></symbol>
 <symbol id="ico-tea" viewBox="0 0 64 64">
   <path d="M38 4l-6 20" stroke="#ff7a96" stroke-width="4" stroke-linecap="round"/>
   <path d="M16 20h32l-4 36a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z" fill="#f3dcc0" stroke="#6b4552" stroke-width="3.5" stroke-linejoin="round"/>
@@ -681,6 +775,8 @@ const MEM=[
  ['protect','閨蜜守護者','「不准欺負我閨蜜！」芋芋那天好帥。','一直戳啾啾'],
  ['care','懂她的人','她想要什麼，你一看就知道。','滿足她們頭上的願望 5 次'],
  ['allhappy','最開心的一天','肚子飽飽、玩得好開心、睡得好飽，還被抱得滿滿。','讓兩人的四種需求都到 90 以上'],
+ ['game','第一次接草莓','甜湯碗接住了好多點心，也接住了好多笑聲。','玩一次接草莓小遊戲'],
+ ['gamepro','接草莓高手','一局接到 30 分以上！啾啾說要拜你為師。','接草莓拿到 30 分以上'],
  ['rps_tie','心有靈犀','猜拳連續平手三次，這就是默契吧。','猜拳時的稀有事件',1],
  ['forever','一輩子的閨蜜','到變成老麻糬，都要在一起。','閨蜜值升到最高'],
  ['story','一碗甜湯的約定','秘密回憶：她們第一次相遇的那碗紅豆湯。','集滿其他所有回憶',1],
@@ -694,15 +790,15 @@ function toast(html){toastQ.push(html);if(!toastOn)nextToast();}
 function nextToast(){const h=toastQ.shift();if(!h){toastOn=false;return}toastOn=true;const t=$('toast');t.innerHTML=h;t.classList.add('on');
   setTimeout(()=>{t.classList.remove('on');setTimeout(nextToast,400)},2600);}
 let newest=null;
-function memory(id){if(mem[id])return;const m=MEM.find(x=>x[0]===id);if(!m)return;
-  const d=new Date();mem[id]={d:`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`,svg:capture()};saveMem();newest=id;paintMem();
+function memory(id,svg){if(mem[id])return;const m=MEM.find(x=>x[0]===id);if(!m)return;
+  const d=new Date();mem[id]={d:`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`,svg:svg||capture()};saveMem();newest=id;paintMem();
   toast(`📔 解鎖回憶！<small>「${m[1]}」（${Object.keys(mem).length} / ${MEM.length}）</small>`);addLove(2);
   if(id!=='story'&&MEM.every(x=>x[0]==='story'||mem[x[0]]))setTimeout(finale,3200);}
 function paintMem(){const n=Object.keys(mem).filter(k=>MEM.some(x=>x[0]===k)).length;
   $('memCount').textContent=`已收集 ${n} / ${MEM.length}`;$('memBar').style.width=(n/MEM.length*100)+'%';
   $('mem').innerHTML=MEM.map(([id,t,story,hint,rare])=>{const u=mem[id];
     if(!u)return `<div class="mc lock${rare?' rare':''}"><div class="pic">？</div><b>？？？</b><p>提示：${hint}</p></div>`;
-    return `<div class="mc${rare?' rare':''}${id===newest?' new':''}"><div class="pic">${u.svg}</div><b>${t}</b><p>${story}</p><small>${u.d}</small></div>`}).join('');}
+    return `<div class="mc${rare?' rare':''}${id===newest?' new':''}" data-mem="${id}" tabindex="0" role="button" aria-label="下載或分享回憶：${t}"><div class="pic">${u.svg}</div><b>${t}</b><p>${story}</p><small>${u.d}</small></div>`}).join('');}
 // 集滿後的秘密劇情：煙火＋她們的約定
 async function finale(){if(busy){setTimeout(finale,1500);return}
   await run(async()=>{pos('J',46,4);pos('Y',-46,-4);set('J',{f:'love',a:'hug'});set('Y',{f:'star',a:'hug'});
@@ -722,8 +818,137 @@ function snap(){const svg=document.querySelector('svg.duo').cloneNode(true);svg.
   svg.setAttribute('viewBox','-10 0 660 300');svg.setAttribute('aria-hidden','true');
   const d=new Date(),cap=rnd(['永遠的閨蜜♡','草莓＋芋圓＝最強','今天也好可愛','一碗甜湯的緣分','啾啾＆芋芋']);
   const p=document.createElement('figure');p.className='polaroid';p.style.setProperty('--r',(Math.random()*8-4).toFixed(1)+'deg');p.style.margin='0';
+  p.dataset.cap=cap;p.dataset.date=`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;p.tabIndex=0;p.setAttribute('role','button');p.setAttribute('aria-label','下載或分享這張合照');
   p.innerHTML=`<div class="ph"></div><p>${cap}・${d.getMonth()+1}/${d.getDate()}</p>`;p.querySelector('.ph').appendChild(svg);
   const al=$('album');al.prepend(p);while(al.children.length>8)al.lastChild.remove();snaps++;}
+
+/* ---------- 下載／分享 ---------- */
+const PAGE_CSS=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+const DEFS_SRC=document.querySelector('svg[aria-hidden] defs').outerHTML+[...document.querySelectorAll('symbol')].map(x=>x.outerHTML).join('');
+function svgImage(svgStr){ // 把畫面上的 SVG（含樣式與共用圖形）轉成圖片
+  const box=document.createElement('div');box.innerHTML=svgStr;const sv=box.querySelector('svg');
+  const vb=(sv.getAttribute('viewBox')||'0 0 640 300').split(/\s+/).map(Number);
+  const W=1400,H=Math.round(W*vb[3]/vb[2]);
+  const xml=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${vb.join(' ')}" width="${W}" height="${H}"><style>${PAGE_CSS}</style>${DEFS_SRC}${sv.innerHTML}</svg>`;
+  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);return img.decode().then(()=>img);}
+const FRAMES={
+  pink:{bg:['#ffe3ea','#fff6f8'],photo:['#ffeef3','#fde4ec'],deco:['#ff9fb5','#ff5c7a','#ffd0dc'],ink:'#6b4552'},
+  lav:{bg:['#ece2ff','#fbf8ff'],photo:['#f4eeff','#e9defc'],deco:['#b8a0e8','#a98be0','#ffd76a'],ink:'#5b4570'},
+  soup:{bg:['#ffe9d2','#fff7ee'],photo:['#fff2e4','#ffe4cf'],deco:['#c0533f','#ff9fb5','#b8a0e8'],ink:'#6b3a2c'},
+};
+let shSrc=null,shFrame='pink';
+function rr(x,c,X,Y,W,H,r){c.beginPath();c.moveTo(X+r,Y);c.arcTo(X+W,Y,X+W,Y+H,r);c.arcTo(X+W,Y+H,X,Y+H,r);c.arcTo(X,Y+H,X,Y,r);c.arcTo(X,Y,X+W,Y,r);c.closePath();}
+async function drawCard(){if(!shSrc)return;const cv=$('shCv'),c=cv.getContext('2d'),F=FRAMES[shFrame],cap=$('shCap').value.trim()||' ';
+  await Promise.all([document.fonts.load('900 60px "Noto Sans TC"',cap+'啾芋＆'),document.fonts.load('500 34px "Noto Sans TC"',shSrc.sub||'0')]).catch(()=>{});
+  const img=await svgImage(shSrc.svg);
+  let g=c.createLinearGradient(0,0,1080,1350);g.addColorStop(0,F.bg[0]);g.addColorStop(1,F.bg[1]);c.fillStyle=g;c.fillRect(0,0,1080,1350);
+  // 背景小點綴（固定位置，預覽和下載一樣）
+  const pts=[[70,90,'♥',70],[990,140,'★',56],[60,1210,'✦',60],[1010,1240,'♥',80],[980,640,'♡',54],[90,700,'★',46]];
+  c.textAlign='center';c.textBaseline='middle';
+  pts.forEach(([x,y,t,sz],i)=>{c.font=`900 ${sz}px "Noto Sans TC",sans-serif`;c.fillStyle=F.deco[i%3];c.globalAlpha=.75;c.fillText(t,x,y)});c.globalAlpha=1;
+  if(shFrame==='soup'){c.fillStyle='#8a3326';for(let i=0;i<28;i++){const a=i*2.4,x=540+Math.cos(a)*(420+((i*37)%90)),y=675+Math.sin(a)*(560+((i*53)%80));
+    c.beginPath();c.ellipse(x,y,9,7,a,0,7);c.globalAlpha=.25;c.fill();}c.globalAlpha=1;}
+  // 拍立得
+  c.save();c.translate(540,640);c.rotate(-.025);c.shadowColor='#0003';c.shadowBlur=40;c.shadowOffsetY=16;c.fillStyle='#fff';rr(0,c,-440,-520,880,1060,18);c.fill();c.restore();
+  c.save();c.translate(540,640);c.rotate(-.025);
+  g=c.createLinearGradient(-400,-480,400,180);g.addColorStop(0,F.photo[0]);g.addColorStop(1,F.photo[1]);c.fillStyle=g;rr(0,c,-400,-480,800,660,10);c.fill();
+  c.save();rr(0,c,-400,-480,800,660,10);c.clip();
+  const iw=1000,ih=iw*img.height/img.width;c.drawImage(img,-500,-150-ih/2,iw,ih);c.restore();
+  c.fillStyle=F.ink;c.font='900 60px "Noto Sans TC",sans-serif';c.fillText(cap,0,280,760);
+  c.font='500 34px "Noto Sans TC",sans-serif';c.globalAlpha=.6;c.fillText(shSrc.sub||'',0,360,760);c.globalAlpha=1;c.restore();
+  c.font='900 38px "Noto Sans TC",sans-serif';c.fillStyle=F.ink;c.globalAlpha=.7;c.fillText('啾啾 ＆ 芋芋',540,1268);c.globalAlpha=1;}
+function openShare(src){shSrc=src;$('shCap').value=src.cap||'';$('shMsg').textContent='';$('share').hidden=false;
+  const can=!!(navigator.canShare&&window.File);$('shShare').hidden=!can;drawCard();$('shDl').focus();}
+function closeShare(){$('share').hidden=true;shSrc=null;}
+$('shFr').addEventListener('click',e=>{const b=e.target.closest('[data-fr]');if(!b)return;shFrame=b.dataset.fr;
+  $('shFr').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawCard();});
+let capT;$('shCap').addEventListener('input',()=>{clearTimeout(capT);capT=setTimeout(drawCard,250)});
+const cardBlob=()=>new Promise(r=>$('shCv').toBlob(r,'image/png'));
+const fname=()=>{const d=new Date();return `juju-yuyu-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.png`};
+$('shDl').onclick=async()=>{await drawCard();const b=await cardBlob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fname();
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('shMsg').textContent='已下載！可以發到 IG 限動或傳給你的閨蜜 ♡';};
+$('shShare').onclick=async()=>{await drawCard();const b=await cardBlob();const f=new File([b],fname(),{type:'image/png'});
+  try{if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'啾啾＆芋芋',text:$('shCap').value||'閨蜜合照'});$('shMsg').textContent='分享成功！';}
+    else $('shMsg').textContent='這個瀏覽器不能直接分享圖片，請先按「下載圖片」。';}
+  catch(e){if(e.name!=='AbortError')$('shMsg').textContent='分享沒有成功，請先按「下載圖片」。';}};
+$('shClose').onclick=closeShare;$('share').addEventListener('click',e=>{if(e.target===$('share'))closeShare()});
+function openFrom(el){
+  const pol=el.closest('.polaroid');if(pol){openShare({svg:pol.querySelector('svg').outerHTML,cap:pol.dataset.cap,sub:pol.dataset.date+'・閨蜜合照'});return}
+  const mc=el.closest('.mc[data-mem]');if(mc){const id=mc.dataset.mem,m=MEM.find(x=>x[0]===id);openShare({svg:mem[id].svg,cap:m[1],sub:mem[id].d+'・閨蜜回憶'});}}
+['album','mem'].forEach(id=>{$(id).addEventListener('click',e=>openFrom(e.target));
+  $(id).addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.polaroid,.mc[data-mem]')){e.preventDefault();openFrom(e.target)}});});
+
+/* ---------- 小遊戲：接草莓 ---------- */
+const G={on:false};
+const GTYPES={berry:{pts:1,w:.42},taro:{pts:1,w:.32},gold:{pts:5,w:.05},melon:{pts:0,w:.21}};
+const ga=$('garea'),gp=$('gPlayer');
+gp.innerHTML=`<svg viewBox="0 0 640 300" aria-hidden="true"><g transform="translate(14 0)"><g class="pos" style="transform:translate(62px,0)">${JUJU()}</g></g>
+  <g transform="translate(326 0)"><g class="pos" style="transform:translate(-62px,0)">${YUYU()}</g></g>
+  <g transform="translate(0 24)"><path d="M244 214h152q-6 58 -76 58t-76 -58z" fill="#fff6ec" stroke="#6b4552" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M258 234q62 14 124 0" fill="none" stroke="#ffd0dc" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="320" cy="214" rx="76" ry="13" fill="#c0533f" stroke="#6b4552" stroke-width="5"/>
+  <g fill="#8a3326"><ellipse cx="296" cy="212" rx="6" ry="4"/><ellipse cx="324" cy="216" rx="6" ry="4"/><ellipse cx="348" cy="211" rx="5" ry="3.5"/></g></g></svg>`;
+const gJ=gp.querySelector('.juju'),gY=gp.querySelector('.yuyu');gJ.dataset.a='hug';gY.dataset.a='hug';
+let gFaceT;function gFace(fj,fy,ms=450){gJ.dataset.f=fj;gY.dataset.f=fy;clearTimeout(gFaceT);gFaceT=setTimeout(()=>{gJ.dataset.f='happy';gY.dataset.f='happy'},ms)}
+function gLayout(){G.W=ga.clientWidth;G.H=ga.clientHeight;G.pw=Math.min(G.W*.66,380);G.ph=G.pw*300/640;gp.style.width=G.pw+'px';
+  G.bw=G.pw*152/640;G.rimY=G.H-G.H*.02-G.ph+G.ph*238/300;G.sz=Math.max(34,G.W*.085);}
+function gPlace(){G.px=Math.max(G.bw/2,Math.min(G.W-G.bw/2,G.px));gp.style.transform=`translateX(${G.px-G.pw/2}px)`;}
+function gOpen(){if(G.on)return;
+  if(['J','Y'].some(w=>needs[w].e<15)){const w=['J','Y'].find(x=>needs[x].e<15);say(w,'好睏…玩不動了，先讓我們睡一下嘛');set(w,{f:'sleep'});setTimeout(()=>{if(!busy)reset()},1800);return}
+  if(busy)return;busy=true;$('game').hidden=false;$('gStart').hidden=false;$('gEnd').hidden=true;gLayout();G.px=G.W/2;gPlace();gJ.dataset.f='happy';gY.dataset.f='happy';
+  [...ga.querySelectorAll('.gi,.gpop')].forEach(e=>e.remove());$('gScore').textContent='0';$('gLives').textContent='♥♥♥';$('gTime').textContent='45';$('gGo').focus();}
+function gClose(){G.on=false;cancelAnimationFrame(G.raf);$('game').hidden=true;busy=false;lastAct=Date.now();reset();$('gameOpen').focus();}
+function gStart(){gLayout();Object.assign(G,{on:true,items:[],score:0,lives:3,t:45,combo:0,spawn:.6,last:performance.now(),el:0,caught:{berry:0,taro:0,gold:0},paused:false});
+  $('gStart').hidden=true;$('gEnd').hidden=true;[...ga.querySelectorAll('.gi,.gpop')].forEach(e=>e.remove());G.raf=requestAnimationFrame(gTick);}
+function gSpawn(){let r=Math.random(),k='berry';const mel=Math.min(.32,GTYPES.melon.w+G.el/45*.12);
+  const w={berry:GTYPES.berry.w,taro:GTYPES.taro.w,gold:GTYPES.gold.w,melon:mel};const tot=Object.values(w).reduce((a,b)=>a+b);r*=tot;
+  for(const [kk,v] of Object.entries(w)){if((r-=v)<0){k=kk;break}}
+  const e=document.createElement('div');e.className='gi';e.style.width=e.style.height=G.sz+'px';e.innerHTML=`<svg viewBox="0 0 64 64"><use href="#ico-${k}"/></svg>`;ga.appendChild(e);
+  const x=G.bw/2+Math.random()*(G.W-G.bw);G.items.push({k,x,y:-G.sz,v:G.H*(.32+G.el/45*.45)*(.85+Math.random()*.35),rot:Math.random()*360,vr:(Math.random()-.5)*160,e});}
+function gPop(t,x,y,c){const e=document.createElement('div');e.className='gpop';e.textContent=t;e.style.left=x+'px';e.style.top=y+'px';e.style.color=c;e.style.transform='translate(-50%,0)';ga.appendChild(e);setTimeout(()=>e.remove(),800);}
+function gTick(now){if(!G.on)return;const dt=Math.min(.05,(now-G.last)/1000);G.last=now;
+  if(!G.paused){G.el+=dt;G.t-=dt;G.spawn-=dt;
+    if(G.spawn<=0){gSpawn();G.spawn=Math.max(.36,.85-G.el/45*.5)*(.7+Math.random()*.6);}
+    if(G.keyDir)G.px+=G.keyDir*G.W*1.1*dt;gPlace();
+    for(const it of [...G.items]){it.y+=it.v*dt;it.rot+=it.vr*dt;it.e.style.transform=`translate(${it.x-G.sz/2}px,${it.y-G.sz/2}px) rotate(${it.rot}deg)`;
+      const near=Math.abs(it.x-G.px)<G.bw/2+G.sz*.2;
+      if(near&&it.y+G.sz*.3>=G.rimY&&it.y<G.rimY+G.sz*.5){gCatch(it);continue}
+      if(it.y-G.sz>G.H){it.e.remove();G.items.splice(G.items.indexOf(it),1);if(it.k!=='melon')G.combo=0;}}
+    $('gTime').textContent=Math.max(0,Math.ceil(G.t));
+    if(G.t<=0)return gEnd('時間到！');}
+  G.raf=requestAnimationFrame(gTick);}
+function gCatch(it){it.e.remove();G.items.splice(G.items.indexOf(it),1);
+  if(it.k==='melon'){G.lives--;G.combo=0;$('gLives').textContent='♥'.repeat(G.lives)+'♡'.repeat(3-G.lives);gFace('cry','pout',700);
+    gPop('苦瓜！',G.px,G.rimY-G.ph*.75,'#3d5a34');ga.classList.remove('gshake');void ga.offsetWidth;ga.classList.add('gshake');if(navigator.vibrate)navigator.vibrate(80);
+    if(G.lives<=0)gEnd('沒有心了…');return}
+  G.combo++;const mul=G.combo>=10?2:1,add=GTYPES[it.k].pts*mul;G.score+=add;G.caught[it.k]++;$('gScore').textContent=G.score;
+  gPop((it.k==='gold'?'★ ':'')+'+'+add+(mul>1?' ×2':''),G.px+(Math.random()*40-20),G.rimY-G.ph*.75,it.k==='gold'?'#d9a400':it.k==='taro'?'#7b5cc4':'#ff5c7a');
+  if(it.k==='berry')gFace('love','happy');else if(it.k==='taro')gFace('happy','star');else gFace('love','star',900);
+  if(G.combo===10)gPop('連擊！分數 ×2',G.W/2,G.H*.35,'#a98be0');}
+function gEnd(title){G.on=false;cancelAnimationFrame(G.raf);clearTimeout(gFaceT);G.items.forEach(i=>i.e.remove());G.items=[];
+  const best=+(localStorage.getItem('besties-best')||0),nb=G.score>best;if(nb)try{localStorage.setItem('besties-best',G.score)}catch{}
+  gJ.dataset.f=G.score>=15?'love':'cry';gY.dataset.f=G.score>=15?'star':'pout';
+  $('gEndT').textContent=title;$('gEndS').textContent=G.score+' 分';
+  $('gEndB').textContent=nb?`🎉 新紀錄！（之前最高 ${best} 分）`:`最高紀錄：${best} 分`;
+  const hJ=Math.min(30,G.caught.berry*3+G.caught.gold*3),hY=Math.min(30,G.caught.taro*3+G.caught.gold*3),lv=Math.max(1,Math.round(G.score/5));
+  needUp('J',{h:hJ,f:22,e:-10});needUp('Y',{h:hY,f:22,e:-10});addLove(lv);
+  $('gEndR').innerHTML=`<li>啾啾吃到 ${G.caught.berry} 顆草莓、芋芋吃到 ${G.caught.taro} 顆芋泥球${G.caught.gold?`、金星 ${G.caught.gold} 顆`:''}</li><li>兩人的肚子和玩樂都增加了，體力 -10</li><li>閨蜜值 +${lv}</li>`;
+  $('gEnd').hidden=false;$('gAgain').focus();
+  const shot=gp.querySelector('svg').cloneNode(true);shot.setAttribute('viewBox','-10 -10 660 300');G.shot=shot.outerHTML;
+  memory('game',G.shot);if(G.score>=30)memory('gamepro',G.shot);}
+$('gameOpen').onclick=gOpen;$('gGo').onclick=gStart;$('gAgain').onclick=()=>{if(['J','Y'].some(w=>needs[w].e<15)){$('gEndB').textContent='她們累了…先回去讓她們休息吧';return}gStart()};
+$('gBack').onclick=gClose;$('gQuit').onclick=gClose;
+$('gShare').onclick=()=>openShare({svg:G.shot,cap:`接草莓 ${G.score} 分！`,sub:'閨蜜小遊戲・'+new Date().toLocaleDateString('zh-TW')});
+ga.addEventListener('pointerdown',e=>{if(!G.on)return;ga.setPointerCapture(e.pointerId);const r=ga.getBoundingClientRect();G.px=e.clientX-r.left;gPlace();});
+ga.addEventListener('pointermove',e=>{if(!G.on)return;if(e.pointerType==='mouse'||e.buttons){const r=ga.getBoundingClientRect();G.px=e.clientX-r.left;}});
+addEventListener('keydown',e=>{
+  if(!$('share').hidden&&e.key==='Escape'){closeShare();return}
+  if($('game').hidden)return;
+  if(e.key==='Escape'){gClose();return}
+  if(e.key==='ArrowLeft'||e.key==='a'){G.keyDir=-1;e.preventDefault()}if(e.key==='ArrowRight'||e.key==='d'){G.keyDir=1;e.preventDefault()}});
+addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight','a','d'].includes(e.key))G.keyDir=0});
+document.addEventListener('visibilitychange',()=>{if(G.on){G.paused=document.hidden;G.last=performance.now()}});
+addEventListener('resize',()=>{if(!$('game').hidden){gLayout();gPlace()}});
 
 /* ---------- 芋芋表情表 ---------- */
 const YF=[['idle','none','平常','長睫毛＋開心小嘴'],['star','up','超興奮','招牌星星眼'],['wink','none','眨眼','吐舌頭耍可愛'],['whisper','mouth','說悄悄話','瞇眼偷偷講'],
