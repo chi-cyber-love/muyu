@@ -94,6 +94,31 @@ body.touch #touch{display:block}
 @keyframes pulse{50%{transform:scale(1.03)}}
 .stats .wide{grid-column:1/-1}
 .stats .wide b{font-size:1.9em}
+#scrTitle .rankBtn{display:inline-block;margin-top:.6em;font:inherit;font-size:.9em;font-weight:700;color:#3a1600;cursor:pointer;
+  background:linear-gradient(#fff1a8,#ffd45a);border:2px solid #fff3b0;border-radius:.6em;padding:.3em 1.2em;box-shadow:0 3px 0 #a37400}
+input{-webkit-user-select:text;user-select:text}
+.entry{background:#0006;border-radius:.7em;padding:.6em .7em;margin:.2em 0 .5em}
+.entryRow{display:flex;gap:.4em}
+.entry .nameIn{flex:1;min-width:0;font:inherit;font-size:1em;padding:.45em .6em;border-radius:.6em;border:2px solid #8c7bff;background:#1a1240;color:#fff}
+.entry .subBtn{width:auto!important;margin:0!important;white-space:nowrap;background:linear-gradient(#ffcc33,#ff8a00)!important;color:#3a1600!important;border-color:#fff3b0!important}
+.entry .subBtn:disabled{opacity:.45;cursor:default}
+.entryMsg{min-height:1.2em;margin-top:.45em;font-size:.85em;color:#ffe066}
+.overScore{font-size:1.3em;font-weight:900;color:#ffe066;margin:-.4em 0 .5em}
+.panel.rank{max-width:34em}
+.tabs{display:flex;gap:.4em;justify-content:center;margin-bottom:.6em}
+.tabs button{width:auto!important;margin:0!important;padding:.35em 1.4em!important;opacity:.6}
+.tabs button.sel{opacity:1;background:#c8341a!important;border-color:#ffb08a!important}
+.rankTable{max-height:16em;overflow:auto;background:#0006;border-radius:.7em;padding:.3em}
+.rankTable table{width:100%;border-collapse:collapse;font-size:.88em}
+.rankTable th{color:#ffb3e6;font-weight:700;padding:.3em;text-align:left;position:sticky;top:0;background:#1d1545}
+.rankTable td{padding:.32em .3em;border-top:1px solid #ffffff14;text-align:left}
+.rankTable td.n{font-weight:900;color:#ffe066;width:2.2em;text-align:center}
+.rankTable td.s{font-weight:900;color:#ffe066;text-align:right}
+.rankTable th.s{text-align:right}
+.rankTable tr.me td{background:#ffd45a22}
+.rankTable .hard{color:#ff9a8a}
+.rankEmpty{padding:1.2em;color:#cfc6ff;text-align:center}
+.rankNote{font-size:.8em;color:#bfb3ff;margin-top:.5em;min-height:1em}
 #scrTitle .diff{margin-top:.6em;font-weight:700;color:#e6e0ff;display:flex;gap:.4em;justify-content:center;align-items:center;flex-wrap:wrap}
 #scrTitle .diff button{font:inherit;font-size:.9em;font-weight:700;color:#fff;background:#3d2f78;border:2px solid #8c7bff;border-radius:.6em;padding:.3em .8em;cursor:pointer;opacity:.6}
 #scrTitle .diff button.sel{opacity:1;background:#c8341a;border-color:#ffb08a;box-shadow:0 0 0 2px #ffe06655}

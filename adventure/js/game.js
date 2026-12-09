@@ -43,6 +43,7 @@ const kb = { l: false, r: false, j: false, a: false, d: false }, tc = { l: false
 let jumpEdge = false, atkEdge = false, dashEdge = false;
 const KEYMAP = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'j', KeyW: 'j', Space: 'j', KeyZ: 'j', KeyK: 'j', KeyX: 'a', KeyJ: 'a', KeyF: 'a', KeyC: 'd', KeyL: 'd', ShiftLeft: 'd', ShiftRight: 'd' };
 window.addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return;   // 正在輸入名字
   const k = KEYMAP[e.code];
   if (k) {
     e.preventDefault();
@@ -2430,8 +2431,10 @@ function show(id) {
   $('touch').style.visibility = state === 'playing' ? 'visible' : 'hidden';
 }
 
+let runStart = 0;
 function startGame(i) {
   Sound.init(); Sound.play('select');
+  runStart = i;
   totalCoins = 0; totalTime = 0; coinHealCounter = 0; score = 0;
   state = 'playing';
   loadLevel(i);
@@ -2463,6 +2466,8 @@ function gameOver() {
   $('overText').textContent = W.timeUp
     ? `第 ${levelIdx + 1} 關「${W.def.name}」時間到了！要再快一點才行……`
     : `在第 ${levelIdx + 1} 關「${W.def.name}」倒下了……再試一次吧！`;
+  $('overScore').textContent = `分數 ${score}`;
+  prepareEntry('scrOver', false);
   show('scrOver');
 }
 const fmt = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
@@ -2487,6 +2492,7 @@ function levelClear() {
       `<div><b>${fmt(Math.floor(totalTime / 60))}</b><small>總時間</small></div>`;
     Sound.music('title');
     Sound.play('victory');
+    prepareEntry('scrWin', true);
     show('scrWin');
     return;
   }
@@ -2539,6 +2545,90 @@ function refreshTitle() {
   for (const b of document.querySelectorAll('#diffSel button')) b.classList.toggle('sel', DIFFS[b.dataset.d] === D);
   $('bestLine').textContent = (save.cleared ? '🏆 已通關！' : `已解鎖關卡：${save.unlocked} / ${LEVELS.length}`) + (save.hi ? `　最高分：${save.hi}` : '');
 }
+
+// ═══════════════ 排行榜 ═══════════════
+let entryDone = false;
+function prepareEntry(scrId, cleared) {
+  const box = $(scrId).querySelector('.entry');
+  const inp = box.querySelector('input'), btn = box.querySelector('button'), msg = box.querySelector('.entryMsg');
+  entryDone = false;
+  box.dataset.cleared = cleared ? '1' : '';
+  inp.value = save.name || '';
+  btn.disabled = score <= 0;
+  box.style.display = score > 0 ? '' : 'none';
+  msg.textContent = score <= 0 ? '' : Rank.qualifies(score) ? '可以進入本機前 10 名！輸入名字登錄吧' : '輸入名字，把這次的分數登錄到排行榜';
+}
+async function submitEntry(box) {
+  if (entryDone || score <= 0) return;
+  const inp = box.querySelector('input'), btn = box.querySelector('button'), msg = box.querySelector('.entryMsg');
+  const name = Rank.clean(inp.value) || '勇者';
+  inp.value = name; save.name = name; writeSave();
+  entryDone = true; btn.disabled = true;
+  const cleared = box.dataset.cleared === '1';
+  const entry = { name, score, diff: D === DIFFS.hard ? 'hard' : 'normal', reach: cleared ? LEVELS.length : levelIdx + 1, start: runStart + 1, cleared, at: Date.now() };
+  const pos = Rank.addLocal(entry);
+  Sound.play(pos ? 'checkpoint' : 'coin');
+  const base = pos ? `本機排行第 ${pos} 名！` : '已登錄（沒有進入本機前 10 名）';
+  msg.textContent = base + '　上傳全球排行榜中…';
+  const r = await Rank.submitOnline(entry);
+  msg.textContent = base + ({ saved: '　全球排行榜已更新！', kept: '　（全球榜保留你更高的紀錄）', error: '　全球排行榜暫時無法上傳', noperm: '　（你只有觀看權限，無法上傳全球排行榜）', off: '' }[r] || '');
+}
+for (const box of document.querySelectorAll('.entry')) {
+  box.querySelector('button').addEventListener('click', e => { e.currentTarget.blur(); submitEntry(box); });
+  box.querySelector('input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitEntry(box); } });
+}
+
+const progressText = r => (r.cleared ? '全破 🏆' : `第 ${r.reach} 關`) + (r.start > 1 ? `（從第 ${r.start} 關）` : '');
+function renderRank(rows, emptyText) {
+  const box = $('rankList');
+  box.textContent = '';
+  if (!rows || !rows.length) {
+    const p = document.createElement('div'); p.className = 'rankEmpty'; p.textContent = emptyText; box.appendChild(p);
+    return;
+  }
+  const table = document.createElement('table');
+  const head = table.insertRow();
+  [['#', ''], ['名字', ''], ['難度', ''], ['進度', ''], ['分數', 's']].forEach(([t, c]) => { const th = document.createElement('th'); th.textContent = t; th.className = c; head.appendChild(th); });
+  rows.forEach((r, i) => {
+    const tr = table.insertRow();
+    if (r.me) tr.className = 'me';
+    const cells = [[['🥇', '🥈', '🥉'][i] || String(i + 1), 'n'], [r.name + (r.me ? '（你）' : ''), ''], [r.diff === 'hard' ? '困難' : '普通', r.diff === 'hard' ? 'hard' : ''], [progressText(r), ''], [String(r.score), 's']];
+    for (const [t, c] of cells) { const td = tr.insertCell(); td.textContent = t; td.className = c; }
+  });
+  box.appendChild(table);
+}
+let rankTab = 'local', rankReq = 0;
+async function showRank(tab) {
+  rankTab = tab;
+  for (const b of document.querySelectorAll('#scrRank .tabs button')) b.classList.toggle('sel', b.dataset.tab === tab);
+  show('scrRank');
+  const note = $('rankNote');
+  if (tab === 'local') {
+    renderRank(Rank.local(), '還沒有紀錄，快去冒險吧！');
+    note.textContent = '本機排行榜存在這台裝置的瀏覽器裡，保留前 10 名。';
+    return;
+  }
+  const req = ++rankReq;
+  renderRank([], '載入中…');
+  note.textContent = '';
+  try {
+    const rows = await Rank.fetchOnline();
+    if (req !== rankReq || rankTab !== 'online') return;
+    if (rows === null) {
+      renderRank([], '全球排行榜只能在 Claude 線上版、登入之後使用。');
+      return;
+    }
+    renderRank(rows, '還沒有人登錄，搶下第一名吧！');
+    note.textContent = '全球排行榜：每位玩家保留自己的最高分，顯示前 20 名。';
+  } catch (e) {
+    if (req !== rankReq) return;
+    renderRank([], '讀取失敗，請稍後再試。');
+  }
+}
+for (const b of document.querySelectorAll('#scrRank .tabs button')) b.addEventListener('click', e => { e.currentTarget.blur(); Sound.play('select'); showRank(b.dataset.tab); });
+$('btnRank').addEventListener('click', e => { e.currentTarget.blur(); Sound.init(); Sound.play('select'); showRank('local'); });
+$('btnRankBack').addEventListener('click', e => { e.currentTarget.blur(); toTitle(); });
+Rank.initOnline();
 
 const blurAfter = fn => e => { e.currentTarget.blur(); fn(); };
 $('btnStart').addEventListener('click', blurAfter(() => startGame(0)));

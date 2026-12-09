@@ -37,6 +37,7 @@
       <button id="btnStart" class="big">▶ 開始遊戲</button>
       <div id="diffSel" class="diff">難度：<button data-d="normal">普通</button><button data-d="hard">困難（分數 ×2）</button></div>
       <div id="levelSelect" class="levels"></div>
+      <button id="btnRank" class="rankBtn">🏆 排行榜</button>
       <details class="help">
         <summary>操作說明</summary>
         <ul>
@@ -83,6 +84,11 @@
       <p class="kicker">GAME OVER</p>
       <h2>遊戲結束</h2>
       <p class="sub" id="overText">勇者倒下了……但冒險還沒結束！</p>
+      <p class="overScore" id="overScore"></p>
+      <div class="entry">
+        <div class="entryRow"><input class="nameIn" maxlength="12" placeholder="輸入你的名字" aria-label="名字"><button class="subBtn">🏆 登錄排行榜</button></div>
+        <p class="entryMsg"></p>
+      </div>
       <button id="btnRetry" class="big">↻ 再試一次</button>
       <button id="btnOverTitle">⌂ 回到標題</button>
     </div>
@@ -95,8 +101,23 @@
       <h2>恭喜通關！</h2>
       <p class="sub">五大魔王與幕後的暗黑魔王都被打倒，世界重新恢復了光芒。<br>勇者小米的名字將被永遠傳頌！</p>
       <div class="stats" id="winStats"></div>
+      <div class="entry">
+        <div class="entryRow"><input class="nameIn" maxlength="12" placeholder="輸入你的名字" aria-label="名字"><button class="subBtn">🏆 登錄排行榜</button></div>
+        <p class="entryMsg"></p>
+      </div>
       <button id="btnWinAgain" class="big">↻ 再玩一次</button>
       <button id="btnWinTitle">⌂ 回到標題</button>
+    </div>
+  </section>
+
+  <!-- 排行榜 -->
+  <section id="scrRank" class="screen">
+    <div class="panel rank">
+      <h2>🏆 排行榜</h2>
+      <div class="tabs"><button data-tab="local" class="sel">本機</button><button data-tab="online">全球</button></div>
+      <div class="rankTable" id="rankList"></div>
+      <p class="rankNote" id="rankNote"></p>
+      <button id="btnRankBack">⌂ 回到標題</button>
     </div>
   </section>
 
@@ -106,6 +127,7 @@
 <script src="js/audio.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/sprites.js"></script>
+<script src="js/rank.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>
