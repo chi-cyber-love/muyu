@@ -274,7 +274,7 @@ const LEVELS = [
     build(B) {
       B.ground(0, 18);
       B.sign(3, '踩上彈跳蘑菇會彈得超高！在空中還能再二段跳');
-      B.coins(4, 10, 3);
+      B.coins(4, 10, 3); B.e('skill', 7, 12, { kind: 'pound' });
       B.block(10, 12, 1, 1, 'M'); B.coins(10, 5, 1); B.coins(10, 3, 1);
       B.e('slime', 14, 12); B.q(16, 9, 'magnet');
       // 毒沼 19-30：踩著蘑菇過去
@@ -321,7 +321,7 @@ const LEVELS = [
       B.ceil(0, 209, 0);
       B.ground(0, 20);
       B.sign(3, '輸送帶會把你往箭頭方向帶！小心上面的壓縮機');
-      B.coins(4, 10, 3);
+      B.coins(4, 10, 3); B.e('skill', 6, 12, { kind: 'charge' });
       B.block(8, 13, 8, 1, '>'); B.coins(9, 10, 6);
       B.e('slime', 12, 12);
       B.e('crusher', 18, 1, { delay: 30 });

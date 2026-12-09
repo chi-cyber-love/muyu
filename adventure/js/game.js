@@ -39,9 +39,9 @@ if (save.cleared) save.unlocked = Math.max(save.unlocked, 8);
 const writeSave = () => { try { localStorage.setItem('adv5_save', JSON.stringify(save)); } catch (e) {} };
 
 // ═══════════════ 輸入 ═══════════════
-const kb = { l: false, r: false, j: false, a: false, d: false }, tc = { l: false, r: false, j: false, a: false, d: false };
-let jumpEdge = false, atkEdge = false, dashEdge = false;
-const KEYMAP = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'j', KeyW: 'j', Space: 'j', KeyZ: 'j', KeyK: 'j', KeyX: 'a', KeyJ: 'a', KeyF: 'a', KeyC: 'd', KeyL: 'd', ShiftLeft: 'd', ShiftRight: 'd' };
+const kb = { l: false, r: false, j: false, a: false, d: false, p: false }, tc = { l: false, r: false, j: false, a: false, d: false, p: false };
+let jumpEdge = false, atkEdge = false, dashEdge = false, poundEdge = false;
+const KEYMAP = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'j', KeyW: 'j', Space: 'j', KeyZ: 'j', KeyK: 'j', KeyX: 'a', KeyJ: 'a', KeyF: 'a', KeyC: 'd', KeyL: 'd', ShiftLeft: 'd', ShiftRight: 'd', ArrowDown: 'p', KeyS: 'p' };
 window.addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return;   // 正在輸入名字
   const k = KEYMAP[e.code];
@@ -50,6 +50,7 @@ window.addEventListener('keydown', e => {
     if (k === 'j' && !kb.j) jumpEdge = true;
     if (k === 'a' && !kb.a) atkEdge = true;
     if (k === 'd' && !kb.d) dashEdge = true;
+    if (k === 'p' && !kb.p) poundEdge = true;
     kb[k] = true;
     Sound.init();
     return;
@@ -66,25 +67,27 @@ window.addEventListener('keydown', e => {
   }
 });
 window.addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) kb[k] = false; });
-window.addEventListener('blur', () => { kb.l = kb.r = kb.j = kb.a = kb.d = false; if (state === 'playing') togglePause(); });
+window.addEventListener('blur', () => { kb.l = kb.r = kb.j = kb.a = kb.d = kb.p = false; if (state === 'playing') togglePause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') togglePause(); });
 
 // 觸控：方向盤（左半=左、右半=右，可滑動切換）＋ 跳躍鍵 ＋ 攻擊鍵，支援多點觸控
-const dpad = $('dpad'), jumpBtn = $('jumpBtn'), atkBtn = $('atkBtn'), dashBtn = $('dashBtn');
+const dpad = $('dpad'), jumpBtn = $('jumpBtn'), atkBtn = $('atkBtn'), dashBtn = $('dashBtn'), poundBtn = $('poundBtn');
 const pointers = new Map();
 function touchSync() {
-  let l = false, r = false, j = false, a = false, d = false;
+  let l = false, r = false, j = false, a = false, d = false, pd = false;
   for (const p of pointers.values()) {
     if (p.zone === 'dpad') { if (p.side < 0) l = true; else r = true; }
     else if (p.zone === 'jump') j = true;
     else if (p.zone === 'dash') d = true;
+    else if (p.zone === 'pound') pd = true;
     else a = true;
   }
   if (j && !tc.j) jumpEdge = true;
   if (a && !tc.a) atkEdge = true;
   if (d && !tc.d) dashEdge = true;
-  tc.l = l; tc.r = r; tc.j = j; tc.a = a; tc.d = d;
-  dashBtn.classList.toggle('on', d);
+  if (pd && !tc.p) poundEdge = true;
+  tc.l = l; tc.r = r; tc.j = j; tc.a = a; tc.d = d; tc.p = pd;
+  dashBtn.classList.toggle('on', d); poundBtn.classList.toggle('on', pd);
   dpad.classList.toggle('l', l); dpad.classList.toggle('r', r);
   jumpBtn.classList.toggle('on', j); atkBtn.classList.toggle('on', a);
 }
@@ -104,11 +107,11 @@ function bindPad(el, zone) {
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
-bindPad(dpad, 'dpad'); bindPad(jumpBtn, 'jump'); bindPad(atkBtn, 'atk'); bindPad(dashBtn, 'dash');
+bindPad(dpad, 'dpad'); bindPad(jumpBtn, 'jump'); bindPad(atkBtn, 'atk'); bindPad(dashBtn, 'dash'); bindPad(poundBtn, 'pound');
 let isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.body.classList.add('touch');
 window.addEventListener('touchstart', () => { isTouch = true; document.body.classList.add('touch'); }, { passive: true });
-const input = () => ({ l: kb.l || tc.l, r: kb.r || tc.r, j: kb.j || tc.j });
+const input = () => ({ l: kb.l || tc.l, r: kb.r || tc.r, j: kb.j || tc.j, a: kb.a || tc.a });
 
 // ═══════════════ 遊戲狀態 ═══════════════
 let state = 'title';            // title | playing | paused | clear | gameover | victory
@@ -125,7 +128,7 @@ const DIFFS = {
 let D = DIFFS[save.diff] || DIFFS.normal;
 // ═══════════════ 技能與道具 ═══════════════
 // 每關都有一個「技能道具」：撿到後學會新技能，之後的關卡都能使用（從選關進入時，自動擁有前面關卡的技能）
-const SKILL_ORDER = ['dash', 'glide', 'boomer', 'wall', 'fire'];
+const SKILL_ORDER = ['dash', 'glide', 'boomer', 'wall', 'fire', 'pound', 'charge'];
 const SKILLS = {
   dash:   { item: '疾風靴', name: '衝刺', col: '#5ad8ff', key: 'C',
             desc: '按 C / L / Shift 快速衝刺，衝刺中無敵還能撞飛怪物（空中可衝一次）', touch: '按「衝」快速衝刺，衝刺中無敵還能撞飛怪物（空中可衝一次）' },
@@ -137,6 +140,10 @@ const SKILLS = {
             desc: '空中往牆壁方向按住會抓牆下滑，這時按跳躍就能蹬牆跳', touch: '空中往牆壁方向按住會抓牆下滑，這時按「跳」就能蹬牆跳' },
   fire:   { item: '火焰之心', name: '火焰強化', col: '#ff6a3a', key: '被動',
             desc: '星星變火球、回力鏢著火（打魔王傷害加倍），衝刺能燒穿刺刺蝟、撞傷魔王', touch: '星星變火球、回力鏢著火（打魔王傷害加倍），衝刺能燒穿刺刺蝟、撞傷魔王' },
+  pound:  { item: '隕石鐵靴', name: '重擊', col: '#c8a0ff', key: '↓',
+            desc: '空中按 ↓ / S 往下猛砸：砸穿磚塊、落地震波打倒附近怪物，砸魔王頭上傷害更高', touch: '空中按「砸」往下猛砸：砸穿磚塊、落地震波打倒附近怪物，砸魔王頭上傷害更高' },
+  charge: { item: '能量核心', name: '蓄力砲', col: '#5affc8', key: '按住X',
+            desc: '按住 X 蓄力（勇者發光後）放開，射出巨大能量砲：穿透所有怪物、消掉子彈、轟碎磚塊，打魔王超痛', touch: '按住「攻」蓄力（勇者發光後）放開，射出巨大能量砲：穿透所有怪物、消掉子彈、轟碎磚塊，打魔王超痛' },
 };
 // 各關專屬的一次性道具（藏在問號磚或放在場上）
 const ITEMS = {
@@ -148,7 +155,7 @@ const ITEMS = {
 };
 let skills = new Set();
 const has = k => skills.has(k);
-function syncSkillUI() { dashBtn.classList.toggle('off', !has('dash')); }
+function syncSkillUI() { dashBtn.classList.toggle('off', !has('dash')); poundBtn.classList.toggle('off', !has('pound')); }
 
 const STOMP_PTS = [100, 200, 400, 800, 1000, 2000, 4000, 8000];
 
@@ -179,7 +186,7 @@ function loadLevel(i) {
     boss: null, bossActive: false, bossDone: !lv.arena, banner: null,
     respawn: { x: 2 * T, y: 13 * T - 30 }, levelCoins: 0, clearing: 0,
     ready: 75, go: 0, music: null, timeLimit: (D.time + (lv.def.extraTime || 0)) * 60, hurried: false, timeUp: false,
-    timeStop: 0, boomer: null, magCoins: [],
+    timeStop: 0, boomer: null, magCoins: [], blasts: [],
   };
   for (const s of lv.ents) {
     const e = makeEnt(s);
@@ -258,7 +265,7 @@ function makePlayer(x, y) {
   return { x, y, w: 22, h: 30, vx: 0, vy: 0, face: 1, onGround: true, coyote: 0, jumpBuf: 0, jumping: false, canDouble: true,
     hp: D.hp, inv: 0, riding: null, anim: 0, dead: false, deadT: 0, sx: 1, sy: 1, spin: 0, combo: 0,
     shotCd: 0, throwT: 0, star: 0, blink: 0,
-    dashT: 0, dashCd: 0, wallLock: 0, airDash: true, dashHit: false, grace: 0, wallDir: 0, wallSide: 0, wallT: 0, gliding: false, shield: false, magnet: 0 };
+    dashT: 0, dashCd: 0, wallLock: 0, airDash: true, dashHit: false, grace: 0, wallDir: 0, wallSide: 0, wallT: 0, gliding: false, shield: false, magnet: 0, pounding: 0, charge: 0 };
 }
 
 // ═══════════════ 地形碰撞 ═══════════════
@@ -345,7 +352,7 @@ function fallDamage() {
   if (p.hp <= 0) { p.hp = 0; killPlayer(true); return; }
   if (W.bossActive && W.arena) { p.x = (W.arena.x0 + 2) * T; p.y = 13 * T - p.h; }
   else { p.x = W.respawn.x; p.y = W.respawn.y; }
-  p.vx = 0; p.vy = 0; p.inv = D.inv + 20; p.riding = null; p.combo = 0;
+  p.vx = 0; p.vy = 0; p.inv = D.inv + 20; p.riding = null; p.combo = 0; p.pounding = 0; p.charge = 0;
   W.shake = 6;
 }
 function killPlayer(fell) {
@@ -424,6 +431,7 @@ function update() {
   for (const e of W.ents) if (!e.dead && !e.plat) updateEnt(e);
   updateShots();
   updateBoomer();
+  updateBlasts();
   if (W.timeStop <= 0) updateProjectiles();
   W.ents = W.ents.filter(e => !e.dead || e.type === 'boss');
 
@@ -471,6 +479,7 @@ function updatePlayer() {
   jumpEdge = false;
   const wantShot = atkEdge; atkEdge = false;
   const wantDash = dashEdge; dashEdge = false;
+  const wantPound = poundEdge; poundEdge = false;
   if (p.dashCd > 0) p.dashCd--;
   if (p.grace > 0) p.grace--;
   if (p.jumpBuf > 0) p.jumpBuf--;
@@ -492,7 +501,7 @@ function updatePlayer() {
   } else {
     const dir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
     // 衝刺
-    if (wantDash && has('dash') && p.dashCd <= 0 && p.dashT <= 0 && (p.onGround || p.airDash)) {
+    if (wantDash && has('dash') && !p.pounding && p.dashCd <= 0 && p.dashT <= 0 && (p.onGround || p.airDash)) {
       if (!p.onGround) p.airDash = false;
       if (dir) p.face = dir;
       p.dashT = 12; p.dashCd = 34; p.dashHit = false; p.vy = 0; p.jumping = false; p.riding = null;
@@ -500,8 +509,23 @@ function updatePlayer() {
       Sound.play('dash'); W.shake = 2;
       dust(p.x + p.w / 2, p.y + p.h, 4, -p.face);
     }
+    // 重擊：空中按 ↓ → 停頓一下再往下猛砸
+    if (wantPound && has('pound') && !p.onGround && !p.pounding && p.dashT <= 0) {
+      p.pounding = 1; p.vx = 0; p.vy = 0; p.jumping = false; p.bounceUp = false; p.spin = 0;
+      p.sx = 0.8; p.sy = 1.2;
+      Sound.play('poundUp');
+    }
   }
-  if (p.dashT > 0 && !W.clearing) {
+  if (p.pounding && !W.clearing) {
+    if (p.pounding < 9) { p.pounding++; p.vx = 0; p.vy = 0; p.spin = 0; }
+    else {
+      p.vx = 0; p.vy = 17; p.sx = 0.75; p.sy = 1.3;
+      if (W.frame % 2 === 0) W.parts.push({ x: p.x + rnd(0, p.w), y: p.y, vx: 0, vy: -2, g: 0, life: 12, max: 12, color: ['#c8a0ff', '#ffffff'][W.frame % 4 >> 1], size: rnd(4, 7) });
+    }
+  }
+  if (p.pounding) {
+    // 重擊中：不能移動
+  } else if (p.dashT > 0 && !W.clearing) {
     p.dashT--;
     p.vx = p.face * 10.5; p.vy = 0;
     const fire = has('fire');
@@ -544,6 +568,20 @@ function updatePlayer() {
         ring(p.x + p.w / 2, p.y + p.h, '#ffffffcc');
       }
     }
+    // 蓄力砲：按住攻擊鍵蓄力，放開發射
+    if (has('charge')) {
+      if (inp.a) {
+        p.charge++;
+        if (p.charge > 12 && p.charge < CHARGE_FULL && W.frame % 2 === 0) {
+          const a = rnd(0, 7), r = rnd(26, 38);
+          W.parts.push({ x: p.x + p.w / 2 + Math.cos(a) * r, y: p.y + p.h / 2 + Math.sin(a) * r, vx: -Math.cos(a) * r / 10, vy: -Math.sin(a) * r / 10, g: 0, life: 10, max: 10, color: '#5affc8', size: 3 });
+        }
+        if (p.charge === CHARGE_FULL) { Sound.play('charged'); ring(p.x + p.w / 2, p.y + p.h / 2, '#5affc8'); }
+      } else {
+        if (p.charge >= CHARGE_FULL) fireBlast();
+        p.charge = 0;
+      }
+    }
     // 丟星星
     if (wantShot && p.shotCd <= 0) {
       if (has('boomer') && !W.boomer) {
@@ -559,12 +597,12 @@ function updatePlayer() {
   }
   let g = 0.6;
   if (p.vy < 0) g = ((inp.j && p.jumping) || p.bounceUp) ? 0.5 : 1.1;
-  if (p.dashT > 0) g = 0;
-  p.vy = Math.min(p.vy + g, 11.5);
+  if (p.dashT > 0 || p.pounding) g = 0;
+  p.vy = p.pounding ? p.vy : Math.min(p.vy + g, 11.5);
   if (p.vy >= 0) { p.jumping = false; p.bounceUp = false; }
   // 蹬牆：空中往牆壁方向按住 → 抓牆下滑
   p.wallDir = 0;
-  if (has('wall') && !p.onGround && p.vy > 0 && p.dashT <= 0 && !W.clearing) {
+  if (has('wall') && !p.onGround && p.vy > 0 && p.dashT <= 0 && !p.pounding && !W.clearing) {
     const dir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
     if (dir && touchingWall(p, dir)) {
       p.wallDir = dir; p.wallSide = dir; p.wallT = 7; p.face = dir;
@@ -575,12 +613,13 @@ function updatePlayer() {
   if (!p.wallDir && p.wallT > 0) p.wallT--;
   // 滑翔：落下時按住跳躍
   p.gliding = false;
-  if (has('glide') && inp.j && !p.onGround && p.vy > 1.6 && p.dashT <= 0 && !p.wallDir && !W.clearing) {
+  if (has('glide') && inp.j && !p.onGround && p.vy > 1.6 && p.dashT <= 0 && !p.pounding && !p.wallDir && !W.clearing) {
     p.vy = 1.6; p.gliding = true;
     if (W.frame % 6 === 0) W.parts.push({ x: p.x + p.w / 2 + rnd(-14, 14), y: p.y - 4, vx: 0, vy: -0.6, g: 0, life: 16, max: 16, color: '#d8c4ff', size: 3 });
   }
 
   moveX(p);
+  if (p.pounding >= 9) poundBricks(p);
   const prevBottom = p.y + p.h;
   const head = moveY(p);
   if (head !== false) bumpFromBelow(head);
@@ -597,6 +636,8 @@ function updatePlayer() {
       }
     }
   }
+  if (p.onGround && p.pounding >= 9) poundLand();
+  else if (p.onGround) p.pounding = 0;
   if (p.onGround) {
     p.coyote = 6; p.canDouble = true; p.airDash = true;
     if (!wasGround) {                               // 落地：壓扁＋煙塵
@@ -612,7 +653,7 @@ function updatePlayer() {
     const fy = Math.floor((p.y + p.h + 1) / T);
     const fl = tile(Math.floor((p.x + 3) / T), fy), fr = tile(Math.floor((p.x + p.w - 3) / T), fy);
     if (fl === 'M' || fr === 'M') {
-      p.vy = -15; p.jumping = true; p.onGround = false; p.canDouble = true; p.airDash = true; p.coyote = 0; p.jumpBuf = 0; p.bounceUp = true;
+      p.vy = p.poundBoost ? -19 : -15; p.jumping = true; p.onGround = false; p.canDouble = true; p.airDash = true; p.coyote = 0; p.jumpBuf = 0; p.bounceUp = true;
       p.sx = 0.7; p.sy = 1.4;
       Sound.play('boing');
       const mx = (fl === 'M' ? Math.floor((p.x + 3) / T) : Math.floor((p.x + p.w - 3) / T));
@@ -623,6 +664,7 @@ function updatePlayer() {
       if (cv && !W.clearing) { const sv = p.vx; p.vx = cv * 2.3; moveX(p); p.vx = sv; }
     }
   }
+  p.poundBoost = false;
   // 衝刺殘影
   if (p.ghosts) { for (const gh of p.ghosts) gh.life--; p.ghosts = p.ghosts.filter(gh => gh.life > 0); }
   // 磁鐵：把附近的金幣吸過來
@@ -764,6 +806,124 @@ function learnSkill(e) {
   floatText(cx - 40, cy - 40, `${sk.item}！`, sk.col, true);
   banner(`學會新技能：${sk.name}！`, isTouch ? sk.touch : sk.desc, 260);
   addScore(1000);
+}
+
+// ═══════════════ 重擊 ═══════════════
+function breakBrick(tx, ty) {
+  W.grid[ty][tx] = ' ';
+  const pal = { grass: '#cc6c3a', cave: '#7462b4', desert: '#dea660', snow: '#acd8f6', castle: '#744840', sky: '#e8c060', swamp: '#6a5a3e', factory: '#b07a2a' }[W.def.theme];
+  for (const [dx, dy, vx, vy] of [[0, 0, -2.5, -7], [16, 0, 2.5, -7], [0, 16, -2, -4], [16, 16, 2, -4]])
+    W.parts.push({ x: tx * T + dx + 8, y: ty * T + dy + 8, vx, vy, g: 0.45, life: 70, max: 70, color: pal, size: 12, chunk: true });
+  addScore(50, tx * T + 4, ty * T);
+  Sound.play('brick');
+}
+// 往下砸時，腳下的磚塊直接砸碎（? 磚會被撞出道具）
+function poundBricks(p) {
+  const ty = Math.floor((p.y + p.h + p.vy) / T);
+  if (ty <= Math.floor((p.y + p.h - 1) / T)) return;
+  for (const tx of new Set([Math.floor((p.x + 2) / T), Math.floor((p.x + p.w - 2) / T)])) {
+    const c = tile(tx, ty);
+    if (c === 'b') { breakBrick(tx, ty); W.shake = 5; freeze = 2; }
+  }
+}
+function poundLand() {
+  const p = player, cx = p.x + p.w / 2, fy = p.y + p.h;
+  p.pounding = 0; p.poundBoost = true;
+  p.sx = 1.5; p.sy = 0.6;
+  W.shake = 9; freeze = 4;
+  Sound.play('pound');
+  ring(cx, fy, '#c8a0ff'); dust(cx, fy, 8);
+  for (const d of [-1, 1]) for (let i = 0; i < 6; i++)
+    W.parts.push({ x: cx + d * i * 14, y: fy - 4, vx: d * rnd(2, 5), vy: -rnd(1, 4), g: 0.2, life: 22, max: 22, color: i % 2 ? '#c8a0ff' : '#ffffff', size: rnd(4, 7) });
+  // 腳下的 ? 磚：撞出道具
+  const ty = Math.floor((fy + 2) / T);
+  for (const tx of new Set([Math.floor((p.x + 2) / T), Math.floor((p.x + p.w - 2) / T)])) if (tile(tx, ty) === 'Q') popBlockUp(tx, ty);
+  // 震波：打倒附近地上的怪物，魔王在旁邊也會受傷
+  for (const e of W.ents) {
+    if (e.dead || e.noHit) continue;
+    const ex = e.x + e.w / 2, dx = Math.abs(ex - cx), dy = Math.abs(e.y + e.h - fy);
+    if (e.type === 'boss') {
+      if (e.st === 'sleep' || e.st === 'dying' || e.st === 'phase' || e.ghost) continue;
+      if (dx < e.w / 2 + 70 && dy < 24 && e.inv <= 0) hitBoss(e, 1);
+    } else if (e.shootable && dx < 100 && dy < 40) {
+      p.combo++;
+      killEnemy(e, 'flip', STOMP_PTS[Math.min(p.combo - 1, 7)], cx);
+      Sound.play('kill');
+    }
+  }
+}
+// 從上面砸 ? 磚：道具往上冒出來
+function popBlockUp(tx, ty) {
+  W.grid[ty][tx] = 'U';
+  W.bumps.push({ tx, ty, t: 0 });
+  let item = W.items[tx + ',' + ty] || 'coin';
+  if (item === 'heart' && !D.hearts) item = 'coin';
+  if (item === 'coin') { addCoins(1, tx * T + 16, ty * T - 10); addScore(200, tx * T + 4, ty * T - 30, '#ffe066'); }
+  else {
+    const e = makeEnt({ type: item, tx: tx + (player.x + player.w / 2 < tx * T + 16 ? 1 : -1), ty: ty - 1, fromBlock: true });
+    if (e) { W.ents.push(e); Sound.play('sprout'); }
+  }
+  Sound.play('bump');
+}
+
+// ═══════════════ 蓄力砲 ═══════════════
+const CHARGE_FULL = 40;
+function fireBlast() {
+  const p = player, fire = has('fire');
+  W.blasts.push({ x: p.x + p.w / 2 - 18 + p.face * 16, y: p.y + p.h / 2 - 18, w: 36, h: 36, vx: p.face * 9, life: 70, hit: new Set(), t: 0 });
+  p.throwT = 14; p.vx -= p.face * 3;
+  p.sx = 1.25; p.sy = 0.8;
+  W.shake = 5;
+  Sound.play('blast');
+  burst(p.x + p.w / 2 + p.face * 20, p.y + p.h / 2, '#5affc8', 10, 3);
+}
+function updateBlasts() {
+  for (const s of W.blasts) {
+    s.t++; s.life--;
+    s.x += s.vx;
+    const cx = s.x + s.w / 2, cy = s.y + s.h / 2;
+    if (W.frame % 1 === 0) W.parts.push({ x: cx - Math.sign(s.vx) * 14, y: cy + rnd(-12, 12), vx: -Math.sign(s.vx) * rnd(0.5, 2), vy: 0, g: 0, life: 14, max: 14, color: ['#5affc8', '#ffffff', '#2ad8a8'][s.t % 3], size: rnd(4, 8) });
+    // 牆：磚塊轟碎，其他牆就爆炸消失
+    const tx = Math.floor((cx + Math.sign(s.vx) * 16) / T);
+    for (const ty of [Math.floor((s.y + 4) / T), Math.floor(cy / T), Math.floor((s.y + s.h - 4) / T)]) {
+      const c = tile(tx, ty);
+      if (c === 'b') breakBrick(tx, ty);
+      else if (c === 'Q') popBlockUp(tx, ty);
+      else if (isSolid(c) && s.life > 0) { s.life = 0; burst(cx, cy, '#5affc8', 16, 4); Sound.play('bump'); W.shake = 4; }
+    }
+    if (s.x < W.camX - 60 || s.x > W.camX + VW + 60) s.life = 0;
+    if (s.life <= 0) continue;
+    // 穿透所有怪物（刺刺蝟、火球也打得倒）
+    for (const e of W.ents) {
+      if (e.dead || s.hit.has(e) || !overlap(s, e)) continue;
+      if (e.type === 'boss') {
+        if (e.st === 'sleep' || e.st === 'dying' || e.ghost || e.st === 'phase' || e.inv > 0) continue;   // 無敵中：穿過去，之後還能再打到
+        s.hit.add(e);
+        burst(cx, cy, '#5affc8', 14, 4);
+        hitBoss(e, has('fire') ? 4 : 3);
+      } else if (e.shootable) {
+        s.hit.add(e);
+        killEnemy(e, 'flip', 200, s.x);
+        Sound.play('kill'); freeze = 2;
+      }
+    }
+    // 消掉敵人的子彈
+    for (const q of W.projs) {
+      if (q.life <= 0 || q.kind.endsWith('wave')) continue;
+      if (Math.abs(q.x - cx) < q.r + 18 && Math.abs(q.y - cy) < q.r + 18) { q.life = 0; burst(q.x, q.y, '#ffffff', 6, 2); addScore(50, q.x, q.y); }
+    }
+  }
+  W.blasts = W.blasts.filter(s => s.life > 0);
+}
+function drawBlasts() {
+  for (const s of W.blasts) {
+    const cx = s.x + s.w / 2, cy = s.y + s.h / 2, d = Math.sign(s.vx), pulse = Math.sin(s.t * 0.8) * 2;
+    ctx.fillStyle = '#5affc833'; ctx.beginPath(); ctx.ellipse(cx - d * 10, cy, 34, 22 + pulse, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#2a1a3a'; ctx.beginPath(); ctx.arc(cx, cy, 20 + pulse, 0, 7); ctx.fill();
+    ctx.fillStyle = '#2ad8a8'; ctx.beginPath(); ctx.arc(cx, cy, 18 + pulse, 0, 7); ctx.fill();
+    ctx.fillStyle = '#9affe0'; ctx.beginPath(); ctx.arc(cx + d * 2, cy, 12, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx + d * 4, cy - 2, 6, 0, 7); ctx.fill();
+  }
 }
 
 // 回力鏢：飛出去再飛回勇者手上，途中穿透怪物、收集金幣、抵銷子彈
@@ -1060,6 +1220,16 @@ function updateEnt(e) {
   if (e.type === 'boss' && (e.st === 'sleep' || e.st === 'dying' || e.st === 'phase' || e.ghost)) return;
   const hb = e.type === 'boss' ? { x: e.x + 6, y: e.y + 4, w: e.w - 12, h: e.h - 4 } : e;
   if (!overlap(p, hb)) return;
+  // 重擊中：從上方砸下的話直接打倒怪物、重創魔王
+  if (p.pounding >= 9 && p.y + p.h - p.vy <= hb.y + Math.max(14, hb.h * 0.5)) {
+    if (e.type === 'boss') {
+      p.pounding = 0; p.vy = -10; p.jumping = false; p.canDouble = true; p.airDash = true; p.y = hb.y - p.h;
+      W.shake = 10; burst(p.x + p.w / 2, p.y + p.h, '#c8a0ff', 14, 4);
+      if (e.inv <= 0) hitBoss(e, 4); else Sound.play('bump');
+      return;
+    }
+    if (e.shootable) { p.combo++; killEnemy(e, 'flat', STOMP_PTS[Math.min(p.combo - 1, 7)]); Sound.play('stomp', p.combo); freeze = 3; return; }
+  }
   // 衝刺：撞飛怪物（刺刺蝟要有火焰強化），有火焰強化時還能撞傷魔王
   if (p.dashT > 0 || p.grace > 0) {
     if (p.dashT <= 0) return;
@@ -1133,7 +1303,7 @@ function startBoss() {
   syncMusic();
   const b = W.boss;
   // 新技能讓攻擊變強：學會回力鏢、火焰強化後，魔王血量也跟著增加
-  const k = 1 + (has('boomer') ? 0.25 : 0) + (has('fire') ? 0.3 : 0);
+  const k = 1 + (has('boomer') ? 0.25 : 0) + (has('fire') ? 0.3 : 0) + (has('pound') ? 0.1 : 0) + (has('charge') ? 0.2 : 0);
   if (!b.scaled) { b.scaled = true; b.maxHp = Math.round(b.maxHp * k); b.hp = b.maxHp; }
   b.st = 'intro'; b.t = 0;
   banner(`⚠ ${b.name} ⚠`, b.kind === 'king' ? '最終決戰！用上你學會的所有技能！' : has('boomer') ? '踩頭、丟回力鏢或星星攻擊它！' : '踩頭或丟星星攻擊它！', b.kind === 'king' ? 160 : 120);
@@ -2113,6 +2283,17 @@ function drawIcon(kind, cx, cy, k = 1) {
       ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(0, 8); ctx.bezierCurveTo(-8, 2, -5, -4, -1, -6); ctx.bezierCurveTo(0, -2, 3, -2, 3, -4); ctx.bezierCurveTo(7, 0, 7, 3, 0, 8); ctx.fill();
       ctx.fillStyle = '#fff2a0'; ctx.beginPath(); ctx.arc(0, 4, 2.5, 0, 7); ctx.fill();
       break;
+    case 'pound':  // 隕石鐵靴
+      fillPath('#8a7ab0', () => { ctx.moveTo(-7, -11); ctx.lineTo(3, -11); ctx.lineTo(3, 0); ctx.lineTo(11, 1); ctx.lineTo(11, 7); ctx.lineTo(-7, 7); ctx.closePath(); });
+      ctx.fillStyle = '#c8a0ff'; ctx.fillRect(-7, -11, 10, 3); ctx.fillRect(-7, 3, 18, 4);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-10, 11); ctx.lineTo(-13, 13); ctx.moveTo(2, 11); ctx.lineTo(2, 14); ctx.moveTo(12, 11); ctx.lineTo(15, 13); ctx.stroke();
+      break;
+    case 'charge': // 能量核心
+      fillPath('#2ad8a8', () => { ctx.moveTo(0, -12); ctx.lineTo(10, -4); ctx.lineTo(10, 6); ctx.lineTo(0, 12); ctx.lineTo(-10, 6); ctx.lineTo(-10, -4); ctx.closePath(); });
+      ctx.fillStyle = '#9affe0'; ctx.beginPath(); ctx.arc(0, 0, 6, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-1, -1, 2.5, 0, 7); ctx.fill();
+      break;
     case 'bag':    // 金幣袋
       fillPath('#c8843a', () => { ctx.moveTo(-4, -7); ctx.lineTo(4, -7); ctx.bezierCurveTo(14, 0, 12, 10, 0, 10); ctx.bezierCurveTo(-12, 10, -14, 0, -4, -7); });
       fillPath('#8a5422', () => { ctx.moveTo(-5, -11); ctx.lineTo(5, -11); ctx.lineTo(3, -7); ctx.lineTo(-3, -7); ctx.closePath(); });
@@ -2407,7 +2588,13 @@ function drawPlayer() {
     ctx.fillStyle = '#7a4ac8'; ctx.beginPath(); ctx.moveTo(cx, by - 28); ctx.lineTo(cx + 22, by - 19 + fl); ctx.lineTo(cx - 22, by - 19 - fl); ctx.fill();
   }
   if (p.dashT > 0) { ctx.globalAlpha = 0.9; }
-  sprAt(s, cx, by, p.face < 0, p.sx, p.sy, p.dashT > 0 && p.dashT % 4 < 2);
+  // 蓄力光環
+  if (p.charge > 12 && !p.dead) {
+    const full = p.charge >= CHARGE_FULL, r = full ? 22 + Math.sin(W.frame * 0.5) * 3 : 10 + 14 * (p.charge / CHARGE_FULL);
+    ctx.fillStyle = full ? '#5affc855' : '#5affc833'; ctx.beginPath(); ctx.arc(cx, by - 15, r, 0, 7); ctx.fill();
+  }
+  const glow = (p.dashT > 0 && p.dashT % 4 < 2) || (p.charge >= CHARGE_FULL && (W.frame >> 2) % 2 === 0) || (p.pounding > 0 && p.pounding < 9 && p.pounding % 4 < 2);
+  sprAt(s, cx, by, p.face < 0, p.sx, p.sy, glow);
   ctx.globalAlpha = 1;
   ctx.restore();
   // 護盾泡泡
@@ -2494,6 +2681,7 @@ function drawProjectiles() {
     ctx.restore();
   }
   if (W.boomer) drawBoomer(W.boomer);
+  drawBlasts();
   const cs = SPR.coin();
   for (const c of W.magCoins) ctx.drawImage(cs.r, c.x - 10, c.y - 12, cs.w * 2, cs.h * 2);
 }
@@ -2542,7 +2730,8 @@ function drawHUD() {
     drawIcon(k, hx + 19, 101, 1.15);
     if (k === 'dash' && p.dashCd > 0) { ctx.fillStyle = '#000a'; ctx.fillRect(hx + 2, 86, 34, 34 * p.dashCd / 34); }
     if (k === 'boomer' && W.boomer) { ctx.fillStyle = '#0008'; roundRect(hx, 84, 38, 38, 8); ctx.fill(); }
-    hudText(isTouch ? ({ dash: '衝', boomer: '攻' }[k] || SKILLS[k].key) : SKILLS[k].key, hx + 19, 128, 11, '#fff', 'center');
+    if (k === 'charge' && p.charge > 0) { ctx.fillStyle = p.charge >= CHARGE_FULL ? '#5affc8aa' : '#5affc855'; const f = Math.min(1, p.charge / CHARGE_FULL); ctx.fillRect(hx + 2, 120 - 34 * f, 34, 34 * f); }
+    hudText(isTouch ? ({ dash: '衝', boomer: '攻', pound: '砸', charge: '按住攻' }[k] || SKILLS[k].key) : SKILLS[k].key, hx + 19, 128, 11, '#fff', 'center');
     hx += 44;
   }
   let ix = 18; const iy = hx > 18 ? 158 : 104;

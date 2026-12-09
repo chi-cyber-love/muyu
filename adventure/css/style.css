@@ -72,6 +72,11 @@ body.touch #touch{display:block}
   background:#5ad8ff33;border:2px solid #9fe8ff99}
 #dashBtn.on{background:#5ad8ff80}
 #dashBtn.off{display:none}
+#poundBtn{position:absolute;pointer-events:auto;touch-action:none;right:calc(3% + 11.4em);bottom:4.6%;width:4em;height:4em;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:1.2em;font-weight:900;color:#fff;
+  background:#c8a0ff33;border:2px solid #d8c0ff99}
+#poundBtn.on{background:#c8a0ff80}
+#poundBtn.off{display:none}
 
 #rotateHint{display:none;position:fixed;left:50%;top:1em;transform:translateX(-50%);background:#000c;color:#ffe066;
   padding:.4em .9em;border-radius:2em;font-size:14px;z-index:20;white-space:nowrap}
