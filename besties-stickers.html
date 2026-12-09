@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>啾啾＆芋芋 動態貼圖</title>
+<style>
+:root{--ink:#4a2c36;--dim:#8a6f80;--red:#ff5c7a;--purple:#8f6fd0;--lav:#b8a0e8}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Huninn","jf open 粉圓","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink);background:linear-gradient(160deg,#fff0f5,#f1eaff);min-height:100vh}
+main{max-width:1080px;margin:0 auto;padding:28px 16px 60px}
+h1{margin:0;font-size:clamp(26px,5vw,38px)}h1 span{color:var(--red)}h1 em{font-style:normal;color:var(--purple)}
+.lead{color:var(--dim);margin:6px 0 18px;line-height:1.7}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+button,.btn{font:inherit;font-weight:700;font-size:15px;border:2px solid #ead8f3;background:#fff;color:var(--ink);border-radius:999px;padding:8px 16px;cursor:pointer;text-decoration:none;min-height:40px;display:inline-flex;align-items:center;gap:6px}
+button[aria-pressed=true]{background:var(--lav);border-color:var(--lav);color:#fff}
+h2{margin:28px 0 10px;font-size:22px}h2 small{font-size:14px;color:var(--dim);font-weight:500;margin-left:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.st{background:#fff;border-radius:18px;padding:8px 8px 10px;box-shadow:0 6px 18px #a98be022;text-align:center;position:relative}
+.st .pic{border-radius:12px;background:#fff;display:block;cursor:pointer;border:0;padding:0;width:100%;aspect-ratio:320/270}
+.st img{width:100%;height:100%;display:block}
+.dark .st .pic{background:#2b2f38}
+.chk .st .pic{background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px}
+.st b{display:block;margin-top:4px;font-size:15px}
+.st .no{position:absolute;left:14px;top:12px;font-size:12px;color:var(--dim);font-weight:700}
+.st .tag{position:absolute;right:12px;top:10px;font-size:12px;background:#e9fbe9;color:#2f8a4a;border-radius:99px;padding:2px 8px;font-weight:700}
+.st a{font-size:13px;color:var(--purple)}
+.spec{background:#fff;border-radius:18px;padding:16px 20px;margin-top:28px;line-height:1.8;box-shadow:0 6px 18px #a98be022}
+.spec h3{margin:0 0 6px}.spec ul{margin:0;padding-left:20px}.spec code{background:#f6effa;border-radius:6px;padding:1px 6px}
+.tops{display:flex;gap:16px;align-items:end;flex-wrap:wrap;margin-top:10px}.tops figure{margin:0;text-align:center;font-size:13px;color:var(--dim)}
+.tops img{display:block;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:10px}
+.foot{margin-top:24px;display:flex;gap:14px;flex-wrap:wrap}.foot a{color:var(--purple);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1><span>啾啾</span>＆<em>芋芋</em> 動態貼圖 24 張</h1>
+<p class="lead">每張都會動、會「講話」（字一個一個蹦出來，嘴巴跟著開合）。<span style="color:var(--red)">啾</span>、<em style="color:var(--purple);font-style:normal">芋</em> 是諧音哏，綠色標籤是日常禮貌用語。<br>點貼圖可以重播一次；LINE 上每張會播 2 輪（4 秒）後停在最後一格。</p>
+<div class="bar" role="group" aria-label="預覽背景">
+  <button data-bg="" aria-pressed="true">淺色聊天室</button><button data-bg="dark" aria-pressed="false">深色聊天室</button><button data-bg="chk" aria-pressed="false">看透明底</button>
+</div>
+<div id="list"></div>
+
+<div class="spec">
+  <h3>上架 LINE Creators Market 用的檔案</h3>
+  <div class="tops">
+    <figure><img src="stickers/besties/main.png" width="120" height="120" alt="主要圖片：啾啾和芋芋抱在一起">主要圖片 main.png（240×240）</figure>
+    <figure><img src="stickers/besties/tab.png" width="96" height="74" alt="聊天室標籤圖">聊天室標籤 tab.png（96×74）</figure>
+  </div>
+  <ul>
+    <li>貼圖：<code>stickers/besties/01.png</code> ～ <code>24.png</code>，動態 PNG（APNG）、320×270、透明背景</li>
+    <li>每張 20 格、每格 0.1 秒、播放 2 輪＝4 秒，每個檔案都在 300KB 以內</li>
+    <li><code>stickers/besties/gif/</code> 是 GIF 版本，給 Telegram、IG 限動等其他地方用（GIF 透明邊緣會比較粗）</li>
+    <li>字型是 jf open 粉圓（OFL 開源授權，可以商用）</li>
+    <li>要修改文字或動作：改 <code>tools/besties-stickers/scenes.js</code>，再執行 <code>npm install &amp;&amp; node build.js</code></li>
+  </ul>
+</div>
+<div class="foot"><a href="besties.html">去和啾啾＆芋芋玩</a><a href="mascot.html">啾啾設定稿</a></div>
+</main>
+<script>
+const ITEMS=[["01", "J", "早安啾～", "禮貌"], ["02", "J", "啾甘心～謝謝你", "禮貌"], ["03", "J", "好啾不見！", ""], ["04", "J", "啾咪～", ""], ["05", "J", "啾命啊！", ""], ["06", "J", "啾心了…", ""], ["07", "J", "啾是你了！", ""], ["08", "J", "對不起嘛～", "禮貌"], ["09", "Y", "收到！", "禮貌"], ["10", "Y", "芋見你真好", ""], ["11", "Y", "芋芋寡歡…", ""], ["12", "Y", "好芋悶喔～", ""], ["13", "Y", "芋罷不能！", ""], ["14", "Y", "芋言又止…", ""], ["15", "Y", "拜託拜託～", "禮貌"], ["16", "Y", "芋你無關～", ""], ["17", "D", "啾是芋眾不同！", ""], ["18", "D", "芋來芋好！", ""], ["19", "D", "生日芋快！", "禮貌"], ["20", "D", "啾醬決定！", ""], ["21", "D", "芋你同在", ""], ["22", "D", "辛苦了～", "禮貌"], ["23", "D", "啾寢囉～晚安", "禮貌"], ["24", "D", "明天芋見！", "禮貌"]];
+const GROUPS=[['J','啾啾','01–08'],['Y','芋芋','09–16'],['D','閨蜜一起','17–24']];
+document.getElementById('list').innerHTML=GROUPS.map(([w,n,r])=>`<h2>${n}<small>${r}</small></h2><div class="grid">`+
+  ITEMS.filter(i=>i[1]===w).map(([id,,name,tag])=>`<div class="st"><span class="no">${id}</span>${tag?`<span class="tag">${tag}</span>`:''}
+    <button class="pic" aria-label="重播「${name}」"><img src="stickers/besties/${id}.png" alt="${name}" width="320" height="270" loading="lazy"></button>
+    <b>${name}</b><a href="stickers/besties/${id}.png" download="juju-yuyu-${id}.png">下載 APNG</a> · <a href="stickers/besties/gif/${id}.gif" download="juju-yuyu-${id}.gif">GIF</a></div>`).join('')+'</div>').join('');
+document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('.pic');if(!b)return;const im=b.querySelector('img'),s=im.src.split('?')[0];im.src=s+'?'+Date.now();});
+document.querySelector('.bar').addEventListener('click',e=>{const b=e.target.closest('[data-bg]');if(!b)return;
+  document.body.className=b.dataset.bg;document.querySelectorAll('.bar button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+</script>
+</body>
+</html>
