@@ -62,6 +62,41 @@ button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
 .foot{text-align:center;margin-top:30px;font-size:14px}.foot a{color:var(--dim);margin:0 8px}
 @media (max-width:680px){.duoGrid{grid-template-columns:1fr}}
 .meter{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 18px}
+.status{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.st{padding:12px 16px}
+.st h3{margin:0 0 6px;font-size:17px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.st.j h3{color:var(--red)}.st.y h3{color:var(--purple)}
+.st h3 small{font-size:13px;color:var(--dim);font-weight:900;white-space:nowrap}
+.nd{display:grid;grid-template-columns:4.2em minmax(0,1fr) 2.2em;align-items:center;gap:6px;font-size:13px;line-height:1.9}
+.nd .nb{height:9px;border-radius:9px;background:#f3eaf6;overflow:hidden}
+.nd .nb i{display:block;height:100%;border-radius:9px;transition:width .6s,background .6s}
+.nd b{font-size:12px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.need{position:absolute;top:58px;z-index:3;background:#fff;border-radius:50%;width:48px;height:48px;display:grid;place-items:center;font-size:24px;cursor:pointer;
+  box-shadow:0 4px 14px #0000001f;border:2px solid #f0e2f5;animation:needbob 1.6s ease-in-out infinite;transition:opacity .3s,transform .3s;padding:0;min-height:0}
+.need:before,.need:after{content:"";position:absolute;background:#fff;border-radius:50%;border:2px solid #f0e2f5}
+.need:before{width:12px;height:12px;bottom:-10px}.need:after{width:7px;height:7px;bottom:-19px}
+#needJ{left:8%}#needJ:before{right:6px}#needJ:after{right:2px}
+#needY{right:8%}#needY:before{left:6px}#needY:after{left:2px}
+.need[hidden]{display:none}
+@keyframes needbob{50%{transform:translateY(-5px)}}
+.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.mc{background:#fff;border-radius:16px;padding:8px 8px 12px;box-shadow:0 6px 18px #b48ad022;text-align:center;position:relative}
+.mc .pic{border-radius:10px;background:linear-gradient(135deg,#ffe8ef,#efe6ff);aspect-ratio:2.2;display:grid;place-items:center;overflow:hidden}
+.mc .pic svg{width:100%;height:auto;display:block}
+.mc b{display:block;margin-top:6px;font-size:15px}
+.mc p{margin:2px 6px 0;font-size:13px;line-height:1.5;color:var(--dim)}
+.mc small{display:block;font-size:12px;color:#c4a9c9;margin-top:4px}
+.mc.lock .pic{background:repeating-linear-gradient(45deg,#f7f0f8 0 10px,#fbf6fb 10px 20px);font-size:34px;color:#d9c6dd;font-weight:900}
+.mc.lock b{color:#b9a3bd}
+.mc.new{animation:newmem 1s cubic-bezier(.3,1.6,.5,1)}
+@keyframes newmem{0%{transform:scale(.7) rotate(-4deg)}100%{transform:none}}
+.mc.rare:after{content:"稀有";position:absolute;top:12px;right:12px;background:#ffd76a;color:#6b4552;font-size:11px;font-weight:900;padding:1px 7px;border-radius:9px}
+.memhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.memhead .bar{flex:1 1 200px;height:12px;border-radius:9px;background:#fff;box-shadow:inset 0 0 0 2px #ecd9f3;overflow:hidden}
+.memhead .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff9fb5,#ffd76a,#b8a0e8);border-radius:9px;transition:width .6s}
+.fw{position:absolute;width:6px;height:6px;border-radius:50%;pointer-events:none;z-index:5;animation:fw 1.2s ease-out forwards}
+@keyframes fw{0%{transform:translate(0,0);opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
+@media (max-width:680px){.status{grid-template-columns:1fr}}
 .meter .lv{flex:1;min-width:0}.meter b{font-size:15px}.meter small{color:var(--dim);margin-left:6px;font-size:13px}
 .meter .bar{height:12px;border-radius:9px;background:#fff;box-shadow:inset 0 0 0 2px #ecd9f3;overflow:hidden;margin-top:4px}
 .meter .bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#ff9fb5,#b8a0e8);transition:width .5s}
@@ -165,8 +200,14 @@ button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
 <div class="meter card">
   <div class="lv"><b id="lvname">♥ 好朋友</b><small id="lvtxt">閨蜜值 0</small><div class="bar" title="距離下一個閨蜜等級"><i id="lvbar"></i></div></div>
 </div>
+<div class="status">
+  <div class="card st j"><h3>啾啾 <small id="moodJ">😊 開心</small></h3><div id="ndJ"></div></div>
+  <div class="card st y"><h3>芋芋 <small id="moodY">😊 開心</small></h3><div id="ndY"></div></div>
+</div>
 <div class="stage card" id="stage">
   <div class="rain" id="rain"></div>
+  <button class="need" id="needJ" hidden aria-label="啾啾想要的東西"></button>
+  <button class="need" id="needY" hidden aria-label="芋芋想要的東西"></button>
   <div class="say" id="sayJ" aria-live="polite"></div>
   <div class="say" id="sayY" aria-live="polite"></div>
   <svg class="duo" viewBox="0 0 640 300" role="img" aria-label="啾啾和芋芋並肩站著">
@@ -197,6 +238,11 @@ button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
   </div>
   <p class="hint">直接玩她們：點一下戳戳・按住滑動摸摸頭・長按抱抱・連點兩下跳舞。一直戳啾啾，芋芋會跳出來保護她！<br>放著不管，她們會自己聊天，聊久了還會靠在一起睡著。</p>
 </div>
+
+<h2>閨蜜回憶相簿</h2>
+<p>和她們一起經歷特別的事，第一次發生時就會留下一張回憶。全部收集完，會解鎖最後的秘密回憶。</p>
+<div class="memhead"><b id="memCount">0 / 0</b><div class="bar"><i id="memBar"></i></div></div>
+<div class="mem" id="mem" style="margin-top:14px"></div>
 
 <h2>閨蜜合照</h2>
 <p>每按一次「閨蜜自拍」就會洗出一張拍立得。</p>
@@ -376,64 +422,74 @@ async function run(fn){if(busy)return;busy=true;asleep=false;lastAct=Date.now();
 const SHOW={
   async five(){set('J',{f:'happy'});set('Y',{f:'happy'});say('Y','閨蜜擊掌！');await wait(500);
     pos('J',22);pos('Y',-22);set('J',{a:'five'});set('Y',{a:'five'});await wait(450);
-    fx(10,['✦','★','✧'],50,['#ffd76a','#ff9fb5','#b8a0e8']);hop('J');hop('Y');say('J','耶～！');await wait(1300);},
+    fx(10,['✦','★','✧'],50,['#ffd76a','#ff9fb5','#b8a0e8']);hop('J');hop('Y');say('J','耶～！');memory('five');await wait(1300);},
   async hug(){pos('J',72,6);pos('Y',-72,-6);set('J',{f:'love',a:'hug'});set('Y',{f:'happy',a:'hug'});fx(7,['♥','♡']);
-    say('J','最喜歡芋芋了～');await wait(1300);say('Y','我也是啦，笨蛋～');fx(4,['♥']);await wait(1700);},
+    say('J','最喜歡芋芋了～');await wait(1300);say('Y','我也是啦，笨蛋～');fx(4,['♥']);memory('hug');await wait(1700);},
   async whisper(){pos('Y',-56,-8);set('Y',{f:'whisper',a:'mouth'});say('Y','噓…我跟你說喔…',1800);await wait(1700);
     set('J',{f:'wow'});hop('J');say('J','欸！？真的假的！？');await wait(1100);
-    set('J',{f:'shy',a:'cheeks'});pos('Y',-18);set('Y',{f:'wink',a:'none'});say('Y','嘿嘿～這是秘密喔');fx(4,['♡','♥'],27);await wait(1900);},
+    set('J',{f:'shy',a:'cheeks'});pos('Y',-18);set('Y',{f:'wink',a:'none'});say('Y','嘿嘿～這是秘密喔');fx(4,['♡','♥'],27);memory('secret');await wait(1900);},
   async selfie(){pos('J',46,5);pos('Y',-46,-5);set('Y',{f:'wink',a:'phone'});set('J',{f:'happy',a:'up'});say('Y','來～閨蜜自拍！',900);await wait(900);
     for(const n of ['3','2','1','笑～！']){say('Y',n,600);await wait(520);}
-    const fl=$('flash');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');snap();
+    const fl=$('flash');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');snap();memory('selfie');
     await wait(400);say('J','拍得好可愛！');set('J',{f:'love'});await wait(1500);},
   async dance(){['J','Y'].forEach(w=>set(w,{f:'happy',a:'up',m:'dance'}));say('J','一起跳～♪');say('Y','啾啾跟上！');
-    for(let i=0;i<5;i++){fx(1,['♪','♫'],rnd([30,50,70]),['#ff9fb5','#b8a0e8']);await wait(600);}},
+    for(let i=0;i<5;i++){fx(1,['♪','♫'],rnd([30,50,70]),['#ff9fb5','#b8a0e8']);if(i===2)memory('dance');await wait(600);}},
   async share(){pos('J',30);set('J',{f:'happy',a:'give'});say('J','芋芋，這個給你！');await wait(1100);
     set('Y',{f:'star',a:'up'});hop('Y');say('Y','哇！草莓！最愛你了！');fx(5,['♥','✦'],70);await wait(1400);
-    set('J',{a:'none'});pos('J');set('Y',{f:'happy',a:'none'});say('Y','一人一半～');set('J',{f:'love'});say('J','嘿嘿～');await wait(1600);},
+    set('J',{a:'none'});pos('J');set('Y',{f:'happy',a:'none'});say('Y','一人一半～');set('J',{f:'love'});say('J','嘿嘿～');memory('favorite');await wait(1600);},
   async fight(){['J','Y'].forEach(w=>set(w,{f:'pout',a:'cross'}));pos('J',-26,-6);pos('Y',26,6);say('J','哼！最後一顆草莓是我的！');await wait(900);
     say('Y','哼哼！明明是我先看到的！');await wait(1700);
     pos('Y',8);set('Y',{f:'shy',a:'none'});say('Y','…好啦，對不起啦');await wait(1400);
     pos('J');set('J',{f:'cry',a:'none'});say('J','嗚…我也是…');await wait(1300);
-    pos('J',72,6);pos('Y',-72,-6);set('J',{f:'love',a:'hug'});set('Y',{f:'happy',a:'hug'});fx(8,['♥','♡']);say('J','和好～');say('Y','和好！');await wait(1800);},
+    pos('J',72,6);pos('Y',-72,-6);set('J',{f:'love',a:'hug'});set('Y',{f:'happy',a:'hug'});fx(8,['♥','♡']);say('J','和好～');say('Y','和好！');memory('makeup');await wait(1800);},
   async rps(){const H=[['✊','石頭'],['✌️','剪刀'],['✋','布']];say('Y','猜拳！輸的人要親對方一下！',1600);set('Y',{f:'wink'});await wait(1500);
     let j,y,n=0;
     do{for(const t of ['剪刀～','石頭～','布！']){say('J',t,500);say('Y',t,500);hop('J');hop('Y');await wait(450);}
       j=Math.floor(Math.random()*3);y=Math.floor(Math.random()*3);say('J',H[j][0]+' '+H[j][1],1600);say('Y',H[y][0]+' '+H[y][1],1600);await wait(1200);
       if(j===y){set('J',{f:'wow'});set('Y',{f:'wow'});say('Y','平手！再一次！',1000);await wait(1000);}}while(j===y&&++n<3);
-    if(j===y){say('J','平手三次…我們太有默契了！');set('J',{f:'love'});set('Y',{f:'star'});fx(6,['♥','✦']);await wait(1800);return}
+    if(j===y){say('J','平手三次…我們太有默契了！');set('J',{f:'love'});set('Y',{f:'star'});fx(6,['♥','✦']);memory('rps_tie');await wait(1800);return}
     const jWin=(j===0&&y===1)||(j===1&&y===2)||(j===2&&y===0);
     const W=jWin?'J':'Y',L=jWin?'Y':'J';
     set(W,{f:'happy',a:'up'});hop(W);set(L,{f:'pout',a:'cross'});
     say(W,W==='J'?'我贏了！嘿嘿～':'耶！芋芋大勝利！');say(L,L==='J'?'嗚…我輸了…':'不可能！再來！');await wait(1500);
-    pos('J',60,6);pos('Y',-60,-6);set(L,{f:'shy',a:'cheeks'});set(W,{f:'love'});say(L,'啾…（親一下）');fx(8,['♥','♡'],50);await wait(1800);},
+    pos('J',60,6);pos('Y',-60,-6);set(L,{f:'shy',a:'cheeks'});set(W,{f:'love'});say(L,'啾…（親一下）');fx(8,['♥','♡'],50);memory('rps_kiss');await wait(1800);},
   async heart(){set('J',{f:'happy'});set('Y',{f:'happy'});say('J','芋芋，我們來比心！');await wait(900);
     pos('J',34,4);pos('Y',-34,-4);set('J',{a:'heart'});set('Y',{a:'heart'});await wait(500);
     const h=document.createElement('div');h.className='bigH';h.textContent='♥';$('stage').appendChild(h);setTimeout(()=>h.remove(),1900);
-    set('J',{f:'love'});set('Y',{f:'star'});say('J','一人一半的愛心～');say('Y','合起來就是滿滿的愛！');fx(6,['♥','♡']);await wait(2200);},
+    set('J',{f:'love'});set('Y',{f:'star'});say('J','一人一半的愛心～');memory('heart');say('Y','合起來就是滿滿的愛！');fx(6,['♥','♡']);await wait(2200);},
   async joke(){const JOKES=[['為什麼芋頭考試都考很好？','因為它很「芋」習！'],['草莓去看醫生，醫生說什麼？','你「莓」事啦！'],
       ['什麼甜點最會撒嬌？','麻糬，因為它最「黏」人！'],['芋圓最喜歡哪個季節？','「圓」旦！'],['珍珠為什麼都不說話？','因為它很「Q」…哭了！']];
     const [q,a]=rnd(JOKES);set('Y',{f:'wink'});say('Y','我來講笑話！'+q,2600);set('J',{f:'wow'});await wait(2400);
     say('Y',a,2400);set('Y',{f:'happy',a:'up'});await wait(700);
-    set('J',{f:'happy',a:'cheeks'});C.J.ch.classList.add('laugh');say('J','哈哈哈哈！好好笑！',2000);fx(5,['☆','✦','♪'],27,['#ff9fb5','#ffd76a']);await wait(1800);
+    set('J',{f:'happy',a:'cheeks'});C.J.ch.classList.add('laugh');say('J','哈哈哈哈！好好笑！',2000);memory('laugh');fx(5,['☆','✦','♪'],27,['#ff9fb5','#ffd76a']);await wait(1800);
     C.J.ch.classList.remove('laugh');set('Y',{f:'star'});say('Y','我果然是天才！');await wait(1300);},
   async comfort(){set('J',{f:'cry'});say('J',rnd(['今天好累喔…','考試考不好…','嗚…被討厭的人兇了…']),2400);await wait(1800);
     set('Y',{f:'wow'});say('Y','啾啾！怎麼了！？');hop('Y');await wait(900);
     pos('Y',-70,-6);pos('J',20,6);set('Y',{f:'happy',a:'hug'});C.J.ch.classList.add('patted');say('Y','拍拍～不哭不哭，有我在',2400);await wait(2000);
     C.J.ch.classList.remove('patted');set('J',{f:'shy',a:'cheeks'});say('J','嗯…有芋芋真好');fx(5,['♥','♡'],40);await wait(1200);
-    set('J',{f:'love',a:'hug'});pos('J',72,6);pos('Y',-72,-6);say('Y','笨蛋，我永遠都在啦～');await wait(1800);},
+    set('J',{f:'love',a:'hug'});pos('J',72,6);pos('Y',-72,-6);say('Y','笨蛋，我永遠都在啦～');memory('comfort');await wait(1800);},
   async rain(){const r=$('rain');r.innerHTML='<span class="cloud" style="left:12%">☁</span><span class="cloud" style="left:58%">☁</span>'+
       Array.from({length:40},()=>`<i style="left:${Math.random()*100}%;animation-delay:${(Math.random()*.7).toFixed(2)}s;animation-duration:${(.5+Math.random()*.4).toFixed(2)}s"></i>`).join('');
     r.classList.add('on');set('J',{f:'wow'});set('Y',{f:'wow'});say('J','欸！？下雨了！');hop('J');await wait(1000);
     set('J',{f:'cry',a:'cheeks'});say('J','我沒帶傘…');await wait(1100);
     pos('Y',-58,-3);pos('J',30,0);set('Y',{f:'wink',a:'umbrella'});say('Y','交給我！一起撐～');await wait(1300);
-    set('J',{f:'love',a:'none'});say('J','芋芋最好了！');fx(4,['♥','♡'],40);await wait(1800);
+    set('J',{f:'love',a:'none'});say('J','芋芋最好了！');memory('umbrella');fx(4,['♥','♡'],40);await wait(1800);
     r.classList.remove('on');say('Y','雨停了！你看，彩虹～');set('Y',{f:'star'});fx(1,['🌈'],50);await wait(1500);},
   async nap(){pos('J',30,7);pos('Y',-30,-7);set('J',{f:'sleep'});set('Y',{f:'happy'});say('Y','我們睡個午覺吧～');await wait(1200);
-    set('Y',{f:'sleep'});say('J','zzZ…芋芋…草莓…',2400);await wait(2600);say('Y','zzZ…啾啾不要搶…',2400);await wait(2600);
+    set('Y',{f:'sleep'});say('J','zzZ…芋芋…草莓…',2400);memory('nap');await wait(2600);say('Y','zzZ…啾啾不要搶…',2400);await wait(2600);
     set('J',{f:'wow'});set('Y',{f:'wow'});hop('J');hop('Y');say('J','啊！睡飽了！');say('Y','我、我才沒有流口水！');await wait(1600);},
 };
-document.getElementById('acts').addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)run(SHOW[b.dataset.do]);});
+const ACT_NEED={five:{f:15,e:-4},hug:{a:20},whisper:{f:8,a:10},selfie:{f:15,e:-3},dance:{f:22,e:-8},share:{a:8,yh:18},fight:{a:10,f:5},
+  rps:{f:18,e:-3},heart:{a:16},joke:{f:20,yf:-8},comfort:{a:18,ja:10},rain:{a:14},nap:{e:60}};
+const TIRING=['five','dance','rps','selfie','heart','fight','joke'];
+document.getElementById('acts').addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b||busy)return;const k=b.dataset.do;
+  if(asleep)wakeUp();
+  const tired=['J','Y'].find(w=>needs[w].e<15),hungry=['J','Y'].find(w=>needs[w].h<12);
+  if(TIRING.includes(k)&&tired){set(tired,{f:'sleep'});say(tired,'（打哈欠）好睏…先睡個午覺好不好…');say(OTHER[tired],'她累了，讓她休息一下吧');setTimeout(()=>{if(!busy)reset()},1800);return}
+  if(k!=='share'&&k!=='nap'&&hungry){set(hungry,{f:'cry'});say(hungry,'肚子好餓…沒力氣玩了…');say(OTHER[hungry],'快給她吃點東西！');setTimeout(()=>{if(!busy)reset()},1800);return}
+  run(async()=>{await SHOW[k]();const n=ACT_NEED[k];
+    ['J','Y'].forEach(w=>needUp(w,{f:n.f||0,a:(n.a||0)-(w==='Y'&&n.ja?n.ja:0),e:n.e||0}));
+    if(n.yh)needUp('Y',{h:n.yh});if(n.yf)needUp('Y',{f:n.yf});});});
 
 /* ---------- 直接跟角色玩：戳、摸、抱、連點 ---------- */
 const OTHER={J:'Y',Y:'J'};
@@ -449,17 +505,17 @@ async function solo(fn){if(busy)return;busy=true;lastAct=Date.now();try{await fn
 function tapChar(w){if(asleep){wakeUp();return}
   const now=Date.now();
   if(now-lastTap[w]<350){lastTap[w]=0;return solo(async()=>{set(w,{f:'happy',a:'up',m:'dance'});say(w,w==='J'?'跳舞啾～♪':'芋芋舞步！');
-    const o=OTHER[w];await wait(500);set(o,{f:'happy',a:'up',m:'dance'});say(o,'我也要跳！');fx(4,['♪','♫'],50,['#ff9fb5','#b8a0e8']);await wait(2200);reset();addLove(1);});}
+    const o=OTHER[w];await wait(500);set(o,{f:'happy',a:'up',m:'dance'});say(o,'我也要跳！');fx(4,['♪','♫'],50,['#ff9fb5','#b8a0e8']);needUp('J',{f:8,e:-3});needUp('Y',{f:8,e:-3});await wait(2200);reset();addLove(1);});}
   lastTap[w]=now;
   pokes[w]=pokes[w].filter(t=>now-t<4000);pokes[w].push(now);
   if(pokes[w].length>=5){pokes[w]=[];Object.values(tapT).forEach(clearTimeout);return solo(async()=>{
     if(w==='J'){set('J',{f:'cry'});say('J','嗚…好痛…');await wait(700);set('Y',{f:'pout',a:'cross'});pos('Y',-50,-4);hop('Y');say('Y','喂！不准欺負我閨蜜！',2200);await wait(2000);
-      set('Y',{f:'happy',a:'hug'});pos('J',40,5);say('Y','啾啾乖，我保護你～');set('J',{f:'love'});await wait(1600);}
+      set('Y',{f:'happy',a:'hug'});pos('J',40,5);say('Y','啾啾乖，我保護你～');set('J',{f:'love'});memory('protect');needUp('J',{a:12});await wait(1600);}
     else{set('Y',{f:'pout',a:'cross'});say('Y','再戳我就生氣囉！',2000);await wait(600);set('J',{f:'wow'});say('J','芋芋不要生氣～');await wait(1400);
       pos('J',50,5);set('J',{f:'love',a:'hug'});say('J','（摸摸）');set('Y',{f:'shy'});await wait(1500);}
     reset();});}
   if(busy)return;lastAct=Date.now();
-  const r=rnd(TAP[w]);set(w,{f:r.f,a:r.a||'none'});say(w,r.t);hop(w);addLove(1);
+  const r=rnd(TAP[w]);set(w,{f:r.f,a:r.a||'none'});say(w,r.t);hop(w);addLove(1);needUp(w,{f:2});
   const o=OTHER[w];clearTimeout(tapT[o]);if(Math.random()<.6)tapT[o]=setTimeout(()=>{if(!busy)say(o,rnd(REPLY[o]))},800);
   clearTimeout(tapT[w+'r']);tapT[w+'r']=setTimeout(()=>{if(!busy)set(w,{f:'idle',a:'none'})},1600);}
 const tapT={};
@@ -467,19 +523,19 @@ function startPet(w){if(asleep){say(w,'（睡夢中蹭了蹭）');return}
   if(!C[w].ch.classList.contains('petting')){busy=true;C[w].ch.classList.add('petting');set(w,{f:w==='Y'?'happy':'happy',a:w==='Y'?'cheeks':'none'});say(w,rnd(PET[w]));}
   lastAct=Date.now();}
 function endPet(w){if(!C[w].ch.classList.contains('petting'))return;C[w].ch.classList.remove('petting');set(w,{f:'love',a:'none'});if(w==='Y')set('Y',{f:'star'});
-  say(OTHER[w],w==='J'?'啾啾被摸得好幸福…我也要！':'芋芋笑得好開心～');setTimeout(()=>{reset();busy=false;lastAct=Date.now()},1400);}
+  say(OTHER[w],w==='J'?'啾啾被摸得好幸福…我也要！':'芋芋笑得好開心～');if(w==='Y')memory('tickle');setTimeout(()=>{reset();busy=false;lastAct=Date.now()},1400);}
 function startHug(w){busy=true;lastAct=Date.now();if(asleep){asleep=false;reset()}
   set(w,{f:'shy',a:'cheeks'});say(w,rnd(HUG[w]));C[w].ch.classList.add('patted');fx(3,['♥'],w==='J'?27:73);}
 function endHug(w){C[w].ch.classList.remove('patted');const o=OTHER[w];
   set(o,{f:'pout',a:'cross'});say(o,'我也要抱抱！');setTimeout(()=>{pos('J',72,6);pos('Y',-72,-6);set('J',{f:'love',a:'hug'});set('Y',{f:'happy',a:'hug'});
-    say('J','一起抱～');fx(6,['♥','♡']);addLove(3);setTimeout(()=>{reset();busy=false;lastAct=Date.now()},1800);},900);}
+    say('J','一起抱～');fx(6,['♥','♡']);addLove(3);needUp('J',{a:15});needUp('Y',{a:15});memory('jealous');setTimeout(()=>{reset();busy=false;lastAct=Date.now()},1800);},900);}
 ['J','Y'].forEach(w=>{const el=C[w].pos;
   el.addEventListener('pointerdown',e=>{if(dragging)return;e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch{}
     down={w,x:e.clientX,y:e.clientY,moved:0,hug:false,pet:false};
     longT=setTimeout(()=>{if(down&&down.moved<12&&!busy){down.hug=true;startHug(w)}},550);});
   el.addEventListener('pointermove',e=>{if(!down||down.w!==w)return;const d=Math.hypot(e.clientX-down.x,e.clientY-down.y);down.x=e.clientX;down.y=e.clientY;down.moved+=d;
     if(down.moved>12&&!down.hug){clearTimeout(longT);if(!down.pet){if(busy&&!C[w].ch.classList.contains('petting'))return;down.pet=true}startPet(w);
-      petAcc+=d;if(petAcc>180){petAcc=0;fx(1,['♥','♡'],w==='J'?27:73);addLove(1)}}});
+      petAcc+=d;if(petAcc>180){petAcc=0;fx(1,['♥','♡'],w==='J'?27:73);addLove(1);needUp(w,{a:5,f:w==='Y'?3:0})}}});
   const up=()=>{if(!down||down.w!==w)return;clearTimeout(longT);const d=down;down=null;
     if(d.hug)endHug(w);else if(d.pet)endPet(w);else if(d.moved<12)tapChar(w);};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',()=>{clearTimeout(longT);if(down?.pet)endPet(w);else if(down?.hug)endHug(w);down=null});
@@ -494,15 +550,19 @@ addEventListener('pointermove',e=>{['J','Y'].forEach(w=>{const c=C[w].ch;if(c.da
 let dragging=null;
 const FOOD={
   berry:{J:async()=>{set('J',{f:'happy',a:'up'});hop('J');say('J','草莓！！我的最愛！');fx(4,['♥'],27);await wait(1500);say('Y','又是草莓，你真的很愛耶');await wait(1300);},
-         Y:async()=>{set('Y',{f:'star'});say('Y','給我的？…不過啾啾比較愛吃');await wait(1500);pos('Y',-30);set('J',{f:'love'});say('J','芋芋分我！？最愛你了！');fx(5,['♥','♡'],40);await wait(1600);}},
+         Y:async()=>{set('Y',{f:'star'});say('Y','給我的？…不過啾啾比較愛吃');await wait(1500);pos('Y',-30);set('J',{f:'love'});say('J','芋芋分我！？最愛你了！');fx(5,['♥','♡'],40);memory('favorite');await wait(1600);}},
   taro:{Y:async()=>{set('Y',{f:'star',a:'up'});hop('Y');say('Y','芋泥！！這是我的命！');fx(5,['✦','★'],73,'#ffd76a');await wait(1500);say('J','芋芋眼睛都變星星了');await wait(1300);},
-        J:async()=>{set('J',{f:'wow'});say('J','這是芋芋的最愛耶…');await wait(1300);pos('J',30);set('J',{f:'happy',a:'give'});say('J','芋芋～給你！');set('Y',{f:'star',a:'up'});hop('Y');say('Y','啾啾你最好了！');fx(5,['♥','✦'],60);await wait(1700);}},
+        J:async()=>{set('J',{f:'wow'});say('J','這是芋芋的最愛耶…');await wait(1300);pos('J',30);set('J',{f:'happy',a:'give'});say('J','芋芋～給你！');set('Y',{f:'star',a:'up'});hop('Y');say('Y','啾啾你最好了！');fx(5,['♥','✦'],60);memory('favorite');await wait(1700);}},
   tea:{J:shareTea,Y:shareTea},
 };
 async function shareTea(){pos('J',50,5);pos('Y',-50,-5);set('J',{f:'happy'});set('Y',{f:'happy'});say('Y','一杯珍奶，兩根吸管！');await wait(1200);
-  set('J',{f:'love'});set('Y',{f:'star'});say('J','閨蜜就是要一起喝～');fx(6,['♥','●'],50,['#ff9fb5','#4a2c36']);await wait(1800);}
+  set('J',{f:'love'});set('Y',{f:'star'});say('J','閨蜜就是要一起喝～');fx(6,['♥','●'],50,['#ff9fb5','#4a2c36']);memory('tea');await wait(1800);}
 function whoAt(x,y){for(const w of ['J','Y']){const r=C[w].pos.getBoundingClientRect();if(x>r.left&&x<r.right&&y>r.top+r.height*.2&&y<r.bottom)return w}return null}
-function feed(kind,w){if(busy)return;if(asleep)wakeUp();run(async()=>{await FOOD[kind][w]();});addLove(1);}
+const FEED={berry:{J:{J:{h:35}},Y:{J:{h:25},Y:{a:10}}},taro:{Y:{Y:{h:35}},J:{Y:{h:30},J:{a:8}}},tea:{J:{J:{h:18,f:6},Y:{h:18,f:6}},Y:{J:{h:18,f:6},Y:{h:18,f:6}}}};
+function feed(kind,w){if(busy)return;if(asleep)wakeUp();
+  const full=['J','Y'].filter(x=>FEED[kind][w][x]?.h&&needs[x].h>=95);
+  if(full.length){const x=full[0];set(x,{f:'pout'});say(x,'吃、吃不下了啦…肚子圓圓的');hop(x);setTimeout(()=>{if(!busy)reset()},1500);return}
+  run(async()=>{await FOOD[kind][w]();for(const [x,d] of Object.entries(FEED[kind][w]))needUp(x,d);});addLove(1);}
 $('tray').addEventListener('pointerdown',e=>{const b=e.target.closest('.food');if(!b||busy)return;e.preventDefault();
   const kind=b.dataset.food,st={x:e.clientX,y:e.clientY};let el=null,looked=false;
   const mv=ev=>{if(!el&&Math.hypot(ev.clientX-st.x,ev.clientY-st.y)>8){el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('viewBox','0 0 64 64');el.classList.add('drag');
@@ -523,7 +583,8 @@ const lvOf=v=>{let i=0;LV.forEach((l,k)=>{if(v>=l[0])i=k});return i};
 function paintLove(){const i=lvOf(love),cur=LV[i][0],nx=LV[i+1]?.[0];$('lvname').textContent='♥ '+LV[i][1];
   $('lvtxt').textContent='閨蜜值 '+love+(nx?` / ${nx}`:'');$('lvbar').style.width=(nx?(love-cur)/(nx-cur)*100:100)+'%';}
 function addLove(n){const b=lvOf(love);love+=n;try{localStorage.setItem('besties-love',love)}catch{};paintLove();
-  if(lvOf(love)>b){const t=$('toast');t.innerHTML=`閨蜜等級升級！<small>現在是「${LV[lvOf(love)][1]}」</small>`;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2600);
+  if(lvOf(love)===LV.length-1)memory('forever');
+  if(lvOf(love)>b){toast(`閨蜜等級升級！<small>現在是「${LV[lvOf(love)][1]}」</small>`);
     const h=document.createElement('div');h.className='bigH';h.textContent='♥';$('stage').appendChild(h);setTimeout(()=>h.remove(),1900);fx(10,['♥','✦','♡']);}}
 paintLove();
 
@@ -540,11 +601,120 @@ let chatI=0;
 async function chat(){busy=true;const c=CHATS[chatI++%CHATS.length];
   for(const [w,f,t] of c){set(w,{f});say(w,t,2400);if(f==='star'||f==='wow')hop(w);await wait(1700);}
   await wait(700);reset();busy=false;}
-function sleepTogether(){asleep=true;pos('J',30,7);pos('Y',-30,-7);set('J',{f:'sleep',a:'none'});set('Y',{f:'sleep',a:'none'});say('Y','（靠在一起睡著了）',3000);}
+function sleepTogether(){asleep=true;setTimeout(()=>{if(asleep)memory('nap')},2500);pos('J',30,7);pos('Y',-30,-7);set('J',{f:'sleep',a:'none'});set('Y',{f:'sleep',a:'none'});say('Y','（靠在一起睡著了）',3000);}
 function wakeUp(){asleep=false;lastAct=Date.now();reset();set('J',{f:'wow'});set('Y',{f:'wow'});hop('J');hop('Y');say('J','我、我沒睡！');say('Y','…她睡了，我沒有');setTimeout(()=>{if(!busy&&!asleep)reset()},1500);}
 setInterval(()=>{if(busy||asleep||document.hidden)return;const q=Date.now()-lastAct;
-  if(q>45000){sleepTogether();return}
-  if(q>8000&&Math.random()<.5)chat();},4000);
+  if(q>45000||(q>8000&&needs.J.e<10&&needs.Y.e<25)){sleepTogether();return}
+  if(q>8000&&Math.random()<.5){const w=['J','Y'].find(x=>want(x));if(w&&Math.random()<.6){askFor(w);return}chat();}},4000);
+
+/* ---------- 心情需求 ---------- */
+const NEED=[['h','肚子','🍓','🍠'],['f','玩樂','🎈','🎈'],['e','體力','💤','💤'],['a','撒嬌','💗','💗']];
+const RATE={h:2.4,f:3,e:1.4,a:2};          // 每分鐘下降多少（頁面開著時）
+const ASK={
+  h:{J:['肚子咕嚕咕嚕叫了…想吃草莓','草莓…好想吃草莓…'],Y:['芋泥…我需要芋泥…','好餓喔～有沒有芋泥球？']},
+  f:{J:['好無聊喔～陪我們玩嘛','想跟芋芋一起跳舞！'],Y:['無聊死了～來猜拳啦！','好想出去玩喔～']},
+  e:{J:['（打哈欠）好睏…','眼睛快睜不開了…'],Y:['我、我才不睏…（打哈欠）','想睡午覺…']},
+  a:{J:['想要被摸摸頭…','可以抱抱我嗎…'],Y:['…我才沒有想被摸頭','哼，都不理我']},
+};
+const HOWTO={h:'把點心拖給她',f:'和她們一起玩（跳舞、猜拳、講笑話…）',e:'按「睡午覺」，或讓她們休息',a:'摸摸頭、長按抱抱，或按「抱抱」「安慰」'};
+const clamp=v=>Math.max(0,Math.min(100,v));
+let needs;
+(function loadNeeds(){let d=null;try{d=JSON.parse(localStorage.getItem('besties-needs'))}catch{}
+  needs=d&&d.J&&d.Y?{J:d.J,Y:d.Y}:{J:{h:75,f:70,e:85,a:65},Y:{h:70,f:75,e:80,a:70}};
+  if(d&&d.t){const m=Math.min((Date.now()-d.t)/60000,720);   // 離開時慢慢下降（四分之一速度），最低 12
+    ['J','Y'].forEach(w=>NEED.forEach(([k])=>{const before=needs[w][k];needs[w][k]=Math.max(Math.min(before,12),clamp(before-RATE[k]*m*.25))}));
+    needs.away=m;}})();
+function saveNeeds(){try{localStorage.setItem('besties-needs',JSON.stringify({J:needs.J,Y:needs.Y,t:Date.now()}))}catch{}}
+const moodOf=w=>Math.round((needs[w].h+needs[w].f+needs[w].e+needs[w].a)/4);
+const MOODS=[[80,'😆 超開心'],[60,'😊 開心'],[40,'🙂 普通'],[25,'😕 有點悶'],[0,'😣 鬧彆扭']];
+const want=w=>{let k=null,v=45;NEED.forEach(([n])=>{if(needs[w][n]<v){v=needs[w][n];k=n}});return k};
+let careCount=+(localStorage.getItem('besties-care')||0);
+function paintNeeds(){['J','Y'].forEach(w=>{
+  $('nd'+w).innerHTML=NEED.map(([k,n,ij,iy])=>{const v=Math.round(needs[w][k]);const c=v<25?'#ff6b6b':v<50?'#ffc35a':(w==='J'?'#ff9fb5':'#b8a0e8');
+    return `<div class="nd"><span>${w==='J'?ij:iy} ${n}</span><div class="nb"><i style="width:${v}%;background:${c}"></i></div><b>${v}</b></div>`}).join('');
+  const m=moodOf(w);$('mood'+w).textContent=MOODS.find(x=>m>=x[0])[1];
+  const k=want(w),b=$('need'+w);
+  if(k&&!asleep){const it=NEED.find(x=>x[0]===k);b.textContent=w==='J'?it[2]:it[3];b.hidden=false;b.dataset.k=k;b.title=`${w==='J'?'啾啾':'芋芋'}想要：${it[1]}（${HOWTO[k]}）`;}
+  else b.hidden=true;});}
+function askFor(w){const k=want(w);if(!k)return;set(w,{f:k==='e'?'sleep':k==='h'?'cry':k==='a'?'shy':'pout'});say(w,rnd(ASK[k][w]),2600);
+  setTimeout(()=>{if(!busy&&!asleep)reset()},2200);}
+['J','Y'].forEach(w=>$('need'+w).addEventListener('click',()=>{const k=$('need'+w).dataset.k;if(!k)return;
+  say(w,rnd(ASK[k][w]),2600);say(OTHER[w],'提示：'+HOWTO[k],2600);}));
+// 需求上升；如果剛好滿足了她「正在想要」的東西，會特別開心
+function needUp(w,d){const asked=want(w);let hit=false;
+  for(const [k,v] of Object.entries(d)){if(!v)continue;const key={h:'h',f:'f',e:'e',a:'a'}[k];if(!key)continue;
+    const b=needs[w][key];needs[w][key]=clamp(b+v);if(key===asked&&v>=8)hit=true;}
+  saveNeeds();paintNeeds();
+  if(hit){careCount++;try{localStorage.setItem('besties-care',careCount)}catch{};addLove(3);
+    setTimeout(()=>{say(w,rnd(w==='J'?['你怎麼知道我想要這個！','好懂我喔～最喜歡你了！']:['…你還滿懂我的嘛','嘿嘿，被你猜中了！']),2200);fx(3,['♥','✦'],w==='J'?27:73)},300);
+    if(careCount>=5)memory('care');}
+  if(['J','Y'].every(x=>['h','f','e','a'].every(k=>needs[x][k]>=90)))memory('allhappy');}
+// 隨時間下降；睡覺時補體力
+setInterval(()=>{if(document.hidden)return;const t=4/60;
+  ['J','Y'].forEach(w=>{const n=needs[w];
+    if(asleep){n.e=clamp(n.e+4);n.h=clamp(n.h-RATE.h*t*.5);n.f=clamp(n.f-RATE.f*t*.3);n.a=clamp(n.a-RATE.a*t*.3)}
+    else{n.h=clamp(n.h-RATE.h*t);n.f=clamp(n.f-RATE.f*t);n.e=clamp(n.e-RATE.e*t);n.a=clamp(n.a-RATE.a*t)}});
+  if(asleep&&needs.J.e>=95&&needs.Y.e>=95)wakeUp();
+  saveNeeds();paintNeeds();},4000);
+// 心情很差時，平常的臉會變成鬧彆扭
+const _reset=reset;reset=function(){_reset();['J','Y'].forEach(w=>{if(moodOf(w)<25)set(w,{f:'pout'})});};
+
+/* ---------- 回憶相簿 ---------- */
+const MEM=[
+ ['first','初次見面','「我是啾啾！」「我是芋芋！」從今天起，你也是我們的閨蜜了。','打開這一頁'],
+ ['five','第一次擊掌','啪！手掌好小，但默契好大。','閨蜜擊掌'],
+ ['hug','第一個抱抱','芋芋嘴上說笨蛋，抱得比誰都緊。','抱抱'],
+ ['secret','第一個秘密','芋芋說的那件事，我會記一輩子（臉紅）。','說悄悄話'],
+ ['selfie','第一張合照','手機永遠是芋芋拿，因為她說我會手抖。','閨蜜自拍'],
+ ['dance','一起跳舞','跳到愛心芽和呆毛都在轉圈圈。','一起跳舞'],
+ ['favorite','你的最愛','把自己最愛的點心讓給對方，才是真閨蜜。','把對方的最愛分給她'],
+ ['tea','兩根吸管','一杯珍奶，兩根吸管，喝到最後一顆珍珠還要猜拳。','餵她們珍珠奶茶'],
+ ['makeup','吵架又和好','為了一顆草莓吵架，十秒後就抱在一起了。','吵架又和好'],
+ ['rps_kiss','猜拳的懲罰','輸的人要親對方一下…其實兩個人都想輸。','猜拳分出勝負'],
+ ['heart','合體愛心','一人一半，合起來就是滿滿的愛。','一起比心'],
+ ['laugh','笑到肚子痛','芋芋的冷笑話很冷，可是我每次都笑。','講笑話'],
+ ['comfort','有你在真好','難過的時候，總是芋芋第一個發現。','安慰'],
+ ['umbrella','同一把傘','雨下得好大，可是傘下好溫暖。','下雨了'],
+ ['nap','一起睡午覺','靠在一起睡著，夢裡也在吃甜湯。','一起睡覺'],
+ ['tickle','怕癢的芋芋','原來芋芋最大的弱點是被摸頭！','摸摸芋芋的頭'],
+ ['jealous','我也要抱抱','抱了一個，另一個就會吃醋，所以要一起抱。','長按抱抱其中一個'],
+ ['protect','閨蜜守護者','「不准欺負我閨蜜！」芋芋那天好帥。','一直戳啾啾'],
+ ['care','懂她的人','她想要什麼，你一看就知道。','滿足她們頭上的願望 5 次'],
+ ['allhappy','最開心的一天','肚子飽飽、玩得好開心、睡得好飽，還被抱得滿滿。','讓兩人的四種需求都到 90 以上'],
+ ['rps_tie','心有靈犀','猜拳連續平手三次，這就是默契吧。','猜拳時的稀有事件',1],
+ ['forever','一輩子的閨蜜','到變成老麻糬，都要在一起。','閨蜜值升到最高'],
+ ['story','一碗甜湯的約定','秘密回憶：她們第一次相遇的那碗紅豆湯。','集滿其他所有回憶',1],
+];
+let mem={};try{mem=JSON.parse(localStorage.getItem('besties-mem'))||{}}catch{}
+function saveMem(){try{localStorage.setItem('besties-mem',JSON.stringify(mem))}catch{}}
+function capture(){const svg=document.querySelector('svg.duo').cloneNode(true);svg.removeAttribute('class');svg.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+  svg.querySelectorAll('.look').forEach(e=>e.removeAttribute('transform'));svg.setAttribute('viewBox','-10 -10 660 300');svg.setAttribute('aria-hidden','true');return svg.outerHTML;}
+const toastQ=[];let toastOn=false;
+function toast(html){toastQ.push(html);if(!toastOn)nextToast();}
+function nextToast(){const h=toastQ.shift();if(!h){toastOn=false;return}toastOn=true;const t=$('toast');t.innerHTML=h;t.classList.add('on');
+  setTimeout(()=>{t.classList.remove('on');setTimeout(nextToast,400)},2600);}
+let newest=null;
+function memory(id){if(mem[id])return;const m=MEM.find(x=>x[0]===id);if(!m)return;
+  const d=new Date();mem[id]={d:`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`,svg:capture()};saveMem();newest=id;paintMem();
+  toast(`📔 解鎖回憶！<small>「${m[1]}」（${Object.keys(mem).length} / ${MEM.length}）</small>`);addLove(2);
+  if(id!=='story'&&MEM.every(x=>x[0]==='story'||mem[x[0]]))setTimeout(finale,3200);}
+function paintMem(){const n=Object.keys(mem).filter(k=>MEM.some(x=>x[0]===k)).length;
+  $('memCount').textContent=`已收集 ${n} / ${MEM.length}`;$('memBar').style.width=(n/MEM.length*100)+'%';
+  $('mem').innerHTML=MEM.map(([id,t,story,hint,rare])=>{const u=mem[id];
+    if(!u)return `<div class="mc lock${rare?' rare':''}"><div class="pic">？</div><b>？？？</b><p>提示：${hint}</p></div>`;
+    return `<div class="mc${rare?' rare':''}${id===newest?' new':''}"><div class="pic">${u.svg}</div><b>${t}</b><p>${story}</p><small>${u.d}</small></div>`}).join('');}
+// 集滿後的秘密劇情：煙火＋她們的約定
+async function finale(){if(busy){setTimeout(finale,1500);return}
+  await run(async()=>{pos('J',46,4);pos('Y',-46,-4);set('J',{f:'love',a:'hug'});set('Y',{f:'star',a:'hug'});
+    const st=$('stage');for(let k=0;k<6;k++){const x=15+Math.random()*70,y=10+Math.random()*25,c=rnd(['#ff9fb5','#ffd76a','#b8a0e8','#8fdca8']);
+      for(let i=0;i<14;i++){const a=i/14*Math.PI*2,e=document.createElement('i');e.className='fw';e.style.left=x+'%';e.style.top=y+'%';e.style.background=c;
+        e.style.setProperty('--dx',Math.cos(a)*70+'px');e.style.setProperty('--dy',Math.sin(a)*70+'px');st.appendChild(e);setTimeout(()=>e.remove(),1300);}await wait(350);}
+    say('J','芋芋，你還記得我們第一次見面嗎？',2800);await wait(2600);
+    say('Y','記得啊，在那碗紅豆湯裡，你滾到我旁邊',2800);await wait(2600);
+    say('J','那時候我就想…要跟你當一輩子的閨蜜',2800);set('J',{f:'shy',a:'cheeks'});await wait(2600);
+    set('Y',{f:'happy',a:'hug'});say('Y','笨蛋，早就是了啦',2600);fx(12,['♥','✦','♡','★']);await wait(1200);memory('story');await wait(1800);});}
+paintNeeds();paintMem();memory('first');
+if(needs.away>60){setTimeout(()=>{if(busy)return;const w=want('J')?'J':'Y';say('J','你終於來了！好想你…',2600);say('Y','我、我才沒有在等你',2600);},2600);}
 
 /* ---------- 合照 ---------- */
 let snaps=0;
