@@ -1,6 +1,6 @@
 """Offline voice-over for the math videos (sherpa-onnx MeloTTS, no network).
 
-啾啾 = TTS voice pitched up; 小宇 = pitched down. Clips are cached by text hash.
+啾啾 = TTS voice pitched up most; 芋芋 = pitched up a little, faster. Clips are cached by text hash.
 Model: https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-melo-tts-zh_en.tar.bz2
 Set VOMODEL to the extracted folder and VOCACHE to a cache folder.
 """
@@ -18,7 +18,7 @@ CACHE = os.environ.get('VOCACHE', '/tmp/claude-0/s/387901847472/scratchpad/vo')
 SR = 44100
 VOICES = {  # speaker -> (tts speed, rubberband pitch ratio)
     'O': (1.08, 1.22),
-    'K': (1.12, 0.86),
+    'K': (1.15, 1.08),
 }
 
 _tts = None
@@ -89,7 +89,7 @@ def speech(text):
     t = re.sub(r'(?<=[0-9A-Za-z])\s*:\s*(?=[0-9A-Za-z])', '比', t)
     for a, b in (('≤', '小於等於'), ('≥', '大於等於'), ('<', '小於'), ('>', '大於'), ('=', '等於'),
                  ('+', '加'), ('×', '乘以'), ('÷', '除以'), ('√', '根號'), ('°', '度'), ('(', ''), (')', ''),
-                 ('?', '多少'), ('⊥', '垂直'), ('→', '，'), ('・', '、'), ('·', '、')):
+                 ('?', '多少'), ('π', '派'), ('θ', '西塔'), ('½', '二分之一'), ('✓', ''), ('[', ''), (']', ''), ('⊥', '垂直'), ('→', '，'), ('・', '、'), ('·', '、')):
         t = t.replace(a, b)
     t = re.sub(r'\d+(?:\.\d+)?', _num, t)
     t = re.sub(r'(?<![一二三四五六七八九十百千])二(?=[千萬億])', '兩', t)
@@ -119,7 +119,7 @@ TW_DIR = os.path.join(HERE, 'vo_tw')
 # 台灣腔：微軟 Edge 線上語音（需在可連到 speech.platform.bing.com 的電腦上執行 `python3 vo.py gen`）
 TW_VOICES = {
     'O': ('zh-TW-HsiaoYuNeural', '+6%', '+12Hz'),   # 啾啾
-    'K': ('zh-TW-YunJheNeural', '+8%', '+0Hz'),     # 小宇
+    'K': ('zh-TW-HsiaoChenNeural', '+10%', '+4Hz'),     # 芋芋
 }
 ENGINE = os.environ.get('VOENGINE') or ('tw' if os.path.isdir(TW_DIR) and os.listdir(TW_DIR) else 'melo')
 
