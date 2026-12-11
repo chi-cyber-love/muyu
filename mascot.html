@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>原創吉祥物・啾啾</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;900&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff4f6;--ink:#6b4552;--dim:#9a7480;--pink:#ff9fb5;--red:#ff5c7a}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(60% 50% at 50% 30%,#ffe3ea,transparent 70%),var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans TC",sans-serif}
+main{max-width:1000px;margin:auto;padding:28px 20px 60px}
+h1{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-size:clamp(40px,8vw,64px);margin:0;line-height:1.1;color:var(--red)}
+h1 small{display:block;font-size:16px;color:var(--dim);font-weight:500;margin-top:6px}
+h2{font-size:22px;margin:40px 0 6px}
+h2+p{margin:0 0 14px;color:var(--dim)}
+.card{background:#fff;border-radius:22px;padding:18px 20px;box-shadow:0 6px 24px #ff9fb522}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;margin-top:18px}
+.stagebox{position:relative;text-align:center;overflow:hidden}
+.stagebox svg.main{width:100%;max-width:400px;cursor:pointer;overflow:visible;touch-action:manipulation}
+.say{min-height:2em;font-weight:900;font-size:20px;color:var(--red)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+button,a.dl{font:inherit;font-weight:900;color:var(--ink);background:#fff;border:2px solid #ffc9d6;border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover,a.dl:hover,button[aria-pressed=true]{background:var(--pink);color:#fff;border-color:var(--pink)}
+button:focus-visible,a.dl:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+ul{padding-left:1.2em;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.stk{text-align:center;padding:12px}
+.stk canvas{width:100%;height:auto;display:block;border-radius:14px;
+  background:repeating-conic-gradient(#fff 0 25%,#fff3f6 0 50%) 0 0/20px 20px}
+.stk b{display:block;margin:6px 0}
+.stk a.dl{min-height:36px;font-size:14px}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw div{flex:1 1 110px;border-radius:16px;padding:54px 12px 10px;font-size:13px;font-weight:900}
+.pop{position:absolute;pointer-events:none;font-size:28px;color:var(--red);animation:pop 1.3s ease-out forwards}
+@keyframes pop{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:1;transform:translate(var(--x),-30px) scale(1.1)}100%{opacity:0;transform:translate(calc(var(--x)*1.6),-140px) scale(.9)}}
+@media (max-width:680px){.hero{grid-template-columns:1fr}}
+
+/* ===== 角色：靜態姿勢（貼圖匯出也用這段） ===== */
+</style>
+<style id="pose">
+.juju .f{display:none}
+.juju[data-s=idle] .f-idle,.juju[data-s=happy] .f-happy,.juju[data-s=dance] .f-happy,.juju[data-s=love] .f-love,.juju[data-s=gift] .f-happy,
+.juju[data-s=shy] .f-shy,.juju[data-s=poke] .f-poke,.juju[data-s=cry] .f-cry,.juju[data-s=sleep] .f-sleep{display:inline}
+.juju .armL,.juju .armR{transform-box:fill-box;transform-origin:center}
+.juju[data-s=shy] .armL{transform:translate(26px,8px) rotate(25deg)}
+.juju[data-s=shy] .armR{transform:translate(-26px,8px) rotate(-25deg)}
+.juju[data-s=shy] .cheek{fill:#ff7a96}
+.juju[data-s=love] .armL,.juju[data-s=happy] .armL,.juju[data-s=dance] .armL{transform:translate(-4px,-30px) rotate(-35deg)}
+.juju[data-s=love] .armR,.juju[data-s=happy] .armR,.juju[data-s=dance] .armR{transform:translate(4px,-30px) rotate(35deg)}
+.juju[data-s=gift] .armL{transform:translate(48px,22px)}
+.juju[data-s=gift] .armR{transform:translate(-48px,22px)}
+.juju[data-s=cry] .armL{transform:translate(4px,-2px) rotate(-15deg)}
+.juju[data-s=cry] .armR{transform:translate(-4px,-2px) rotate(15deg)}
+.juju[data-s=poke] .squish{transform:translate(150px,262px) scale(1.12,.88) translate(-150px,-262px)}
+.juju[data-s=sleep] .sprout{transform:rotate(35deg);transform-origin:150px 96px}
+.juju[data-s=cry] .sprout{transform:rotate(-25deg);transform-origin:150px 96px}
+</style>
+<style>
+/* ===== 角色：動畫（只在網頁上） ===== */
+.live .squish{transform-origin:150px 262px;animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.045,.955)}}
+.live .sprout{transform-origin:150px 96px;animation:sway 3s ease-in-out infinite}
+@keyframes sway{50%{transform:rotate(-12deg)}}
+.live .blink{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.live .tail{transform-origin:236px 236px;animation:wag 1.1s ease-in-out infinite}
+@keyframes wag{50%{transform:rotate(16deg)}}
+.live .armL,.live .armR{transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.live[data-s=dance] .squish{animation:dance .45s ease-in-out infinite alternate}
+@keyframes dance{0%{transform:translateY(0) rotate(-8deg)}100%{transform:translateY(-24px) rotate(8deg)}}
+.live[data-s=poke] .squish{animation:squish .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes squish{0%{transform:scale(1.3,.65)}100%{transform:scale(1)}}
+.live[data-s=sleep] .squish{animation:breathe 4s ease-in-out infinite}
+.live[data-s=sleep] .sprout,.live[data-s=cry] .sprout{animation:none}
+.live .bubble{transform-box:fill-box;transform-origin:0 100%;animation:bubble 2.4s ease-in-out infinite}
+@keyframes bubble{50%{transform:scale(1.6)}}
+.live .zz{animation:zz 2s ease-in infinite;opacity:0}
+@keyframes zz{20%{opacity:1}100%{opacity:0;transform:translate(16px,-30px)}}
+.live .tear{animation:tear 1s ease-in infinite}
+@keyframes tear{0%{transform:translateY(-6px);opacity:0}30%{opacity:1}100%{transform:translateY(16px);opacity:0}}
+.live[data-s=love] .f-love .eyeH,.live[data-s=gift] .bigheart{transform-box:fill-box;transform-origin:center;animation:beat .8s ease-in-out infinite}
+@keyframes beat{30%{transform:scale(1.18)}60%{transform:scale(.95)}}
+@media (prefers-reduced-motion:reduce){.live *,.pop{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>啾啾 Juju<small>原創吉祥物設定稿・點牠或按下面的按鈕，看牠動起來</small></h1>
+<p><a class="dl" href="juju.html" style="background:#ff5c7a;color:#fff;border-color:#ff5c7a">▶ 和啾啾一起玩（互動版）</a> <a class="dl" href="besties.html">啾啾＆閨蜜芋芋</a></p>
+
+<div class="hero">
+  <div class="stagebox card" id="stage">
+    <div class="say" id="say" aria-live="polite">啾？</div>
+    <svg class="main" viewBox="0 0 300 300" role="img" aria-label="啾啾：頭上長著愛心芽的圓滾滾草莓麻糬小生物">
+      <g class="juju live" id="hero" data-s="idle"></g>
+    </svg>
+    <div class="acts" id="acts"></div>
+  </div>
+  <div class="card">
+    <b>角色設定</b>
+    <ul>
+      <li><b>名字：</b>啾啾（Juju），開心的時候會發出「啾～」的聲音。</li>
+      <li><b>是什麼：</b>從草莓大福裡誕生的小麻糬，頭頂還留著一點草莓粉；軟軟 QQ，捏下去會彈回來。</li>
+      <li><b>特徵：</b>頭上長了一株<b style="color:#ff5c7a">愛心小芽</b>，喜歡上誰，芽就會轉向那個人；屁股後面有愛心尾巴，開心就搖；底下有兩隻小短腳。</li>
+      <li><b>個性：</b>黏人、愛撒嬌、超容易害羞；害羞時用小手捧住臉，可是腮紅遮不住。</li>
+      <li><b>弱點：</b>被戳會扁掉；想念一個人會想到睡著，還會吹鼻涕泡泡。</li>
+      <li><b>口頭禪：</b>「啾！（翻譯：今天也最喜歡你）」</li>
+    </ul>
+  </div>
+</div>
+
+<h2>貼圖（透明背景 PNG）</h2>
+<p>每張 370×320，是 LINE 貼圖的規格；一組 8 張剛好可以上架。按「下載」就能存檔。</p>
+<div class="grid" id="stickers"></div>
+
+<h2>配色</h2>
+<div class="sw">
+  <div style="background:#fffaf7;border:2px solid #f3dde3">麻糬白 #FFFAF7</div>
+  <div style="background:#ffd6e0">草莓霜 #FFD6E0</div>
+  <div style="background:#ff9fb5;color:#fff">腮紅粉 #FF9FB5</div>
+  <div style="background:#ff5c7a;color:#fff">愛心紅 #FF5C7A</div>
+  <div style="background:#8fdca8">嫩芽綠 #8FDCA8</div>
+  <div style="background:#6b4552;color:#fff">輪廓可可 #6B4552</div>
+</div>
+
+<h2>做出「可愛又浪漫」動畫角色的公式</h2>
+<div class="card"><ul>
+  <li><b>1. 下重上輕：</b>身體底部比較寬、像麻糬攤開，看起來就軟、就想捏。</li>
+  <li><b>2. 五官放低、眼睛大：</b>眼睛在身體中線以下，加一大一小兩個高光，立刻水汪汪。</li>
+  <li><b>3. 小到不行的嘴：</b>ω 嘴、小 o 嘴，比大嘴巴更萌。</li>
+  <li><b>4. 光澤感：</b>身上一道白色反光，讓角色像「真的可以摸到」。</li>
+  <li><b>5. 一個記憶點：</b>愛心芽是啾啾的招牌，不要再加別的配件搶戲。</li>
+  <li><b>6. 浪漫用「行為」表現：</b>捧臉害羞、抱著愛心送你、想你想到睡著。</li>
+  <li><b>7. 動畫三招：</b>呼吸、眨眼、小部件搖擺；被戳時先壓扁再彈回來（squash &amp; stretch）。</li>
+  <li><b>8. 輪廓用深可可色、顏色控制在 5～6 個：</b>整體會很柔和、很統一。</li>
+</ul></div>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs id="jdefs">
+  <linearGradient id="mochi" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffd6e0"/><stop offset=".42" stop-color="#fff6f8"/><stop offset="1" stop-color="#fffaf7"/>
+  </linearGradient>
+  <path id="hrt" d="M0 10C-10 3-16-2-16-8c0-5 4-8 8-8 4 0 6 2 8 5 2-3 4-5 8-5 4 0 8 3 8 8 0 6-6 11-16 18z"/>
+</defs>
+</svg>
+
+<template id="juju-src"><svg>
+  <ellipse cx="150" cy="268" rx="74" ry="9" fill="#ff9fb5" opacity=".28"/>
+  <g class="squish">
+    <!-- 愛心尾巴（在身體後面） -->
+    <g class="tail">
+      <path d="M232 236q20 -2 26 -18" fill="none" stroke="#6b4552" stroke-width="5" stroke-linecap="round"/>
+      <use href="#hrt" transform="translate(262 210) rotate(28)" fill="#ff9fb5" stroke="#6b4552" stroke-width="4"/>
+    </g>
+    <!-- 小短腳 -->
+    <ellipse cx="120" cy="258" rx="17" ry="11" fill="#fffaf7" stroke="#6b4552" stroke-width="5"/>
+    <ellipse cx="180" cy="258" rx="17" ry="11" fill="#fffaf7" stroke="#6b4552" stroke-width="5"/>
+    <!-- 身體：攤開的麻糬 -->
+    <path d="M150 96C210 96 250 142 252 194C254 238 212 258 150 258S46 238 48 194C50 142 90 96 150 96z" fill="url(#mochi)" stroke="#6b4552" stroke-width="5.5" stroke-linejoin="round"/>
+    <!-- 光澤 -->
+    <ellipse cx="102" cy="134" rx="20" ry="10" fill="#fff" opacity=".95" transform="rotate(-32 102 134)"/>
+    <circle cx="126" cy="118" r="5" fill="#fff"/>
+    <!-- 愛心芽 -->
+    <g class="sprout">
+      <path d="M150 98q-5 -20 2 -36" fill="none" stroke="#6b4552" stroke-width="5" stroke-linecap="round"/>
+      <path d="M151 80q-24 -2 -32 -18q22 -4 32 18z" fill="#8fdca8" stroke="#6b4552" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M152 74q20 -8 30 -2q-14 14 -30 2z" fill="#8fdca8" stroke="#6b4552" stroke-width="4" stroke-linejoin="round"/>
+      <use href="#hrt" transform="translate(154 48) scale(1.35)" fill="#ff5c7a" stroke="#6b4552" stroke-width="3"/>
+      <ellipse cx="146" cy="40" rx="4" ry="2.6" fill="#fff" opacity=".9" transform="rotate(-30 146 40)"/>
+    </g>
+    <!-- 腮紅 -->
+    <ellipse class="cheek" cx="98" cy="212" rx="17" ry="10" fill="#ff9fb5"/>
+    <ellipse class="cheek" cx="202" cy="212" rx="17" ry="10" fill="#ff9fb5"/>
+    <circle cx="92" cy="208" r="2.5" fill="#fff" opacity=".9"/><circle cx="196" cy="208" r="2.5" fill="#fff" opacity=".9"/>
+
+    <!-- 表情：平常 -->
+    <g class="f f-idle">
+      <g class="blink">
+        <ellipse cx="122" cy="192" rx="11" ry="13.5" fill="#4a2c36"/><ellipse cx="178" cy="192" rx="11" ry="13.5" fill="#4a2c36"/>
+        <circle cx="126" cy="186" r="4.5" fill="#fff"/><circle cx="182" cy="186" r="4.5" fill="#fff"/>
+        <circle cx="118.5" cy="198" r="2" fill="#fff"/><circle cx="174.5" cy="198" r="2" fill="#fff"/>
+      </g>
+      <path d="M142 210q4 6 8 0q4 6 8 0" fill="none" stroke="#4a2c36" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <!-- 表情：開心 -->
+    <g class="f f-happy">
+      <g fill="none" stroke="#4a2c36" stroke-width="5" stroke-linecap="round"><path d="M110 196q12 -16 24 0"/><path d="M166 196q12 -16 24 0"/></g>
+      <path d="M138 206q12 18 24 0z" fill="#4a2c36" stroke="#4a2c36" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M144 214q6 -5 12 0q-6 5 -12 0z" fill="#ff7a96"/>
+    </g>
+    <!-- 表情：喜歡你 -->
+    <g class="f f-love">
+      <g class="eyeH"><use href="#hrt" transform="translate(122 190) scale(1.05)" fill="#ff5c7a" stroke="#4a2c36" stroke-width="2.5"/></g>
+      <g class="eyeH"><use href="#hrt" transform="translate(178 190) scale(1.05)" fill="#ff5c7a" stroke="#4a2c36" stroke-width="2.5"/></g>
+      <circle cx="116" cy="181" r="3" fill="#fff"/><circle cx="172" cy="181" r="3" fill="#fff"/>
+      <path d="M140 208q10 16 20 0z" fill="#4a2c36" stroke="#4a2c36" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M145 214q5 -4 10 0q-5 4 -10 0z" fill="#ff7a96"/>
+    </g>
+    <!-- 表情：害羞 -->
+    <g class="f f-shy">
+      <g fill="none" stroke="#4a2c36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M112 186l14 7 -14 7"/><path d="M188 186l-14 7 14 7"/>
+        <path d="M144 210q6 5 12 0"/>
+      </g>
+      <g stroke="#ff5c7a" stroke-width="3" stroke-linecap="round"><path d="M88 200l-4 7M96 200l-4 7M104 200l-4 7M196 200l4 7M204 200l4 7M212 200l4 7"/></g>
+    </g>
+    <!-- 表情：被戳 -->
+    <g class="f f-poke">
+      <g fill="none" stroke="#4a2c36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M110 182l18 10 -18 10"/><path d="M190 182l-18 10 18 10"/>
+      </g>
+      <ellipse cx="150" cy="212" rx="6" ry="7" fill="#4a2c36"/>
+      <g fill="#ffe08a" stroke="#6b4552" stroke-width="3" stroke-linejoin="round">
+        <path d="M66 86l5 11 12 2-9 8 2 12-10-6-11 6 2-12-9-8 12-2z"/>
+        <path d="M238 80l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z"/>
+      </g>
+    </g>
+    <!-- 表情：哭哭 -->
+    <g class="f f-cry">
+      <ellipse cx="122" cy="192" rx="12" ry="14" fill="#4a2c36"/><ellipse cx="178" cy="192" rx="12" ry="14" fill="#4a2c36"/>
+      <circle cx="126" cy="186" r="5" fill="#fff"/><circle cx="182" cy="186" r="5" fill="#fff"/>
+      <circle cx="118" cy="197" r="3" fill="#fff"/><circle cx="174" cy="197" r="3" fill="#fff"/>
+      <path d="M108 190q14 12 28 0M164 190q14 12 28 0" fill="none" stroke="#8fd3ff" stroke-width="3" opacity=".8"/>
+      <g class="tear" fill="#8fd3ff" stroke="#5aa8d8" stroke-width="2">
+        <path d="M112 206q-6 10 0 14q6 -4 0 -14z"/><path d="M188 206q-6 10 0 14q6 -4 0 -14z"/>
+      </g>
+      <path d="M140 214q5 -6 10 0q5 -6 10 0" fill="none" stroke="#4a2c36" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <!-- 表情：想你（睡著） -->
+    <g class="f f-sleep">
+      <g fill="none" stroke="#4a2c36" stroke-width="5" stroke-linecap="round"><path d="M110 190q12 10 24 0"/><path d="M166 190q12 10 24 0"/></g>
+      <path d="M144 210q6 5 12 0" fill="none" stroke="#4a2c36" stroke-width="3.8" stroke-linecap="round"/>
+      <circle class="bubble" cx="168" cy="206" r="9" fill="#d8f0ff" stroke="#8fd3ff" stroke-width="2.5" opacity=".9"/>
+      <g font-family="Zen Maru Gothic,Noto Sans TC,sans-serif" font-weight="700" fill="#ff9fb5">
+        <text class="zz" x="214" y="112" font-size="28">z</text>
+        <text class="zz" x="232" y="90" font-size="21" style="animation-delay:.7s">z</text>
+      </g>
+      <use href="#hrt" transform="translate(76 108) scale(.8)" fill="#ff9fb5"/>
+    </g>
+    <!-- 送你的大愛心 -->
+    <g class="f f-happy">
+      <g class="bigheart" style="display:none">
+        <use href="#hrt" transform="translate(150 238) scale(1.75)" fill="#ff5c7a" stroke="#6b4552" stroke-width="2.4"/>
+        <ellipse cx="138" cy="226" rx="5" ry="3" fill="#fff" opacity=".9" transform="rotate(-30 138 226)"/>
+      </g>
+    </g>
+    <!-- 小短手 -->
+    <ellipse class="armL" cx="62" cy="218" rx="12" ry="15" fill="#fffaf7" stroke="#6b4552" stroke-width="5"/>
+    <ellipse class="armR" cx="238" cy="218" rx="12" ry="15" fill="#fffaf7" stroke="#6b4552" stroke-width="5"/>
+  </g>
+</svg></template>
+<style>.juju[data-s=gift] .bigheart{display:inline!important}</style>
+
+<script>
+const SRC=document.getElementById('juju-src').content.firstElementChild.innerHTML;
+const DEFS=document.getElementById('jdefs').innerHTML;
+const POSE=document.getElementById('pose').textContent+'.juju[data-s=gift] .bigheart{display:inline!important}';
+const hero=document.getElementById('hero'),say=document.getElementById('say'),stage=document.getElementById('stage');
+hero.innerHTML=SRC;
+
+const STATES=[
+  ['idle','發呆',['啾？','（發呆中）','今天也很軟喔']],
+  ['happy','開心',['耶～！','好開心啾！','嘿嘿嘿']],
+  ['love','喜歡你',['最喜歡你了啾！','啾～♡','芽都轉向你了']],
+  ['gift','送你愛心',['這個給你！','整顆心都給你','收下嘛～']],
+  ['shy','害羞',['不、不要一直看啦…','臉好燙啾','（捧臉）']],
+  ['dance','跳舞',['一起跳嘛！','啾啾啾～','開心到停不下來']],
+  ['poke','戳戳',['啾！被戳扁了','再戳就要親你喔','Q 彈回來了！']],
+  ['cry','哭哭',['嗚嗚…不要不理我','想你想到哭了','抱抱我嘛…']],
+  ['sleep','想你',['zzZ…想你…','夢裡也有你啾','（吹泡泡）']],
+];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const acts=document.getElementById('acts');
+acts.innerHTML=STATES.map(([s,n])=>`<button data-s="${s}" aria-pressed="${s==='idle'}">${n}</button>`).join('');
+function hearts(n){const r=stage.getBoundingClientRect();for(let i=0;i<n;i++){const h=document.createElement('span');h.className='pop';h.textContent='♥';
+  h.style.left=(r.width/2-10+(Math.random()*80-40))+'px';h.style.top=(r.height*.45)+'px';h.style.setProperty('--x',(Math.random()*90-45)+'px');
+  h.style.animationDelay=(i*.12)+'s';stage.appendChild(h);setTimeout(()=>h.remove(),1600+i*120);}}
+let back;
+function setS(s){clearTimeout(back);hero.dataset.s='';void hero.getBBox();hero.dataset.s=s;
+  say.textContent=pick(STATES.find(x=>x[0]===s)[2]);
+  acts.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));
+  if(s==='love'||s==='dance'||s==='gift')hearts(5);
+  if(s==='poke'){hearts(2);back=setTimeout(()=>setS('idle'),1400);}}
+acts.onclick=e=>{const b=e.target.closest('button');if(b)setS(b.dataset.s)};
+document.querySelector('svg.main').onclick=()=>setS('poke');
+
+/* ===== 貼圖產生器 ===== */
+const STICKERS=[['idle','嗨～'],['happy','耶！'],['love','喜歡你♡'],['gift','送你～'],['shy','害羞啾'],['poke','啾！'],['cry','嗚嗚…'],['sleep','想你…']];
+function svgFor(s){return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 300 300" width="600" height="600"><style>${POSE}</style><defs>${DEFS}</defs><g class="juju" data-s="${s}">${SRC}</g></svg>`;}
+async function makeSticker(s,text,W=370,H=320){
+  await document.fonts.load('900 48px "Noto Sans TC"',text);
+  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgFor(s));await img.decode();
+  const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const x=c.getContext('2d');x.scale(2,2);
+  const size=text?H-46:H-10;x.drawImage(img,(W-size)/2,text?-6:4,size,size);
+  if(text){x.font='900 40px "Noto Sans TC",sans-serif';x.textAlign='center';x.textBaseline='alphabetic';x.lineJoin='round';
+    x.lineWidth=10;x.strokeStyle='#fff';x.strokeText(text,W/2,H-12);x.fillStyle='#ff5c7a';x.fillText(text,W/2,H-12);}
+  // 輸出成實際尺寸
+  const o=document.createElement('canvas');o.width=W;o.height=H;o.getContext('2d').drawImage(c,0,0,W,H);return o;}
+(async()=>{const box=document.getElementById('stickers');
+  for(const [i,[s,t]] of STICKERS.entries()){const c=await makeSticker(s,t);const d=document.createElement('div');d.className='stk card';
+    const n=String(i+1).padStart(2,'0');d.append(c);d.insertAdjacentHTML('beforeend',`<b>${t}</b><a class="dl" download="juju_${n}_${s}.png" href="${c.toDataURL('image/png')}">下載 PNG</a>`);box.append(d);}
+  window.stickersReady=true;})();
+</script>
+</body>
+</html>

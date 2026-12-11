@@ -1,0 +1,7 @@
+{
+  "name": "besties-stickers",
+  "private": true,
+  "description": "啾啾＆芋芋 動態貼圖產生器",
+  "scripts": { "build": "node build.js" },
+  "dependencies": { "@fontsource/huninn": "^5.3.2" }
+}
